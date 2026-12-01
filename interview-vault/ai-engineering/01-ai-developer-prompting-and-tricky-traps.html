@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI_001 - [AI_001] Lập trình cùng AI (Copilot, Cursor): Kỹ thuật Prompting Chuẩn Kỹ sư & 4 Bẫy Ngầm Hóc Búa (Tricky Traps)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #0f172a;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+    .content-box {
+      max-width: 960px;
+      margin: 40px auto;
+      background: #1e293b;
+      padding: 36px 44px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+      border: 1px solid #334155;
+    }
+    .sd-source-box {
+      background: #1e293b;
+      border: 1px solid #3b82f6;
+      border-left: 5px solid #3b82f6;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin: 20px 0 28px 0;
+      color: #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    .sd-source-box strong {
+      color: #93c5fd;
+    }
+    .sd-comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 24px 0;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .sd-comparison-table th {
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+    }
+    .sd-comparison-table td {
+      padding: 14px 16px;
+      font-size: 13.5px;
+      border-top: 1px solid #334155;
+      vertical-align: top;
+    }
+    .sd-analogy-box {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin: 24px 0;
+    }
+    pre {
+      background: #090d16 !important;
+      border: 1px solid #334155 !important;
+      border-radius: 8px !important;
+      padding: 16px !important;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 13px !important;
+      color: #e2e8f0 !important;
+      margin: 16px 0 !important;
+    }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9em;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    pre code {
+      background: transparent !important;
+      padding: 0 !important;
+      color: inherit !important;
+    }
+    h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 32px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 8px;
+    }
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #38bdf8;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+    /* Language visibility */
+    body[data-vault-lang="vi"] .lang-en { display: none !important; }
+    body[data-vault-lang="en"] .lang-vi { display: none !important; }
+    .lang-toggle-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+    .lang-toggle-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+  </style>
+</head>
+<body data-vault-lang="vi">
+  <div class="content-box">
+    <div class="mb-6 flex items-center justify-between border-b border-slate-700 pb-4">
+      <div>
+        <span class="inline-block px-3 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full text-xs font-bold">AI_001</span>
+        <span class="text-xs text-slate-400 ml-2">Enterprise AI Engineering Vault</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700">
+          <button class="lang-toggle-btn active" onclick="switchLang('vi', this)">VI</button>
+          <button class="lang-toggle-btn ml-1" onclick="switchLang('en', this)">EN</button>
+        </div>
+        <a href="../../index.html#interview-prep" class="text-sm text-blue-400 hover:text-blue-300 hover:underline">← Quay lại Vault</a>
+      </div>
+    </div>
+    <h1 class="text-2xl font-bold text-slate-100 mb-2 lang-vi">[AI_001] Lập trình cùng AI (Copilot, Cursor): Kỹ thuật Prompting Chuẩn Kỹ sư & 4 Bẫy Ngầm Hóc Búa (Tricky Traps)</h1>
+    <h1 class="text-2xl font-bold text-slate-100 mb-2 lang-en">[AI_001] Pair Programming with AI (Copilot, Cursor): Production-Grade Prompting & 4 Tricky Traps</h1>
+    <div class="flex flex-wrap gap-2 mb-6">
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">FPT Software</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Techcombank</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">KMS</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Copilot</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Cursor</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Prompt Engineering</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Senior Traps</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">C# .NET 8</span>
+    </div>
+    
+    <div id="markdown-container"></div>
+  </div>
+
+  <script>
+    const rawMarkdown = "<!-- ==========================================\n     PHẦN 1: BỐI CẢNH PHỎNG VẤN & Ý ĐỒ NHÀ TUYỂN DỤNG\n     ========================================== -->\n<div class=\"sd-source-box\">\n  <div class=\"lang-vi\">\n    <div style=\"display:flex; align-items:center; gap:8px; margin-bottom:8px;\">\n      <span style=\"font-size:20px;\">🎙️</span>\n      <strong style=\"font-size:15px; color:#1d4ed8;\">CÂU HỎI PHỎNG VẤN THỰC TẾ (FPT, Techcombank, KMS, VNG):</strong>\n    </div>\n    <p style=\"font-size:14px; font-weight:600; color:#0f172a; margin:4px 0 10px 0; background:#ffffff; padding:10px 14px; border-radius:8px; border-left:4px solid #2563eb;\">\n      \"Em sử dụng AI (Cursor, Copilot, ChatGPT) như thế nào trong chu trình làm việc hàng ngày? Khi AI sinh code nhìn có vẻ đúng nhưng bị ảo giác (method ma) hoặc chứa lỗi tiềm ẩn khi chịu tải cao (race condition, memory leak), quy trình kiểm soát và nghiệm thu của em là gì trước khi tạo Pull Request?\"\n    </p>\n    <div style=\"font-size:12.5px; color:#334155; line-height:1.6;\">\n      <strong>🎯 Ý đồ của Người Phỏng Vấn (Họ đang muốn kiểm tra điều gì?):</strong>\n      <ul style=\"margin:4px 0; padding-left:18px;\">\n        <li>Kiểm tra xem ứng viên có phải là <em>\"AI Copy-Paster mù quáng\"</em> hay là một kỹ sư có tư duy làm chủ công nghệ (Pilot-in-Command).</li>\n        <li>Khả năng thiết lập <strong>hàng rào kiểm chứng tự động (Verification Gates)</strong>: Compiler Roslyn, TDD test suite, đo lường allocation.</li>\n        <li>Ý thức bảo mật thông tin doanh nghiệp: Có hiểu về <strong>Zero Data Retention (ZDR)</strong> để không làm lộ mã nguồn ngân hàng/công ty.</li>\n      </ul>\n    </div>\n  </div>\n  <div class=\"lang-en\">\n    <div style=\"display:flex; align-items:center; gap:8px; margin-bottom:8px;\">\n      <span style=\"font-size:20px;\">🎙️</span>\n      <strong style=\"font-size:15px; color:#1d4ed8;\">REAL-WORLD INTERVIEW PROMPT:</strong>\n    </div>\n    <p style=\"font-size:14px; font-weight:600; color:#0f172a; margin:4px 0 10px 0; background:#ffffff; padding:10px 14px; border-radius:8px; border-left:4px solid #2563eb;\">\n      \"How do you integrate AI tools (Cursor, Copilot) into your daily SDLC? When AI outputs plausible but hallucinated code or concurrency pitfalls, what is your verification gate before opening a PR?\"\n    </p>\n  </div>\n</div>\n\n<!-- ==========================================\n     PHẦN 2: BẢNG ĐỐI CHIẾU CÁCH TRẢ LỜI: JUNIOR VS SENIOR\n     ========================================== -->\n<h2 class=\"lang-vi\">1. Đối chiếu Cách Trả lời: Điểm Rớt (Junior) vs. Điểm Tuyệt Đối (Senior / Lead)</h2>\n<h2 class=\"lang-en\">1. Response Comparison: Failed Junior vs. Winning Senior Answer</h2>\n\n<table>\n  <thead>\n    <tr>\n      <th style=\"width:50%; background:#fee2e2; color:#991b1b;\">❌ Cách Trả Lời Ngây Thơ (Junior - Dễ Đánh Rớt)</th>\n      <th style=\"width:50%; background:#dcfce7; color:#166534;\">✅ Cách Trả Lời Chuẩn Xác &amp; Ghi Điểm (Senior / Tech Lead)</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>\n        <p><em>\"Dạ em thường mở ChatGPT/Cursor rồi gõ: 'Viết cho tôi API thanh toán bằng C#'. Sau đó em copy đoạn code vào Visual Studio, bấm F5 chạy thử thấy màn hình hiện 200 OK là em đẩy lên Git tạo PR luôn ạ.\"</em></p>\n        <p style=\"color:#b91c1c; font-size:12px;\">💥 <strong>Điểm trừ:</strong> Không có tiêu chuẩn nghiệm thu, không hiểu về rủi ro tải cao, phụ thuộc 100% vào AI mà không chịu trách nhiệm kỹ thuật.</p>\n      </td>\n      <td>\n        <p><em>\"Em định vị AI như một <strong>Thực tập sinh gõ phím siêu tốc (Super-Fast Intern)</strong>, còn em là <strong>Cơ trưởng (Pilot)</strong> chịu trách nhiệm sinh mệnh hệ thống:</em></p>\n        <ol style=\"font-size:12.5px; padding-left:16px;\">\n          <li><strong>Đóng khung RFC Prompt:</strong> Giới hạn rõ C# 12, zero-alloc, bắt buộc thread-safe.</li>\n          <li><strong>Quy trình TDD ngược:</strong> Yêu cầu AI sinh bộ xUnit Test bao phủ edge-cases trước (Red), rồi mới cho AI viết code tối giản pass test (Green).</li>\n          <li><strong>3 Cổng kiểm chứng tự động:</strong> Roslyn <code>--warnaserror</code> chặn method ma; SonarQube chặn ReDoS; và cấu hình <code>.cursorignore</code> bảo vệ IP doanh nghiệp.\"</li>\n        </ol>\n      </td>\n    </tr>\n  </tbody>\n</table>\n\n<!-- ==========================================\n     PHẦN 3: SƠ ĐỒ TRỰC QUAN HÓA CÂU TRẢ LỜI\n     ========================================== -->\n<h2 class=\"lang-vi\">2. Sơ đồ Trực quan hóa Quy trình Kiểm chứng Code AI</h2>\n<h2 class=\"lang-en\">2. Visual Architecture: AI Verification Pipeline</h2>\n\n<div class=\"sd-diagram-box\">\n  <svg viewBox=\"0 0 960 480\" style=\"width:100%; min-width:760px; height:auto; font-family:system-ui, -apple-system, sans-serif;\">\n    <defs>\n      <marker id=\"ai1-arr-red\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n        <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#ef4444\"/>\n      </marker>\n      <marker id=\"ai1-arr-green\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n        <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#10b981\"/>\n      </marker>\n      <linearGradient id=\"ai1-head\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n        <stop offset=\"0%\" stop-color=\"#0f172a\"/>\n        <stop offset=\"100%\" stop-color=\"#1e293b\"/>\n      </linearGradient>\n    </defs>\n\n    <!-- Header -->\n    <rect x=\"15\" y=\"10\" width=\"930\" height=\"46\" rx=\"10\" fill=\"url(#ai1-head)\"/>\n    <text x=\"35\" y=\"38\" fill=\"#ffffff\" font-size=\"14\" font-weight=\"bold\">⚖️ SO SÁNH: JUNIOR DÙNG AI (SINH RÁC) VS SENIOR DÙNG AI (KIỂM CHỨNG &amp; VẬN TỐC X3)</text>\n    <rect x=\"790\" y=\"22\" width=\"140\" height=\"22\" rx=\"11\" fill=\"#0284c7\"/>\n    <text x=\"805\" y=\"37\" fill=\"#ffffff\" font-size=\"10.5\" font-weight=\"bold\">DEV VELOCITY x3</text>\n\n    <!-- TOP FLOW: JUNIOR (NGÂY THƠ) -->\n    <rect x=\"15\" y=\"68\" width=\"930\" height=\"185\" rx=\"10\" fill=\"#fff5f5\" stroke=\"#fecaca\" stroke-width=\"1.5\"/>\n    <rect x=\"25\" y=\"78\" width=\"220\" height=\"24\" rx=\"6\" fill=\"#fee2e2\"/>\n    <text x=\"35\" y=\"94\" fill=\"#991b1b\" font-size=\"11\" font-weight=\"bold\">❌ CÁCH JUNIOR DÙNG AI (RỦI RO CAO)</text>\n\n    <rect x=\"25\" y=\"112\" width=\"200\" height=\"125\" rx=\"8\" fill=\"#ffffff\" stroke=\"#fca5a5\"/>\n    <text x=\"35\" y=\"132\" fill=\"#991b1b\" font-size=\"11\" font-weight=\"bold\">1. Prompt cẩu thả, mập mờ</text>\n    <text x=\"35\" y=\"152\" fill=\"#475569\" font-size=\"9.5\">\"Viết cho tôi hàm giỏ hàng</text>\n    <text x=\"35\" y=\"167\" fill=\"#475569\" font-size=\"9.5\">xử lý thanh toán nhanh nhé\"</text>\n    <text x=\"35\" y=\"190\" fill=\"#dc2626\" font-size=\"9\">• Không ràng buộc luồng/concurrency</text>\n    <text x=\"35\" y=\"205\" fill=\"#dc2626\" font-size=\"9\">• Không có edge case hay data type</text>\n    <text x=\"35\" y=\"222\" fill=\"#dc2626\" font-size=\"9\" font-weight=\"bold\">➔ AI tha hồ tự \"chém gió\"!</text>\n\n    <line x1=\"225\" y1=\"174\" x2=\"255\" y2=\"174\" stroke=\"#ef4444\" stroke-width=\"2\" marker-end=\"url(#ai1-arr-red)\"/>\n\n    <rect x=\"255\" y=\"112\" width=\"200\" height=\"125\" rx=\"8\" fill=\"#ffffff\" stroke=\"#fca5a5\"/>\n    <text x=\"265\" y=\"132\" fill=\"#991b1b\" font-size=\"11\" font-weight=\"bold\">2. AI sinh code \"nhìn thì đẹp\"</text>\n    <text x=\"265\" y=\"152\" fill=\"#475569\" font-size=\"9.5\">AI trả về 100 dòng code C#:</text>\n    <text x=\"265\" y=\"170\" fill=\"#991b1b\" font-size=\"9\">• Dùng static List (Race condition)</text>\n    <text x=\"265\" y=\"187\" fill=\"#991b1b\" font-size=\"9\">• Bịa method ma: .FastSplit()</text>\n    <text x=\"265\" y=\"204\" fill=\"#991b1b\" font-size=\"9\">• Regex lồng nhau (ReDoS)</text>\n    <text x=\"265\" y=\"222\" fill=\"#dc2626\" font-size=\"9\" font-weight=\"bold\">Junior nhìn thấy chạy thử 1 user là tin ngay!</text>\n\n    <line x1=\"455\" y1=\"174\" x2=\"485\" y2=\"174\" stroke=\"#ef4444\" stroke-width=\"2\" marker-end=\"url(#ai1-arr-red)\"/>\n\n    <rect x=\"485\" y=\"112\" width=\"200\" height=\"125\" rx=\"8\" fill=\"#ffffff\" stroke=\"#fca5a5\"/>\n    <text x=\"495\" y=\"132\" fill=\"#991b1b\" font-size=\"11\" font-weight=\"bold\">3. Copy/Paste thẳng vào PR</text>\n    <text x=\"495\" y=\"152\" fill=\"#475569\" font-size=\"9.5\">• Không viết Unit test kiểm thử</text>\n    <text x=\"495\" y=\"169\" fill=\"#475569\" font-size=\"9.5\">• Không đo lường Memory allocation</text>\n    <text x=\"495\" y=\"186\" fill=\"#475569\" font-size=\"9.5\">• Lỡ paste cả Secret DB vào prompt</text>\n    <text x=\"495\" y=\"209\" fill=\"#b91c1c\" font-size=\"9.5\" font-weight=\"bold\">Chủ quan vì \"AI viết sao sai được\"</text>\n\n    <line x1=\"685\" y1=\"174\" x2=\"715\" y2=\"174\" stroke=\"#ef4444\" stroke-width=\"2\" marker-end=\"url(#ai1-arr-red)\"/>\n\n    <rect x=\"715\" y=\"112\" width=\"215\" height=\"125\" rx=\"8\" fill=\"#fee2e2\" stroke=\"#ef4444\" stroke-width=\"1.5\"/>\n    <text x=\"725\" y=\"132\" fill=\"#7f1d1d\" font-size=\"11\" font-weight=\"bold\">💥 HẬU QUẢ PRODUCTION</text>\n    <text x=\"725\" y=\"152\" fill=\"#991b1b\" font-size=\"9.5\">• CPU 100% khi có 500 khách</text>\n    <text x=\"725\" y=\"169\" fill=\"#991b1b\" font-size=\"9.5\">• Bị deadlock giỏ hàng (Oversell)</text>\n    <text x=\"725\" y=\"186\" fill=\"#991b1b\" font-size=\"9.5\">• Lộ thông tin thẻ khách hàng</text>\n    <text x=\"725\" y=\"210\" fill=\"#7f1d1d\" font-size=\"10\" font-weight=\"bold\">❌ Mất việc / Kỷ luật nghiêm trọng!</text>\n\n    <!-- BOTTOM FLOW: SENIOR (CHUẨN HÓA) -->\n    <rect x=\"15\" y=\"265\" width=\"930\" height=\"200\" rx=\"10\" fill=\"#f0fdf4\" stroke=\"#bbf7d0\" stroke-width=\"1.5\"/>\n    <rect x=\"25\" y=\"275\" width=\"220\" height=\"24\" rx=\"6\" fill=\"#dcfce7\"/>\n    <text x=\"35\" y=\"291\" fill=\"#166534\" font-size=\"11\" font-weight=\"bold\">✅ CÁCH SENIOR DÙNG AI (AN TOÀN &amp; TỐC ĐỘ)</text>\n\n    <rect x=\"25\" y=\"309\" width=\"200\" height=\"142\" rx=\"8\" fill=\"#ffffff\" stroke=\"#86efac\"/>\n    <text x=\"35\" y=\"329\" fill=\"#15803d\" font-size=\"11\" font-weight=\"bold\">1. Đóng khung RFC Prompt</text>\n    <text x=\"35\" y=\"348\" fill=\"#475569\" font-size=\"9.5\">• <strong>Role:</strong> Principal .NET Engineer</text>\n    <text x=\"35\" y=\"364\" fill=\"#475569\" font-size=\"9.5\">• <strong>Constraints:</strong> C# 12, Zero-Alloc,</text>\n    <text x=\"45\" y=\"378\" fill=\"#475569\" font-size=\"9\">bắt buộc ConcurrentDictionary</text>\n    <text x=\"35\" y=\"396\" fill=\"#475569\" font-size=\"9.5\">• <strong>Acceptance Criteria:</strong> 3 ca lỗi biên</text>\n    <text x=\"35\" y=\"415\" fill=\"#15803d\" font-size=\"9\" font-weight=\"bold\">Triệt tiêu 95% ảo giác ngay từ đầu!</text>\n\n    <line x1=\"225\" y1=\"380\" x2=\"255\" y2=\"380\" stroke=\"#10b981\" stroke-width=\"2\" marker-end=\"url(#ai1-arr-green)\"/>\n\n    <rect x=\"255\" y=\"309\" width=\"200\" height=\"142\" rx=\"8\" fill=\"#ffffff\" stroke=\"#86efac\"/>\n    <text x=\"265\" y=\"329\" fill=\"#15803d\" font-size=\"11\" font-weight=\"bold\">2. Bắt AI sinh Test trước (TDD)</text>\n    <text x=\"265\" y=\"348\" fill=\"#475569\" font-size=\"9.5\">• Yêu cầu AI viết 10 xUnit tests</text>\n    <text x=\"265\" y=\"365\" fill=\"#475569\" font-size=\"9.5\">• Test: Null, Concurrency, Timeout</text>\n    <text x=\"265\" y=\"382\" fill=\"#047857\" font-size=\"9\">🔴 Chạy Test -> ĐỎ (Fail 100%)</text>\n    <text x=\"265\" y=\"402\" fill=\"#475569\" font-size=\"9.5\">• Đưa bộ Test cho AI viết code tối giản</text>\n    <text x=\"265\" y=\"420\" fill=\"#047857\" font-size=\"9\" font-weight=\"bold\">🟢 Chạy lại Test -> XANH (Pass 100%)</text>\n\n    <line x1=\"455\" y1=\"380\" x2=\"485\" y2=\"380\" stroke=\"#10b981\" stroke-width=\"2\" marker-end=\"url(#ai1-arr-green)\"/>\n\n    <rect x=\"485\" y=\"309\" width=\"200\" height=\"142\" rx=\"8\" fill=\"#ffffff\" stroke=\"#86efac\"/>\n    <text x=\"495\" y=\"329\" fill=\"#15803d\" font-size=\"11\" font-weight=\"bold\">3. Phễu Compiler &amp; Linter</text>\n    <text x=\"495\" y=\"348\" fill=\"#475569\" font-size=\"9.5\">• <code>dotnet build --warnaserror</code></text>\n    <text x=\"495\" y=\"365\" fill=\"#475569\" font-size=\"9.5\">• Roslyn Analyzer bắt method ma</text>\n    <text x=\"495\" y=\"382\" fill=\"#475569\" font-size=\"9.5\">• SonarQube scan bảo mật ReDoS</text>\n    <text x=\"495\" y=\"400\" fill=\"#475569\" font-size=\"9.5\">• Senior Review logic nghiệp vụ</text>\n    <text x=\"495\" y=\"422\" fill=\"#15803d\" font-size=\"9\" font-weight=\"bold\">✅ Code đạt chuẩn Enterprise!</text>\n\n    <line x1=\"685\" y1=\"380\" x2=\"715\" y2=\"380\" stroke=\"#10b981\" stroke-width=\"2\" marker-end=\"url(#ai1-arr-green)\"/>\n\n    <rect x=\"715\" y=\"309\" width=\"215\" height=\"142\" rx=\"8\" fill=\"#ecfdf5\" stroke=\"#10b981\" stroke-width=\"1.5\"/>\n    <text x=\"725\" y=\"329\" fill=\"#065f46\" font-size=\"11\" font-weight=\"bold\">🚀 KẾT QUẢ ĐẠT ĐƯỢC</text>\n    <text x=\"725\" y=\"350\" fill=\"#047857\" font-size=\"10\">• <strong>Tăng tốc hoàn thành task x3 lần</strong></text>\n    <text x=\"725\" y=\"370\" fill=\"#047857\" font-size=\"10\">• <strong>Độ phủ Test đạt &gt; 90%</strong></text>\n    <text x=\"725\" y=\"390\" fill=\"#047857\" font-size=\"10\">• <strong>0% nguy cơ rò rỉ mã nguồn</strong></text>\n    <text x=\"725\" y=\"410\" fill=\"#047857\" font-size=\"10\">• <strong>Không để lại Technical Debt</strong></text>\n    <text x=\"725\" y=\"432\" fill=\"#065f46\" font-size=\"9.5\" font-weight=\"bold\">💯 Đạt chuẩn Tech Lead / Senior!</text>\n  </svg>\n</div>\n\n<!-- ==========================================\n     PHẦN 4: VÍ DỤ THỰC TẾ & BẪY NGẦM DỄ HIỂU\n     ========================================== -->\n<h2 class=\"lang-vi\">3. Các Ví Dụ Thực Tế Dễ Hiểu Khi Giải Thích Với Nhà Tuyển Dụng</h2>\n<h2 class=\"lang-en\">3. Concrete Real-World Analogies &amp; Code Pitfalls</h2>\n\n<div class=\"sd-analogy-box\">\n  <div class=\"lang-vi\">\n    <strong>💡 Ví dụ đời thường để trả lời phỏng vấn (Dễ hiểu trong 30 giây):</strong>\n    <p><em>\"Dùng AI giống như thuê một <strong>thợ sơn nhà làm việc siêu nhanh</strong>. Thợ có thể sơn xong căn nhà trong 1 giờ thay vì 3 ngày. Nhưng nếu mình không dán băng keo che ổ điện (Ràng buộc Prompt) và không đi nghiệm thu từng chân tường (Unit Test), thợ sơn luôn cả công tắc đèn và sàn gỗ! Người kỹ sư giỏi không phải là người tự cầm cọ sơn từ đầu, mà là người biết lập bản vẽ, dựng hàng rào và nghiệm thu từng mét vuông.\"</em></p>\n  </div>\n  <div class=\"lang-en\">\n    <strong>💡 Interview Analogy: The Hyper-Fast House Painter</strong>\n    <p>Treating AI like an ultra-fast painter who paints a house in 1 hour instead of 3 days. Without taping light switches (Constraints) and inspecting borders (Unit Tests), they paint over power outlets. Engineers orchestrate boundaries and verify outcomes.</p>\n  </div>\n</div>\n\n<div class=\"sd-analogy-box\" style=\"margin-top:16px;\">\n  <div class=\"lang-vi\">\n    <h3 style=\"color:#b91c1c; margin-top:0;\">💥 Ví dụ Kỹ Thuật 1: Ảo giác \"Method Ma\" (Ghost API Trap)</h3>\n    <p><strong>Tình huống:</strong> Bạn bảo AI: <em>\"Tách chuỗi CSV sang Span không tốn RAM trong .NET 8\"</em>.</p>\n    <p>❌ <strong>AI tự tin nhả code:</strong> <code>ReadOnlySpan&lt;char&gt; span = text.AsSpan().FastSplitToSpan(',');</code></p>\n    <p><strong>Cạm bẫy:</strong> Cú pháp nhìn chuẩn như Microsoft viết, nhưng method <code>FastSplitToSpan</code> <strong>hoàn toàn không tồn tại</strong> trong .NET Runtime! AI tự bịa ra từ một repo private trên GitHub.</p>\n    <p>✅ <strong>Cách giải thích với NTD:</strong> <em>\"Em luôn cấu hình <code>&lt;TreatWarningsAsErrors&gt;true&lt;/TreatWarningsAsErrors&gt;</code> trong file .csproj để Roslyn compiler chặn đứng code ảo giác ngay tại local trước khi mở PR.\"</em></p>\n  </div>\n</div>\n\n<div class=\"sd-analogy-box\" style=\"margin-top:16px;\">\n  <div class=\"lang-vi\">\n    <h3 style=\"color:#b91c1c; margin-top:0;\">💥 Ví dụ Kỹ Thuật 2: Bẫy Concurrency \"1 người thì Pass, 5.000 người thì Treo CPU\"</h3>\n    <p><strong>Tình huống:</strong> Nhờ AI viết hàm In-Memory Cache lưu thông tin sản phẩm.</p>\n    <p>❌ <strong>AI sinh code:</strong> Dùng <code>private static readonly Dictionary&lt;string, Product&gt; _cache = new();</code></p>\n    <p><strong>Cạm bẫy:</strong> Chạy test trên máy cá nhân (1 luồng) pass 100%. Đẩy lên Production có 5.000 người cùng bấm Mua: Hai luồng cùng ghi đè con trỏ nội bộ của <code>Dictionary</code> → <strong>Vòng lặp vô tận (Infinite Loop) trong Hash Bucket → CPU nhảy vọt 100% → Server Kestrel đơ cứng!</strong></p>\n    <p>✅ <strong>Cách giải thích với NTD:</strong> <em>\"Khi ra đề cho AI, em luôn kèm ràng buộc: 'Must be multi-thread safe, use ConcurrentDictionary with atomic GetOrAdd or IMemoryCache with eviction policies'.\"</em></p>\n  </div>\n</div>\n\n<!-- ==========================================\n     PHẦN 5: TỔNG KẾT BỎ TÚI KHI ĐI PHỎNG VẤN\n     ========================================== -->\n<h2 class=\"lang-vi\">4. 3 Câu Thần Chú Bỏ Túi Để Chốt Hạ Phỏng Vấn</h2>\n<h2 class=\"lang-en\">4. Takeaway Soundbites for Candidates</h2>\n\n<div class=\"sd-source-box\" style=\"background:#f0fdf4; border-left:4px solid #16a34a;\">\n  <div class=\"lang-vi\">\n    <ol style=\"margin:0; padding-left:18px; line-height:1.8; font-weight:600; color:#14532d;\">\n      <li>\"Em không dùng AI để suy nghĩ thay em, em dùng AI để hiện thực hóa nhanh hơn những gì em đã có thiết kế chuẩn.\"</li>\n      <li>\"Code do AI sinh ra phải chịu chung quy chuẩn kiểm duyệt như code của một lập trình viên mới vào nghề: Có Unit Test, qua Linter, và đo lường Memory Allocation.\"</li>\n      <li>\"Tuyệt đối tuân thủ chính sách Zero Data Retention: Không bao giờ paste Secret, Connection String hay PII khách hàng lên mô hình AI công cộng.\"</li>\n    </ol>\n  </div>\n</div>\n";
+    document.getElementById('markdown-container').innerHTML = rawMarkdown;
+
+    function switchLang(lang, btn) {
+      document.body.setAttribute('data-vault-lang', lang);
+      document.querySelectorAll('.lang-toggle-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

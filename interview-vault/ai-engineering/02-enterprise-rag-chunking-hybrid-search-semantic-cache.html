@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI_002 - [AI_002] Kiến trúc RAG Doanh Nghiệp: 4 Cạm Bẫy Hóc Búa về Chunking, Vector Search & Chi Phí</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #0f172a;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+    .content-box {
+      max-width: 960px;
+      margin: 40px auto;
+      background: #1e293b;
+      padding: 36px 44px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+      border: 1px solid #334155;
+    }
+    .sd-source-box {
+      background: #1e293b;
+      border: 1px solid #3b82f6;
+      border-left: 5px solid #3b82f6;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin: 20px 0 28px 0;
+      color: #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    .sd-source-box strong {
+      color: #93c5fd;
+    }
+    .sd-comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 24px 0;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .sd-comparison-table th {
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+    }
+    .sd-comparison-table td {
+      padding: 14px 16px;
+      font-size: 13.5px;
+      border-top: 1px solid #334155;
+      vertical-align: top;
+    }
+    .sd-analogy-box {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin: 24px 0;
+    }
+    pre {
+      background: #090d16 !important;
+      border: 1px solid #334155 !important;
+      border-radius: 8px !important;
+      padding: 16px !important;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 13px !important;
+      color: #e2e8f0 !important;
+      margin: 16px 0 !important;
+    }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9em;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    pre code {
+      background: transparent !important;
+      padding: 0 !important;
+      color: inherit !important;
+    }
+    h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 32px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 8px;
+    }
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #38bdf8;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+    /* Language visibility */
+    body[data-vault-lang="vi"] .lang-en { display: none !important; }
+    body[data-vault-lang="en"] .lang-vi { display: none !important; }
+    .lang-toggle-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+    .lang-toggle-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+  </style>
+</head>
+<body data-vault-lang="vi">
+  <div class="content-box">
+    <div class="mb-6 flex items-center justify-between border-b border-slate-700 pb-4">
+      <div>
+        <span class="inline-block px-3 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full text-xs font-bold">AI_002</span>
+        <span class="text-xs text-slate-400 ml-2">Enterprise AI Engineering Vault</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700">
+          <button class="lang-toggle-btn active" onclick="switchLang('vi', this)">VI</button>
+          <button class="lang-toggle-btn ml-1" onclick="switchLang('en', this)">EN</button>
+        </div>
+        <a href="../../index.html#interview-prep" class="text-sm text-blue-400 hover:text-blue-300 hover:underline">← Quay lại Vault</a>
+      </div>
+    </div>
+    <h1 class="text-2xl font-bold text-slate-100 mb-2 lang-vi">[AI_002] Kiến trúc RAG Doanh Nghiệp: 4 Cạm Bẫy Hóc Búa về Chunking, Vector Search & Chi Phí</h1>
+    <h1 class="text-2xl font-bold text-slate-100 mb-2 lang-en">[AI_002] Enterprise RAG Architecture: 4 Tricky Traps in Chunking, Vector Search & LLM Cost</h1>
+    <div class="flex flex-wrap gap-2 mb-6">
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">VinBigData</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Viettel AI</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">MoMo</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Techcombank</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Enterprise RAG</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Chunking</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Hybrid Search</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Semantic Cache</span>
+      <span class="text-xs px-2.5 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Vector DB</span>
+    </div>
+    
+    <div id="markdown-container"></div>
+  </div>
+
+  <script>
+    const rawMarkdown = "<!-- ==========================================\n     PHẦN 1: BỐI CẢNH PHỎNG VẤN & Ý ĐỒ NHÀ TUYỂN DỤNG\n     ========================================== -->\n<div class=\"sd-source-box\">\n  <div class=\"lang-vi\">\n    <div style=\"display:flex; align-items:center; gap:8px; margin-bottom:8px;\">\n      <span style=\"font-size:20px;\">🎙️</span>\n      <strong style=\"font-size:15px; color:#1d4ed8;\">CÂU HỎI PHỎNG VẤN THỰC TẾ (VinBigData, Viettel AI, MoMo, Techcombank):</strong>\n    </div>\n    <p style=\"font-size:14px; font-weight:600; color:#0f172a; margin:4px 0 10px 0; background:#ffffff; padding:10px 14px; border-radius:8px; border-left:4px solid #2563eb;\">\n      \"Tại sao hệ thống doanh nghiệp phải làm RAG (Retrieval-Augmented Generation) tra cứu văn bản thay vì nhồi toàn bộ tài liệu 200 trang vào Context Window 128k của LLM? Trong RAG, tại sao chỉ dùng Vector Search lại trượt mất thông tin chính xác, và em tối ưu chi phí token như thế nào?\"\n    </p>\n    <div style=\"font-size:12.5px; color:#334155; line-height:1.6;\">\n      <strong>🎯 Ý đồ của Người Phỏng Vấn (Họ đang muốn kiểm tra điều gì?):</strong>\n      <ul style=\"margin:4px 0; padding-left:18px;\">\n        <li>Kiểm tra ứng viên có nắm được điểm yếu chí mạng <strong>Lost-in-the-Middle</strong> và bài toán <strong>độ trễ / chi phí</strong> khi dùng prompt quá dài.</li>\n        <li>Hiểu sâu về <strong>Hybrid Search</strong>: Phân biệt rõ Dense Vector (tìm theo ý nghĩa) vs Sparse BM25 (tìm theo mã hiệu/tên riêng chính xác).</li>\n        <li>Kỹ thuật tối ưu chi phí thực chiến: <strong>Semantic Caching với Redis</strong> để giảm 80% hóa đơn OpenAI.</li>\n      </ul>\n    </div>\n  </div>\n  <div class=\"lang-en\">\n    <div style=\"display:flex; align-items:center; gap:8px; margin-bottom:8px;\">\n      <span style=\"font-size:20px;\">🎙️</span>\n      <strong style=\"font-size:15px; color:#1d4ed8;\">REAL-WORLD INTERVIEW PROMPT:</strong>\n    </div>\n    <p style=\"font-size:14px; font-weight:600; color:#0f172a; margin:4px 0 10px 0; background:#ffffff; padding:10px 14px; border-radius:8px; border-left:4px solid #2563eb;\">\n      \"Why build an Enterprise RAG pipeline instead of stuffing 200-page documents into a 128k context window? Why does pure vector search miss exact entity codes, and how do you optimize token inference costs?\"\n    </p>\n  </div>\n</div>\n\n<!-- ==========================================\n     PHẦN 2: BẢNG ĐỐI CHIẾU CÁCH TRẢ LỜI: JUNIOR VS SENIOR\n     ========================================== -->\n<h2 class=\"lang-vi\">1. Đối chiếu Cách Trả lời: Điểm Rớt (Junior) vs. Điểm Tuyệt Đối (Senior / Architect)</h2>\n<h2 class=\"lang-en\">1. Response Comparison: Failed Junior vs. Winning Architect Answer</h2>\n\n<table>\n  <thead>\n    <tr>\n      <th style=\"width:50%; background:#fee2e2; color:#991b1b;\">❌ Cách Trả Lời Ngây Thơ (Junior - Dễ Đánh Rớt)</th>\n      <th style=\"width:50%; background:#dcfce7; color:#166534;\">✅ Cách Trả Lời Chuẩn Xác &amp; Ghi Điểm (Senior / Solution Architect)</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>\n        <p><em>\"Dạ theo em thì cứ chuyển hết PDF thành text rồi ném vào OpenAI, hoặc lưu vào ChromaDB rồi query vector cosine similarity là xong. Em thấy context window giờ 1M tokens rồi nên cứ gửi hết cho LLM tự đọc là chính xác nhất.\"</em></p>\n        <p style=\"color:#b91c1c; font-size:12px;\">💥 <strong>Điểm trừ:</strong> Không tính toán chi phí (tốn hàng ngàn USD/ngày), không biết hiện tượng suy giảm chú ý (Lost-in-the-middle), độ trễ phản hồi quá cao (>20 giây).</p>\n      </td>\n      <td>\n        <p><em>\"Nhồi 200 trang vào Context Window có 3 tử huyệt: <strong>Chi phí cực lớn</strong> ($3,000/ngày cho 10k query), <strong>độ trễ cao</strong> (15-30s), và hiện tượng <strong>Lost-in-the-Middle</strong> làm model quên thông tin cốt lõi ở giữa.</em></p>\n        <p><em>Kiến trúc chuẩn của em gồm 3 trụ cột:</em></p>\n        <ol style=\"font-size:12.5px; padding-left:16px;\">\n          <li><strong>Recursive Chunking + 10% Overlap:</strong> Tránh cắt đôi câu luật/điều khoản bảo hiểm.</li>\n          <li><strong>Hybrid Search (pgvector + BM25):</strong> Bắt cả ý nghĩa ngữ âm lẫn mã lỗi chính xác như <code>ERR-504</code> qua thuật toán RRF.</li>\n          <li><strong>Semantic Caching với Redis:</strong> Câu hỏi trùng ý nghĩa >0.95 trả ngay trong 5ms, cắt giảm 80% hóa đơn API.\"</li>\n        </ol>\n      </td>\n    </tr>\n  </tbody>\n</table>\n\n<!-- ==========================================\n     PHẦN 3: SƠ ĐỒ TRỰC QUAN HÓA CÂU TRẢ LỜI\n     ========================================== -->\n<h2 class=\"lang-vi\">2. Sơ đồ Kiến trúc RAG Doanh Nghiệp Chuẩn: Hybrid Retrieval &amp; Semantic Cache</h2>\n<h2 class=\"lang-en\">2. Enterprise RAG Architecture: Hybrid Retrieval &amp; Semantic Cache</h2>\n\n<div class=\"sd-diagram-box\">\n  <svg viewBox=\"0 0 960 490\" style=\"width:100%; min-width:760px; height:auto; font-family:system-ui, -apple-system, sans-serif;\">\n    <defs>\n      <marker id=\"ai2-arr-blue\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n        <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#0284c7\"/>\n      </marker>\n      <marker id=\"ai2-arr-green\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n        <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#10b981\"/>\n      </marker>\n      <linearGradient id=\"ai2-head\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n        <stop offset=\"0%\" stop-color=\"#0f172a\"/>\n        <stop offset=\"100%\" stop-color=\"#1e293b\"/>\n      </linearGradient>\n    </defs>\n\n    <!-- Header -->\n    <rect x=\"15\" y=\"10\" width=\"930\" height=\"46\" rx=\"10\" fill=\"url(#ai2-head)\"/>\n    <text x=\"35\" y=\"38\" fill=\"#ffffff\" font-size=\"14\" font-weight=\"bold\">🔍 KIẾN TRÚC ENTERPRISE RAG: TỐC ĐỘ &lt; 800MS &amp; TIẾT KIỆM 80% CHI PHÍ VỚI SEMANTIC CACHE</text>\n    <rect x=\"795\" y=\"22\" width=\"135\" height=\"22\" rx=\"11\" fill=\"#10b981\"/>\n    <text x=\"810\" y=\"37\" fill=\"#ffffff\" font-size=\"10.5\" font-weight=\"bold\">HYBRID RETRIEVAL</text>\n\n    <!-- Column 1: Client Query -->\n    <rect x=\"15\" y=\"70\" width=\"170\" height=\"400\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/>\n    <rect x=\"25\" y=\"80\" width=\"150\" height=\"30\" rx=\"6\" fill=\"#e2e8f0\"/>\n    <text x=\"35\" y=\"100\" fill=\"#1e293b\" font-size=\"11\" font-weight=\"bold\">1. USER QUERY</text>\n\n    <rect x=\"25\" y=\"125\" width=\"150\" height=\"120\" rx=\"8\" fill=\"#ffffff\" stroke=\"#94a3b8\"/>\n    <text x=\"35\" y=\"145\" fill=\"#0f172a\" font-size=\"10.5\" font-weight=\"bold\">Khách hỏi bằng tiếng Việt:</text>\n    <text x=\"35\" y=\"165\" fill=\"#0284c7\" font-size=\"9.5\">\"Chính sách bồi thường</text>\n    <text x=\"35\" y=\"180\" fill=\"#0284c7\" font-size=\"9.5\">tai nạn xe máy theo</text>\n    <text x=\"35\" y=\"195\" fill=\"#0284c7\" font-size=\"9.5\">Thông tư 13/2023?\"</text>\n    <text x=\"35\" y=\"225\" fill=\"#475569\" font-size=\"8.5\">• Chứa cả ý nghĩa (tai nạn)</text>\n    <text x=\"35\" y=\"238\" fill=\"#475569\" font-size=\"8.5\">• Chứa cả mã số (13/2023)</text>\n\n    <line x1=\"185\" y1=\"185\" x2=\"215\" y2=\"185\" stroke=\"#0284c7\" stroke-width=\"2\" marker-end=\"url(#ai2-arr-blue)\"/>\n\n    <!-- Column 2: Semantic Cache -->\n    <rect x=\"215\" y=\"70\" width=\"190\" height=\"400\" rx=\"10\" fill=\"#fefce8\" stroke=\"#fde047\" stroke-width=\"1.5\"/>\n    <rect x=\"225\" y=\"80\" width=\"170\" height=\"30\" rx=\"6\" fill=\"#fef08a\"/>\n    <text x=\"235\" y=\"100\" fill=\"#854d0e\" font-size=\"11\" font-weight=\"bold\">2. SEMANTIC CACHE (REDIS)</text>\n\n    <rect x=\"225\" y=\"125\" width=\"170\" height=\"135\" rx=\"8\" fill=\"#ffffff\" stroke=\"#eab308\"/>\n    <text x=\"235\" y=\"145\" fill=\"#854d0e\" font-size=\"10.5\" font-weight=\"bold\">Kiểm tra Vector Tương đồng</text>\n    <text x=\"235\" y=\"165\" fill=\"#475569\" font-size=\"9\">• So sánh Cosine với câu hỏi cũ</text>\n    <text x=\"235\" y=\"182\" fill=\"#475569\" font-size=\"9\">• Nếu Similarity &gt; 0.95:</text>\n    <rect x=\"235\" y=\"195\" width=\"150\" height=\"50\" rx=\"6\" fill=\"#ecfdf5\" stroke=\"#10b981\"/>\n    <text x=\"245\" y=\"215\" fill=\"#065f46\" font-size=\"10\" font-weight=\"bold\">⚡ TRẢ KẾT QUẢ NGAY!</text>\n    <text x=\"245\" y=\"232\" fill=\"#047857\" font-size=\"9\">Độ trễ: 5ms | Chi phí: $0</text>\n\n    <line x1=\"405\" y1=\"185\" x2=\"435\" y2=\"185\" stroke=\"#0284c7\" stroke-width=\"2\" marker-end=\"url(#ai2-arr-blue)\"/>\n    <text x=\"408\" y=\"175\" fill=\"#b45309\" font-size=\"9\" font-weight=\"bold\">Miss</text>\n\n    <!-- Column 3: Hybrid Search -->\n    <rect x=\"435\" y=\"70\" width=\"240\" height=\"400\" rx=\"10\" fill=\"#f5f3ff\" stroke=\"#c4b5fd\" stroke-width=\"1.5\"/>\n    <rect x=\"445\" y=\"80\" width=\"220\" height=\"30\" rx=\"6\" fill=\"#ddd6fe\"/>\n    <text x=\"455\" y=\"100\" fill=\"#5b21b6\" font-size=\"11\" font-weight=\"bold\">3. HYBRID SEARCH (PGVECTOR)</text>\n\n    <rect x=\"445\" y=\"125\" width=\"220\" height=\"85\" rx=\"8\" fill=\"#ffffff\" stroke=\"#a78bfa\"/>\n    <text x=\"455\" y=\"145\" fill=\"#6d28d9\" font-size=\"10\" font-weight=\"bold\">A. Dense Vector (HNSW Index)</text>\n    <text x=\"455\" y=\"165\" fill=\"#475569\" font-size=\"9\">• Tìm theo ngữ nghĩa Cosine</text>\n    <text x=\"455\" y=\"180\" fill=\"#475569\" font-size=\"9\">• \"xe máy\" = \"mô tô hai bánh\"</text>\n    <text x=\"455\" y=\"195\" fill=\"#059669\" font-size=\"8.5\">➔ Bắt đúng ý định câu hỏi!</text>\n\n    <rect x=\"445\" y=\"220\" width=\"220\" height=\"85\" rx=\"8\" fill=\"#ffffff\" stroke=\"#a78bfa\"/>\n    <text x=\"455\" y=\"240\" fill=\"#6d28d9\" font-size=\"10\" font-weight=\"bold\">B. Sparse Search (BM25 Fulltext)</text>\n    <text x=\"455\" y=\"260\" fill=\"#475569\" font-size=\"9\">• Khớp chính xác 100% từ khóa</text>\n    <text x=\"455\" y=\"275\" fill=\"#475569\" font-size=\"9\">• Mã số: \"13/2023\", \"ERR-504\"</text>\n    <text x=\"455\" y=\"290\" fill=\"#059669\" font-size=\"8.5\">➔ Không bao giờ trượt số hiệu!</text>\n\n    <rect x=\"445\" y=\"315\" width=\"220\" height=\"75\" rx=\"8\" fill=\"#ffffff\" stroke=\"#a78bfa\"/>\n    <text x=\"455\" y=\"335\" fill=\"#6d28d9\" font-size=\"10\" font-weight=\"bold\">C. Hợp nhất RRF &amp; Rerank</text>\n    <text x=\"455\" y=\"352\" fill=\"#475569\" font-size=\"8.5\">• Reciprocal Rank Fusion</text>\n    <text x=\"455\" y=\"367\" fill=\"#475569\" font-size=\"8.5\">• Lọc ra ĐÚNG 3 Chunks chuẩn nhất</text>\n    <text x=\"455\" y=\"382\" fill=\"#5b21b6\" font-size=\"8.5\" font-weight=\"bold\">➔ Tiết kiệm 95% tokens đưa vào LLM!</text>\n\n    <line x1=\"675\" y1=\"260\" x2=\"705\" y2=\"260\" stroke=\"#0284c7\" stroke-width=\"2\" marker-end=\"url(#ai2-arr-blue)\"/>\n\n    <!-- Column 4: LLM Grounding & Response -->\n    <rect x=\"705\" y=\"70\" width=\"240\" height=\"400\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#a7f3d0\" stroke-width=\"1.5\"/>\n    <rect x=\"715\" y=\"80\" width=\"220\" height=\"30\" rx=\"6\" fill=\"#d1fae5\"/>\n    <text x=\"725\" y=\"100\" fill=\"#065f46\" font-size=\"11\" font-weight=\"bold\">4. LLM GROUNDING (.NET 8)</text>\n\n    <rect x=\"715\" y=\"125\" width=\"220\" height=\"150\" rx=\"8\" fill=\"#ffffff\" stroke=\"#34d399\"/>\n    <text x=\"725\" y=\"145\" fill=\"#065f46\" font-size=\"10\" font-weight=\"bold\">System Prompt Khóa Chân:</text>\n    <text x=\"725\" y=\"165\" fill=\"#334155\" font-size=\"8.5\">\"CHỈ trả lời dựa vào 3 Chunks</text>\n    <text x=\"725\" y=\"178\" fill=\"#334155\" font-size=\"8.5\">bằng chứng đính kèm. Nếu không</text>\n    <text x=\"725\" y=\"191\" fill=\"#334155\" font-size=\"8.5\">có thông tin, trả lời 'Không có'.</text>\n    <text x=\"725\" y=\"204\" fill=\"#dc2626\" font-size=\"8.5\" font-weight=\"bold\">TUYỆT ĐỐI KHÔNG BỊA ĐẶT!\"</text>\n    <text x=\"725\" y=\"225\" fill=\"#047857\" font-size=\"9\">• Streaming qua SSE Event</text>\n    <text x=\"725\" y=\"240\" fill=\"#047857\" font-size=\"9\">• Trích dẫn link PDF &amp; số trang</text>\n    <text x=\"725\" y=\"258\" fill=\"#065f46\" font-size=\"9.5\" font-weight=\"bold\">⏱️ TTFT &lt; 300ms | Tổng &lt; 800ms</text>\n\n    <rect x=\"715\" y=\"295\" width=\"220\" height=\"95\" rx=\"8\" fill=\"#ffffff\" stroke=\"#34d399\"/>\n    <text x=\"725\" y=\"315\" fill=\"#065f46\" font-size=\"10\" font-weight=\"bold\">Ghi vào Cache cho người sau:</text>\n    <text x=\"725\" y=\"335\" fill=\"#475569\" font-size=\"9\">Lưu Vector câu hỏi + Câu trả lời</text>\n    <text x=\"725\" y=\"350\" fill=\"#475569\" font-size=\"9\">vào Redis Vector Store.</text>\n    <text x=\"725\" y=\"372\" fill=\"#047857\" font-size=\"9\" font-weight=\"bold\">➔ Người tiếp theo hỏi: 5ms trả lời!</text>\n  </svg>\n</div>\n\n<!-- ==========================================\n     PHẦN 4: VÍ DỤ THỰC TẾ & BẪY NGẦM DỄ HIỂU\n     ========================================== -->\n<h2 class=\"lang-vi\">3. Các Ví Dụ Thực Tế Dễ Hiểu Khi Trả Lời Về RAG</h2>\n<h2 class=\"lang-en\">3. Concrete Real-World Analogies &amp; RAG Production Pitfalls</h2>\n\n<div class=\"sd-analogy-box\">\n  <div class=\"lang-vi\">\n    <strong>💡 Ví dụ đời thường để trả lời phỏng vấn (Thư viện &amp; Vị Giáo sư):</strong>\n    <p><em>\"Hãy tưởng tượng doanh nghiệp có <strong>50.000 cuốn sách luật dày cộp</strong> và một <strong>Vị Giáo sư thông thái (LLM)</strong>. Nếu cứ mỗi lần có người hỏi bạn lại thuê xe tải chở 100 cuốn sách đến nhà bắt giáo sư đọc hết trong 30 phút ($10 tiền công mỗi lần), vừa tốn tiền vừa lâu mà giáo sư đọc nhiều quá sẽ bị 'say chữ', nhớ lộn trang này sang trang khác. Hệ thống RAG giống như một <strong>người thủ thư siêu đẳng</strong>: Khi có câu hỏi, thủ thư chỉ rút đúng <strong>2 trang sách chứa câu trả lời</strong> đưa cho giáo sư tóm tắt trong 3 giây. Vừa nhanh, vừa rẻ, vừa cam kết 100% không bịa đặt!\"</em></p>\n  </div>\n  <div class=\"lang-en\">\n    <strong>💡 Interview Analogy: The Librarian and the Professor</strong>\n    <p>Instead of shipping 100 books to a professor for every tiny question (causing high fees, latency, and cognitive overload), a skilled librarian (RAG) extracts the exact 2 pages needed. The professor summarizes verified text in 3 seconds flat.</p>\n  </div>\n</div>\n\n<div class=\"sd-analogy-box\" style=\"margin-top:16px;\">\n  <div class=\"lang-vi\">\n    <h3 style=\"color:#b91c1c; margin-top:0;\">💥 Ví dụ Kỹ Thuật 1: Thảm họa Cắt Chữ (Chunk Boundary Disaster)</h3>\n    <p><strong>Tình huống:</strong> Hợp đồng bảo hiểm y tế bị cắt ngang bằng hàm <code>Substring(500)</code>:</p>\n    <ul>\n      <li><strong>Chunk 1:</strong> <em>\"...Khách hàng được công ty bảo hiểm chi trả 100% toàn bộ chi phí phẫu thuật.\"</em> (Hết 500 ký tự)</li>\n      <li><strong>Chunk 2:</strong> <em>\"Trừ trường hợp khách hàng tự ý gây thương tích hoặc sử dụng rượu bia khi lái xe.\"</em></li>\n    </ul>\n    <p><strong>Cạm bẫy:</strong> Khách say xỉn bị té xe hỏi có được bồi thường không. Vector search chỉ tìm thấy Chunk 1 (vì có chữ chi trả 100%) mà bỏ lọt Chunk 2 → <strong>AI khẳng định: \"Được đền 100%\" → Công ty bị kiện bồi thường oan!</strong></p>\n    <p>✅ <strong>Cách giải thích với NTD:</strong> <em>\"Em giải quyết triệt để bằng <strong>Recursive Sentence Boundary Splitting</strong> (cắt ở dấu chấm câu) kết hợp <strong>10% Overlap</strong> (50 tokens gối đầu để giữ điều kiện ràng buộc).\"</em></p>\n  </div>\n</div>\n\n<div class=\"sd-analogy-box\" style=\"margin-top:16px;\">\n  <div class=\"lang-vi\">\n    <h3 style=\"color:#b91c1c; margin-top:0;\">💥 Ví dụ Kỹ Thuật 2: Điểm mù của Vector Search trước Mã số chính xác</h3>\n    <p><strong>Tình huống:</strong> Khách hàng hỏi máy POS: <em>\"Mã lỗi ERR-POS-504 xử lý như thế nào?\"</em></p>\n    <p><strong>Cạm bẫy:</strong> Vector Embedding chỉ hiểu ngữ nghĩa chung, nó thấy cụm từ \"lỗi POS\" nên tìm ra hàng loạt bài viết về \"Lỗi kết nối mạng POS\", hoàn toàn trượt mất đúng mã <code>ERR-POS-504</code>!</p>\n    <p>✅ <strong>Cách giải thích với NTD:</strong> <em>\"Em bắt buộc phải triển khai <strong>Hybrid Search</strong>: pgvector (HNSW) bắt ý nghĩa + PostgreSQL Full-Text Search (tsvector) bắt chính xác 100% mã lỗi, hợp nhất bằng Reciprocal Rank Fusion (RRF).\"</em></p>\n  </div>\n</div>\n\n<!-- ==========================================\n     PHẦN 5: TỔNG KẾT BỎ TÚI KHI ĐI PHỎNG VẤN\n     ========================================== -->\n<h2 class=\"lang-vi\">4. 3 Câu Thần Chú Bỏ Túi Để Chốt Hạ Câu Hỏi RAG</h2>\n<h2 class=\"lang-en\">4. Takeaway Soundbites for Candidates</h2>\n\n<div class=\"sd-source-box\" style=\"background:#f0fdf4; border-left:4px solid #16a34a;\">\n  <div class=\"lang-vi\">\n    <ol style=\"margin:0; padding-left:18px; line-height:1.8; font-weight:600; color:#14532d;\">\n      <li>\"RAG đánh bại Long Context Window ở 3 yếu tố sống còn: Chi phí rẻ hơn 95%, độ trễ dưới 800ms, và có thể cập nhật tri thức real-time mà không cần huấn luyện lại.\"</li>\n      <li>\"Không bao giờ dùng Vector Search đơn lẻ cho dữ liệu tài chính/pháp lý: Bắt buộc phải kết hợp Hybrid Search (Vector + BM25) để không bỏ lọt mã hiệu và số điều luật.\"</li>\n      <li>\"Semantic Caching với Redis là vũ khí cắt giảm 80% chi phí: Đối chiếu Cosine > 0.95 trả kết quả cũ trong 5ms không tốn tiền API.\"</li>\n    </ol>\n  </div>\n</div>\n";
+    document.getElementById('markdown-container').innerHTML = rawMarkdown;
+
+    function switchLang(lang, btn) {
+      document.body.setAttribute('data-vault-lang', lang);
+      document.querySelectorAll('.lang-toggle-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

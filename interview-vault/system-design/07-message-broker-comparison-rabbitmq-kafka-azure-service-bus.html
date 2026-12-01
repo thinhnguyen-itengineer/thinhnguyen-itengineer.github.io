@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[System Design #7] Đại chiến Message Broker: So sánh Chuyên sâu RabbitMQ vs Azure Service Bus vs Apache Kafka (AMQP Smart Broker vs Distributed Log, Throughput, Ordering, Replay & Dead-Letter) | [System Design #7] Message Broker Showdown: In-Depth Comparison of RabbitMQ vs Azure Service Bus vs Apache Kafka (Smart Broker/Dumb Consumer vs Distributed Commit Log, Throughput, Ordering, Replay & Dead-Letter)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #006194;
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+      line-height: 1.65;
+    }
+    .standalone-toolbar {
+      position: sticky;
+      top: 12px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    .lang-btn {
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: #334155;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    body[data-vault-lang="vi"] .lang-en { display: none !important; }
+    body[data-vault-lang="en"] .lang-vi { display: none !important; }
+    body[data-vault-lang="both"] div.lang-en,
+    body[data-vault-lang="both"] p.lang-en {
+      border-top: 1px dashed rgba(140, 160, 190, 0.4);
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+    .sd-source-box {
+      border-radius: 16px;
+      border: 1px solid rgba(0, 97, 148, 0.3);
+      background: linear-gradient(135deg, rgba(0, 97, 148, 0.08), rgba(16, 185, 129, 0.06));
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .sd-analogy-box {
+      border-radius: 16px;
+      border-left: 4px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.09);
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+    .sd-diagram-box {
+      border-radius: 16px;
+      border: 1px solid rgba(140, 160, 190, 0.35);
+      background: #ffffff;
+      padding: 20px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    .sd-takeaway-box {
+      border-radius: 16px;
+      border-left: 4px solid #10b981;
+      background: rgba(16, 185, 129, 0.09);
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px 20px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    code {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+    }
+  </style>
+</head>
+<body data-vault-lang="vi">
+  <div class="standalone-toolbar">
+    <div>
+      <span style="font-weight:700; color:var(--primary); font-size:15px;">Interview Prep Vault</span>
+      <span style="color:var(--muted); font-size:13px; margin-left:8px;">System Design Deep-Dive</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="lang-btn active" onclick="switchLang('vi', this)">🇻🇳 Tiếng Việt</button>
+      <button type="button" class="lang-btn" onclick="switchLang('en', this)">🇬🇧 English</button>
+      <button type="button" class="lang-btn" onclick="switchLang('both', this)">⚡ Song ngữ</button>
+    </div>
+  </div>
+
+  <h1 class="lang-vi" style="font-size:24px; font-weight:800; line-height:1.35; margin-bottom:8px;">
+    [System Design #7] Đại chiến Message Broker: So sánh Chuyên sâu RabbitMQ vs Azure Service Bus vs Apache Kafka (AMQP Smart Broker vs Distributed Log, Throughput, Ordering, Replay & Dead-Letter)
+  </h1>
+  <h1 class="lang-en" style="font-size:24px; font-weight:800; line-height:1.35; margin-bottom:8px;">
+    [System Design #7] Message Broker Showdown: In-Depth Comparison of RabbitMQ vs Azure Service Bus vs Apache Kafka (Smart Broker/Dumb Consumer vs Distributed Commit Log, Throughput, Ordering, Replay & Dead-Letter)
+  </h1>
+
+  
+<!-- ==========================================
+     SECTION 1: NGUỒN GỐC & DẪN CHỨNG PHỎNG VẤN VIỆT NAM
+     ========================================== -->
+<div class="sd-source-box">
+  <div class="lang-vi">
+    <strong>📌 Nguồn gốc phỏng vấn &amp; Dẫn chứng thực tiễn tại các Tech Hub ở Việt Nam:</strong>
+    <ul>
+      <li><strong>Các công ty thường xuyên kiểm tra chủ đề này:</strong> 
+        <strong>NAB Vietnam (National Australia Bank)</strong>, <strong>One Mount Group (VinID/VinShop)</strong>, <strong>Axon Active</strong>, <strong>MoMo (M-Service)</strong>, <strong>Shopee Vietnam</strong>, <strong>VNG (Zalo/ZaloPay)</strong>, <strong>KMS Technology</strong>, <strong>FPT Software</strong>.
+      </li>
+      <li><strong>Vòng phỏng vấn:</strong> Round 2 &amp; Round 3 — <em>System Design, Microservices Architecture &amp; Event-Driven Systems (Senior / Lead Backend Engineer, Solution Architect)</em>.</li>
+      <li><strong>Câu hỏi thực tế được ghi nhận:</strong>
+        <ul>
+          <li><em>NAB Vietnam (Senior .NET / Cloud Solution Architect Interview):</em> "Hệ thống ngân hàng của chúng ta chạy trên Azure. Khi nào bạn sẽ chọn <strong>Azure Service Bus</strong> thay vì <strong>Kafka</strong> hoặc <strong>RabbitMQ</strong>? Làm thế nào để đảm bảo <strong>thứ tự tuyệt đối (Strict FIFO)</strong> giữa hàng triệu tài khoản khách hàng mà không gây tắc nghẽn toàn bộ hàng đợi (Head-of-Line Blocking)? Giải thích cơ chế <strong>Dead-Letter Queue (DLQ)</strong> và <strong>Message Deduplication</strong>."</li>
+          <li><em>One Mount Group (Senior Backend / Data Platform Engineer Interview):</em> "Chúng tôi có hơn 60 microservices xử lý đơn hàng, điểm thưởng và đồng bộ CDC từ 100.000 tạp hóa VinShop. Tại sao không thể dùng RabbitMQ cho toàn bộ luồng sự kiện mà bắt buộc phải có Apache Kafka? Khác biệt cốt lõi giữa <strong>Hàng đợi tin nhắn tạm thời (Transient Message Queue)</strong> và <strong>Nhật ký phân tán bất biến (Distributed Append-Only Commit Log)</strong> là gì?"</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+  <div class="lang-en">
+    <strong>📌 Verified Interview Source &amp; Real-World Production Context (Vietnam Tech Market):</strong>
+    <ul>
+      <li><strong>Frequently Asked By:</strong> 
+        <strong>NAB Vietnam (National Australia Bank)</strong>, <strong>One Mount Group (VinShop / VinID)</strong>, <strong>Axon Active</strong>, <strong>MoMo (M-Service)</strong>, <strong>Shopee Vietnam</strong>, <strong>VNG (Zalo / ZaloPay)</strong>, <strong>KMS Technology</strong>, <strong>FPT Software</strong>.
+      </li>
+      <li><strong>Interview Round:</strong> Round 2 &amp; 3 — <em>System Design, Distributed Messaging &amp; Event-Driven Architecture (Senior / Lead Engineer / Solution Architect)</em>.</li>
+      <li><strong>Documented Interview Questions:</strong>
+        <ul>
+          <li><em>NAB Vietnam Senior Cloud Architect:</em> "In an enterprise banking platform on Azure, when do you choose Azure Service Bus over Kafka or RabbitMQ? How do you enforce strict FIFO ordering across millions of accounts without global head-of-line blocking? Detail your dead-letter and deduplication strategies."</li>
+          <li><em>One Mount Group Platform Lead:</em> "Why can't RabbitMQ replace Kafka for real-time CDC and event stream pipelines across 100k retail stores? Detail the fundamental architectural contrast between a <strong>Transient Message Queue</strong> and a <strong>Distributed Commit Log</strong>."</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==========================================
+     SECTION 2: VÍ DỤ HÌNH DUNG ĐỜI THỰC (ANALOGY)
+     ========================================== -->
+<div class="sd-analogy-box">
+  <div class="lang-vi">
+    <strong>💡 Ví dụ hình dung đời thực (Hiểu bản chất 3 broker trong 60 giây):</strong>
+    <p>Hãy hình dung 3 phương thức giao nhận thông tin trong xã hội thực tế:</p>
+    <ul>
+      <li>📮 <strong>1. RabbitMQ = Bưu điện thành phố với các Bác bưu tá thông minh:</strong>
+        <p>Người gửi đem bưu phẩm tới bưu điện. Bác bưu tá thông minh (<strong>Exchange</strong>) đọc địa chỉ và tem thư (<strong>Routing Key</strong>), rồi phân loại chính xác vào từng hộp thư của từng phường (<strong>Queue</strong>). Người nhận đến lấy thư, bưu tá đánh dấu xác nhận (<strong>ACK</strong>) và <strong>xé hủy bức thư ngay lập tức</strong>. Rất linh hoạt, có thể gửi thư bảo đảm, thư ưu tiên (Priority), thư chuyển hướng khi người nhận vắng nhà (Dead Letter). Nhưng một khi đã lấy thư rồi thì <em>không bao giờ có thể đọc lại bức thư đó nữa</em>!</p>
+      </li>
+      <li>🏦 <strong>2. Azure Service Bus = Ngân hàng tư nhân VIP có Két sắt bảo mật &amp; Hòm tang vật:</strong>
+        <p>Mỗi phong bì tiền gửi vào ngân hàng đều được kiểm tra mã số chống gửi trùng (<strong>Message Deduplication</strong>). Ngân hàng cấp cho mỗi gia đình 1 ngăn két sắt riêng có mã số (<strong>SessionId</strong>): ai đến rút tiền trong két này phải theo đúng thứ tự trước-sau tuyệt đối (<strong>Strict FIFO</strong>). Nếu sau 10 lần gọi mà khách không đến nhận tiền, ngân hàng tự động chuyển tiền vào <strong>Hòm tang vật riêng biệt (Dead-Letter Queue - DLQ)</strong> để kiểm toán độc lập. Cực kỳ an toàn, có giao dịch đảm bảo (Transactions), được Microsoft bảo dưỡng 100%.</p>
+      </li>
+      <li>📜 <strong>3. Apache Kafka = Băng chuyền Sổ Nhật Ký Vô Tận (Hộp đen máy bay):</strong>
+        <p>Kafka <strong>KHÔNG PHẢI</strong> là bưu điện cũng không phải két sắt! Kafka là một <strong>băng chuyền cuốn sổ nhật ký bất biến khổng lồ</strong>. Mọi người ném liên tục các trang nhật ký lên băng chuyền; các trang nhật ký được đánh số thứ tự tăng dần <code>0, 1, 2, 3... N</code> (<strong>Offsets</strong>) và nằm cố định ở đó nhiều ngày mà <strong>KHÔNG BAO GIỜ BỊ XÓA KHI ĐỌC XONG</strong>! Người đọc (Consumer) tự cầm kính lúp đánh dấu xem mình đã đọc đến trang nào. Nếu hôm nay phát hiện tính toán sai của ngày hôm qua? Chỉ cần <strong>kéo kính lúp quay ngược về trang số 100 của ngày hôm qua để đọc lại từ đầu (Event Replay / Time-Travel)</strong>!</p>
+      </li>
+    </ul>
+  </div>
+  <div class="lang-en">
+    <strong>💡 Real-Life Mental Analogy (Understand all 3 in 60 Seconds):</strong>
+    <p>Picture three distinct communication mechanisms in the physical world:</p>
+    <ul>
+      <li>📮 <strong>1. RabbitMQ = A Smart City Post Office with Intelligent Sorters:</strong>
+        <p>Postmasters (<strong>Exchanges</strong>) inspect envelope headers and routing stamps (<strong>Routing Keys</strong>) to route letters into pigeonholes (<strong>Queues</strong>). When the recipient retrieves the mail and signs for it (<strong>ACK</strong>), the post office <strong>shreds the letter permanently</strong>. Great for complex routing and priority mail, but once read, you can never replay that message.</p>
+      </li>
+      <li>🏦 <strong>2. Azure Service Bus = A VIP Swiss Bank Vault with Audit Depots:</strong>
+        <p>Every transaction envelope is inspected against duplicate submission (<strong>Deduplication window</strong>). Clients get dedicated numbered lockboxes (<strong>SessionId</strong>) guaranteeing strict FIFO ordering. If an envelope fails delivery after 10 tries, it is quarantined into a <strong>Dedicated Audit Vault (Native DLQ)</strong>. Built with enterprise transactions and zero ops overhead.</p>
+      </li>
+      <li>📜 <strong>3. Apache Kafka = An Infinite Flight Recorder / Immutable Conveyor Belt:</strong>
+        <p>Kafka is <strong>NOT</strong> a traditional queue; it is an <strong>immutable append-only distributed commit log</strong>. Pages are stamped with sequential numbers <code>0, 1, 2... N</code> (<strong>Offsets</strong>) and persisted to disk. Consumers hold their own bookmarks. If a bug occurs, consumers can reset their bookmarks 24 hours back and reprocess the stream from scratch (<strong>Time-Travel Event Replay</strong>)!</p>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==========================================
+     SECTION 3: SƠ ĐỒ HỆ THỐNG TRỰC QUAN (SVG)
+     ========================================== -->
+<h2 class="lang-vi">1. Sơ đồ So sánh Kiến trúc: Smart Broker (RabbitMQ) vs Enterprise Cloud (Service Bus) vs Commit Log (Kafka)</h2>
+<h2 class="lang-en">1. Architectural Showdown: Smart Broker (RabbitMQ) vs Enterprise Cloud (Service Bus) vs Commit Log (Kafka)</h2>
+
+<div class="sd-diagram-box">
+  <svg viewBox="0 0 960 520" style="width:100%; min-width:760px; height:auto; font-family:system-ui, -apple-system, sans-serif;">
+    <defs>
+      <marker id="mb-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+      </marker>
+      <marker id="mb-arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+      <marker id="mb-arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+      </marker>
+      <linearGradient id="mbHeaderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#0f172a"/>
+        <stop offset="100%" stop-color="#1e293b"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Header Banner -->
+    <rect x="15" y="12" width="930" height="46" rx="10" fill="url(#mbHeaderGrad)"/>
+    <text x="35" y="41" fill="#ffffff" font-size="14.5" font-weight="bold">⚖️ MESSAGE BROKER ARCHITECTURE COMPARISON: RABBITMQ vs AZURE SERVICE BUS vs APACHE KAFKA</text>
+
+    <!-- ==================== COLUMN 1: RABBITMQ ==================== -->
+    <rect x="15" y="72" width="295" height="430" rx="12" fill="#fff7ed" stroke="#f97316" stroke-width="1.8"/>
+    <rect x="15" y="72" width="295" height="34" rx="12" fill="#ffedd5"/>
+    <text x="30" y="95" fill="#c2410c" font-size="13" font-weight="bold">🐰 1. RABBITMQ (AMQP 0-9-1)</text>
+
+    <!-- Producer -->
+    <rect x="30" y="120" width="100" height="40" rx="8" fill="#ffffff" stroke="#fb923c" stroke-width="1.2"/>
+    <text x="44" y="145" fill="#9a3412" font-size="11.5" font-weight="bold">Producer</text>
+
+    <!-- Exchange -->
+    <rect x="160" y="115" width="130" height="50" rx="8" fill="#ea580c" stroke="#c2410c" stroke-width="1.2"/>
+    <text x="175" y="137" fill="#ffffff" font-size="12" font-weight="bold">Exchange</text>
+    <text x="175" y="153" fill="#ffedd5" font-size="9.5">Direct/Topic/Fanout</text>
+
+    <line x1="130" y1="140" x2="155" y2="140" stroke="#ea580c" stroke-width="2" marker-end="url(#mb-arrow-orange)"/>
+
+    <!-- Queues -->
+    <rect x="30" y="200" width="260" height="65" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.5"/>
+    <text x="42" y="222" fill="#9a3412" font-size="11.5" font-weight="bold">Hàng đợi tạm thời (Transient Queues)</text>
+    <rect x="42" y="232" width="236" height="24" rx="4" fill="#fed7aa"/>
+    <text x="50" y="248" fill="#7c2d12" font-size="10.5 font-family=monospace">[Msg 1] ➔ [Msg 2] ➔ [Msg 3] (RAM)</text>
+
+    <line x1="225" y1="165" x2="225" y2="195" stroke="#ea580c" stroke-width="2" marker-end="url(#mb-arrow-orange)"/>
+
+    <!-- Consumer & Deletion -->
+    <rect x="30" y="295" width="260" height="90" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="42" y="318" fill="#b45309" font-size="11.5" font-weight="bold">⚡ Consumer &amp; Cơ chế ACK:</text>
+    <text x="42" y="338" fill="#0f172a" font-size="10.5">• Push-based: Broker chủ động đẩy cho Worker</text>
+    <text x="42" y="356" fill="#dc2626" font-size="10.5" font-weight="bold">• Khi Worker gửi ACK ➔ TIN NHẮN BỊ XÓA NGAY!</text>
+    <text x="42" y="374" fill="#78350f" font-size="10">• Không thể Replay / Đọc lại tin nhắn cũ</text>
+
+    <!-- RabbitMQ Summary Badge -->
+    <rect x="30" y="405" width="260" height="80" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.2"/>
+    <text x="42" y="425" fill="#c2410c" font-size="11" font-weight="bold">🎯 ĐIỂM MẠNH NHẤT:</text>
+    <text x="42" y="443" fill="#0f172a" font-size="10.5">• Định tuyến siêu linh hoạt (Wildcard topic)</text>
+    <text x="42" y="461" fill="#0f172a" font-size="10.5">• Hàng đợi ưu tiên (Priority Queues)</text>
+    <text x="42" y="479" fill="#059669" font-size="10.5">• Độ trễ cực thấp: 1ms – 3ms</text>
+
+    <!-- ==================== COLUMN 2: AZURE SERVICE BUS ==================== -->
+    <rect x="330" y="72" width="295" height="430" rx="12" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8"/>
+    <rect x="330" y="72" width="295" height="34" rx="12" fill="#e0f2fe"/>
+    <text x="345" y="95" fill="#0369a1" font-size="13" font-weight="bold">☁️ 2. AZURE SERVICE BUS</text>
+
+    <!-- Topics & Rules -->
+    <rect x="345" y="115" width="265" height="60" rx="8" fill="#0284c7" stroke="#0369a1" stroke-width="1.2"/>
+    <text x="360" y="137" fill="#ffffff" font-size="12" font-weight="bold">Topics &amp; SQL Filter Rules</text>
+    <text x="360" y="155" fill="#e0f2fe" font-size="10">Subscription A (VN) | Subscription B (US)</text>
+    <text x="360" y="168" fill="#bae6fd" font-size="9.5">Message Deduplication: ID window 10 mins</text>
+
+    <!-- Session & DLQ -->
+    <rect x="345" y="195" width="265" height="85" rx="8" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.5"/>
+    <text x="357" y="217" fill="#0369a1" font-size="11.5" font-weight="bold">🔐 Sessions (Strict FIFO per Key):</text>
+    <text x="357" y="235" fill="#0f172a" font-size="10.5">• <code>SessionId = "CustomerId-88"</code></text>
+    <text x="357" y="252" fill="#0f172a" font-size="10.5">• Khóa két theo Session: 1 worker đọc tuần tự</text>
+    <text x="357" y="270" fill="#047857" font-size="10" font-weight="bold">Hàng triệu session chạy song song không nghẽn!</text>
+
+    <!-- Native Dead Letter Queue -->
+    <rect x="345" y="295" width="265" height="90" rx="8" fill="#fef2f2" stroke="#f87171" stroke-width="1.2"/>
+    <text x="357" y="318" fill="#b91c1c" font-size="11.5" font-weight="bold">💀 Native Dead-Letter Queue (DLQ):</text>
+    <text x="357" y="338" fill="#7f1d1d" font-size="10.5">• Tích hợp sẵn cấp broker: <code>/$DeadLetterQueue</code></text>
+    <text x="357" y="356" fill="#7f1d1d" font-size="10.5">• Tự động cách ly sau 10 lần lỗi (MaxDelivery)</text>
+    <text x="357" y="374" fill="#7f1d1d" font-size="10">• Chống Poison Message làm sập Worker</text>
+
+    <!-- Service Bus Summary Badge -->
+    <rect x="345" y="405" width="265" height="80" rx="8" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.2"/>
+    <text x="357" y="425" fill="#0369a1" font-size="11" font-weight="bold">🎯 ĐIỂM MẠNH NHẤT:</text>
+    <text x="357" y="443" fill="#0f172a" font-size="10.5">• Chuẩn Enterprise cho .NET / Azure Cloud</text>
+    <text x="357" y="461" fill="#0f172a" font-size="10.5">• Chống trùng lặp &amp; Giao dịch nguyên tử</text>
+    <text x="357" y="479" fill="#059669" font-size="10.5">• Scheduled Message (Hẹn giờ gửi tự nhiên)</text>
+
+    <!-- ==================== COLUMN 3: APACHE KAFKA ==================== -->
+    <rect x="645" y="72" width="300" height="430" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect x="645" y="72" width="300" height="34" rx="12" fill="#d1fae5"/>
+    <text x="660" y="95" fill="#047857" font-size="13" font-weight="bold">⚡ 3. APACHE KAFKA (COMMIT LOG)</text>
+
+    <!-- Topic & Partitions -->
+    <rect x="660" y="115" width="270" height="70" rx="8" fill="#059669" stroke="#047857" stroke-width="1.2"/>
+    <text x="675" y="137" fill="#ffffff" font-size="12" font-weight="bold">Append-Only Partitioned Log</text>
+    <text x="675" y="155" fill="#d1fae5" font-size="10">Partition 0: [0][1][2][3][4]... (Offset N)</text>
+    <text x="675" y="171" fill="#a7f3d0" font-size="9.5">Sequential Disk Write + PageCache Zero-Copy</text>
+
+    <!-- Persistence & Replay -->
+    <rect x="660" y="200" width="270" height="85" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5"/>
+    <text x="672" y="222" fill="#047857" font-size="11.5" font-weight="bold">🔄 Lưu trữ Bất Biến &amp; Replay (Time-Travel):</text>
+    <text x="672" y="240" fill="#0f172a" font-size="10.5">• Không xóa tin nhắn khi đọc xong</text>
+    <text x="672" y="258" fill="#0f172a" font-size="10.5">• Lưu 7 ngày / 30 ngày theo cấu hình</text>
+    <text x="672" y="276" fill="#059669" font-size="10" font-weight="bold">Có thể tua ngược Offset đọc lại dữ liệu 3 ngày trước!</text>
+
+    <!-- Consumer Groups & Pull -->
+    <rect x="660" y="300" width="270" height="85" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+    <text x="672" y="322" fill="#15803d" font-size="11.5" font-weight="bold">👥 Consumer Groups (Pull Model):</text>
+    <text x="672" y="342" fill="#0f172a" font-size="10.5">• Consumer tự lưu con trỏ Offset</text>
+    <text x="672" y="360" fill="#0f172a" font-size="10.5">• Scale ngang theo số lượng Partition</text>
+    <text x="672" y="378" fill="#15803d" font-size="10">• Thông lượng cực đại: 500k – 1M+ msg/sec</text>
+
+    <!-- Kafka Summary Badge -->
+    <rect x="660" y="405" width="270" height="80" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.2"/>
+    <text x="672" y="425" fill="#047857" font-size="11" font-weight="bold">🎯 ĐIỂM MẠNH NHẤT:</text>
+    <text x="672" y="443" fill="#0f172a" font-size="10.5">• Thông lượng khổng lồ (High Throughput)</text>
+    <text x="672" y="461" fill="#0f172a" font-size="10.5">• Event Sourcing &amp; Stream Processing</text>
+    <text x="672" y="479" fill="#059669" font-size="10.5">• Replayability &amp; Real-time Data Pipeline</text>
+  </svg>
+</div>
+
+<!-- ==========================================
+     SECTION 4: BẢNG SO SÁNH 12 TIÊU CHÍ KỸ THUẬT
+     ========================================== -->
+<h2 class="lang-vi">2. Bảng So sánh Chi tiết 12 Tiêu chí Kỹ thuật (Deep Technical Comparison Matrix)</h2>
+<h2 class="lang-en">2. Comprehensive 12-Dimension Technical Comparison Matrix</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th><span class="lang-vi">Tiêu chí Kỹ thuật</span><span class="lang-en">Dimension</span></th>
+      <th><span class="lang-vi">RabbitMQ (AMQP)</span><span class="lang-en">RabbitMQ (AMQP)</span></th>
+      <th><span class="lang-vi">Azure Service Bus</span><span class="lang-en">Azure Service Bus</span></th>
+      <th><span class="lang-vi">Apache Kafka</span><span class="lang-en">Apache Kafka</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Triết lý Thiết kế (Core Philosophy)</strong></td>
+      <td><strong>Smart Broker, Dumb Consumer</strong><br>Hàng đợi tạm thời (Transient Queue). Broker theo dõi toàn bộ trạng thái ACK của từng message.</td>
+      <td><strong>Enterprise Managed Cloud Broker</strong><br>Hàng đợi doanh nghiệp cao cấp với giao dịch, chống trùng lặp và bảo chứng thứ tự.</td>
+      <td><strong>Dumb Broker, Smart Consumer</strong><br>Sổ nhật ký phân tán bất biến (Distributed Append-Only Commit Log). Consumer tự quản lý Offset.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Giao thức Mạng (Protocol)</strong></td>
+      <td>AMQP 0-9-1, AMQP 1.0, MQTT, STOMP</td>
+      <td>AMQP 1.0, HTTPS REST, Service Bus SDK</td>
+      <td>Custom Binary Protocol over TCP</td>
+    </tr>
+    <tr>
+      <td><strong>3. Thông lượng Tối đa (Peak Throughput)</strong></td>
+      <td><strong>20,000 – 50,000 msgs/s</strong><br>(Bị giới hạn bởi Erlang process và chi phí quản lý state từng message)</td>
+      <td><strong>2,000 – 10,000 msgs/s</strong><br>(Phụ thuộc Messaging Units gói Premium)</td>
+      <td><strong>200,000 – 1,000,000+ msgs/s</strong><br>(Rực sáng nhờ PageCache Zero-Copy &amp; Sequential Append Disk)</td>
+    </tr>
+    <tr>
+      <td><strong>4. Độ trễ Đầu-Cuối (Latency p99)</strong></td>
+      <td><strong>Rất thấp: 1ms – 5ms</strong> (Giao tiếp RAM thời gian thực)</td>
+      <td>5ms – 20ms (Do tính năng bảo đảm doanh nghiệp trên Cloud)</td>
+      <td>2ms – 10ms (Do cơ chế gom Batch để tối ưu I/O)</td>
+    </tr>
+    <tr>
+      <td><strong>5. Vòng đời Tin nhắn (Message Lifecycle)</strong></td>
+      <td>❌ <strong>Bị xóa vĩnh viễn</strong> ngay khi Consumer gửi <code>ACK</code> (Trừ RabbitMQ Stream mới).</td>
+      <td>❌ <strong>Bị xóa hoặc lưu trữ</strong> sau khi Consumer gọi <code>Complete()</code>.</td>
+      <td>✅ <strong>Lưu giữ bất biến</strong> theo thời gian (7 ngày, 30 ngày) dù đã đọc xong hay chưa.</td>
+    </tr>
+    <tr>
+      <td><strong>6. Khả năng Đọc lại (Replayability)</strong></td>
+      <td>❌ <strong>Không thể</strong> (Không hỗ trợ tua ngược thời gian).</td>
+      <td>❌ <strong>Không thể</strong> (Chỉ đọc tiến về phía trước).</td>
+      <td>✅ <strong>ĐỈNH CAO:</strong> Tua ngược Offset về bất kỳ thời điểm nào trong quá khứ để reprocess.</td>
+    </tr>
+    <tr>
+      <td><strong>7. Đảm bảo Thứ tự (Ordering Guarantees)</strong></td>
+      <td>⚠️ Chỉ FIFO khi có <strong>đúng 1 Consumer duy nhất</strong>. Nếu có nhiều worker song song hoặc tin bị requeue, thứ tự sẽ bị đảo lộn!</td>
+      <td>✅ <strong>HOÀN HẢO qua Sessions:</strong> Đặt <code>SessionId</code> (ví dụ: CustomerId). Hàng triệu session được khóa và xử lý FIFO độc lập song song!</td>
+      <td>✅ <strong>Đảm bảo FIFO trong cùng 1 Partition</strong> dựa trên Partition Key (ví dụ: Hash của UserId).</td>
+    </tr>
+    <tr>
+      <td><strong>8. Xử lý Lỗi &amp; Dead-Letter (DLQ)</strong></td>
+      <td>⚠️ Dead Letter Exchange (DLX) phải tự cấu hình bằng routing key và queue riêng.</td>
+      <td>✅ <strong>Native DLQ có sẵn:</strong> Tự động chuyển vào <code>/$DeadLetterQueue</code> sau khi vượt <code>MaxDeliveryCount</code>.</td>
+      <td>⚠️ Không có DLQ ở broker. Application/Consumer phải tự push sang Dead-Letter Topic riêng.</td>
+    </tr>
+    <tr>
+      <td><strong>9. Chống Trùng lặp (Message Deduplication)</strong></td>
+      <td>❌ Phải tự viết logic chống trùng ở Worker (hoặc dùng Redis Idempotency Key).</td>
+      <td>✅ <strong>Tích hợp sẵn ở Broker:</strong> Bật <code>RequiresDuplicateDetection</code>, broker tự loại bỏ message trùng <code>MessageId</code> trong cửa sổ 10 phút.</td>
+      <td>⚠️ Hỗ trợ Idempotent Producer và Kafka Transactions (bảo đảm cấp partition).</td>
+    </tr>
+    <tr>
+      <td><strong>10. Hẹn giờ Gửi tin (Scheduled / Delayed)</strong></td>
+      <td>⚠️ Cần cài plugin <code>rabbitmq_delayed_message_exchange</code> hoặc dùng TTL + Dead-letter.</td>
+      <td>✅ <strong>Tính năng gốc siêu tiện:</strong> Gọi <code>ScheduleMessageAsync(msg, DateTimeOffset.UtcNow.AddMinutes(30))</code>.</td>
+      <td>❌ Không có sẵn. Phải dùng Scheduled Topic hoặc dịch vụ hẹn giờ ngoài.</td>
+    </tr>
+    <tr>
+      <td><strong>11. Mô hình Phân phối (Delivery Model)</strong></td>
+      <td><strong>Push model</strong>: Broker chủ động đẩy message cho Worker (Kiểm soát bằng <code>PrefetchCount</code>).</td>
+      <td><strong>Push/Pull model</strong> (Service Bus Receiver mượn lock theo lease).</td>
+      <td><strong>Pull model</strong>: Consumer tự chủ động kéo tin nhắn theo năng lực xử lý (Long-polling).</td>
+    </tr>
+    <tr>
+      <td><strong>12. Quản trị &amp; Chi phí (TCO &amp; Maintenance)</strong></td>
+      <td>Cần tự cài đặt, quản trị cluster (Erlang, Quorum queues, K8s Operator).</td>
+      <td><strong>Zero DevOps</strong>: 100% PaaS được Microsoft vận hành, SLA 99.99%.</td>
+      <td>Nặng nề nhất: Cần vận hành cụm Cluster, JVM tuning, Partition balancing, KRaft.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==========================================
+     SECTION 5: CÂY QUYẾT ĐỊNH CHỌN BROKER (DECISION TREE)
+     ========================================== -->
+<h2 class="lang-vi">3. Cây Quyết định Thực chiến: Khi nào chọn Broker nào? (Production Decision Framework)</h2>
+<h2 class="lang-en">3. Production Decision Framework: Which Broker to Pick?</h2>
+
+<div class="lang-vi">
+  <h3>🟢 Kịch bản 1: Chọn RABBITMQ khi nào?</h3>
+  <ul>
+    <li><strong>Microservices nội bộ cần định tuyến phức tạp (Complex Routing):</strong> Cần bắn 1 sự kiện mà phân luồng tới nhiều hàng đợi khác nhau qua topic wildcard (ví dụ: <code>order.created.vn</code>, <code>order.created.sg</code>, <code>order.canceled.*</code>).</li>
+    <li><strong>Cần Hàng đợi Ưu tiên (Priority Queues):</strong> Yêu cầu xử lý giao dịch VIP hoặc thông báo khẩn cấp trước các giao dịch thông thường.</li>
+    <li><strong>Mô hình Request - Reply (RPC):</strong> Cần gửi tin nhắn bất đồng bộ nhưng đợi kết quả trả về qua một kênh phản hồi tạm thời (CorrelationId).</li>
+    <li><strong>Hạ tầng On-Premises hoặc Multi-Cloud Kubernetes:</strong> Muốn độc lập nhà cung cấp đám mây, tự chủ hoàn toàn.</li>
+  </ul>
+
+  <h3>🔵 Kịch bản 2: Chọn AZURE SERVICE BUS khi nào?</h3>
+  <ul>
+    <li><strong>Ứng dụng chạy trên Azure Cloud &amp; Hệ sinh thái .NET 8 / Azure Functions:</strong> Tích hợp sâu với Managed Identity, Azure Key Vault, Event Grid.</li>
+    <li><strong>Giao dịch Doanh nghiệp &amp; Tài chính yêu cầu Không Mất Dữ Liệu &amp; Chống Trùng:</strong> Cần tính năng <strong>Message Deduplication</strong> gốc để đảm bảo 1 giao dịch nạp tiền / xuất kho không bao giờ bị nhân đôi dù mạng chập chờn.</li>
+    <li><strong>Cần bảo đảm thứ tự tuần tự theo nhóm nghiệp vụ (Sessions FIFO):</strong> Ví dụ: Đơn hàng của Khách A (<code>SessionId = CustA</code>) phải chạy đúng tuần tự <em>Tạo đơn ➔ Trừ tiền ➔ Giao hàng</em>; nhưng đồng thời phục vụ song song cho 100.000 khách khác mà không nghẽn cổ chai!</li>
+    <li><strong>Muốn Zero Ops / Không người vận hành:</strong> Không muốn nửa đêm phải dậy fix lỗi cluster, đĩa đầy, rebalance node.</li>
+  </ul>
+
+  <h3>🟣 Kịch bản 3: Chọn APACHE KAFKA khi nào?</h3>
+  <ul>
+    <li><strong>Lưu lượng cực lớn (High Throughput &gt; 100.000 msgs/s):</strong> Bắn dữ liệu telemetry, log tập trung, tracking hành vi người dùng (Clickstream), dữ liệu cảm biến IoT.</li>
+    <li><strong>Bắt buộc cần khả năng Replay (Phát lại dữ liệu lịch sử):</strong> Khi dựng một Microservice phân tích dữ liệu mới, service này có thể đọc lại toàn bộ sự kiện của 30 ngày qua để dựng lại cơ sở dữ liệu (Event Sourcing).</li>
+    <li><strong>Real-time Change Data Capture (CDC):</strong> Bắt sự thay đổi database từ Debezium (SQL ➔ Kafka ➔ ElasticSearch / Read DB).</li>
+    <li><strong>Xử lý dòng sự kiện thời gian thực (Stream Processing):</strong> Cần lọc, tổng hợp, gộp bảng sự kiện với Kafka Streams hoặc Apache Flink.</li>
+  </ul>
+
+  <h3>🏆 Mô hình Lai (Hybrid Architecture) trong thực tế tại Shopee / MoMo:</h3>
+  <blockquote>
+    <p><strong>Thực tế các công ty lớn không bao giờ chỉ dùng 1 loại broker duy nhất:</strong></p>
+    <ul>
+      <li><strong>Tầng Ingestion &amp; Event Sourcing:</strong> Dùng <strong>Kafka</strong> để gom toàn bộ dữ liệu người dùng, log, telemetry, CDC database với thông lượng hàng triệu event/giây.</li>
+      <li><strong>Tầng Nghiệp vụ Microservice Sagas:</strong> Dùng <strong>RabbitMQ hoặc Azure Service Bus</strong> để điều phối đơn hàng, thanh toán, gửi email/SMS vì cần tính năng Retry thông minh, Dead-Letter Queue và Transaction an toàn.</li>
+    </ul>
+  </blockquote>
+</div>
+
+<div class="lang-en">
+  <h3>🟢 Scenario 1: When to choose RABBITMQ?</h3>
+  <ul>
+    <li><strong>Microservices with Complex Routing:</strong> Requiring topic wildcards, headers, direct, and fanout bindings across services.</li>
+    <li><strong>Priority Queues:</strong> Needing urgent P0 tasks processed before backlogged P2 background tasks.</li>
+    <li><strong>RPC Patterns:</strong> Asynchronous request-reply over correlation IDs.</li>
+    <li><strong>On-Premises / Kubernetes:</strong> Cloud-agnostic portable deployments.</li>
+  </ul>
+
+  <h3>🔵 Scenario 2: When to choose AZURE SERVICE BUS?</h3>
+  <ul>
+    <li><strong>Enterprise Systems on Azure / .NET 8:</strong> Deep native integration with Azure Functions, Managed Identity, and Key Vault.</li>
+    <li><strong>Financial &amp; Core Banking Workflows:</strong> Strict deduplication windows, atomic cross-entity transactions, and native dead-lettering.</li>
+    <li><strong>High-Concurrency Order Queuing (Sessions FIFO):</strong> Guaranteed ordered processing per <code>SessionId</code> across millions of accounts concurrently.</li>
+    <li><strong>Zero DevOps:</strong> Fully managed Microsoft enterprise PaaS with 99.99% availability SLA.</li>
+  </ul>
+
+  <h3>🟣 Scenario 3: When to choose APACHE KAFKA?</h3>
+  <ul>
+    <li><strong>Massive High-Throughput Stream Ingestion (&gt;100k msgs/s):</strong> Clickstreams, sensor metrics, centralized logging, user activity tracking.</li>
+    <li><strong>Event Replay &amp; Event Sourcing:</strong> Time-travel offset rewinds to rebuild projection stores or onboard brand new consumer microservices.</li>
+    <li><strong>Change Data Capture (CDC):</strong> Streaming raw database transaction logs (Debezium) into search indexes and data lakes.</li>
+    <li><strong>Real-time Stream Analytics:</strong> Stateful windowing aggregations using Kafka Streams and Apache Flink.</li>
+  </ul>
+</div>
+
+<!-- ==========================================
+     SECTION 6: CODE THỰC CHIẾN .NET 8 + MASSTRANSIT
+     ========================================== -->
+<h2 class="lang-vi">4. Mã nguồn Thực chiến: Trừu tượng hóa Broker với .NET 8 &amp; MassTransit</h2>
+<h2 class="lang-en">4. Production Code: Abstracting Brokers with .NET 8 &amp; MassTransit</h2>
+
+<div class="lang-vi">
+  <p>Một trong những điểm ăn tiền lớn nhất của một <strong>Senior / Lead .NET Engineer</strong> là không bao giờ viết code phụ thuộc chặt chẽ (tightly-coupled) vào 1 broker cụ thể. Bằng cách sử dụng <strong>MassTransit</strong>, bạn có thể chuyển đổi giữa <strong>RabbitMQ</strong> và <strong>Azure Service Bus</strong> chỉ bằng 1 dòng cấu hình trong <code>Program.cs</code>:</p>
+</div>
+<div class="lang-en">
+  <p>A hallmark of a Senior .NET Architect is decoupled messaging abstractions. Using <strong>MassTransit</strong>, you can switch between RabbitMQ and Azure Service Bus with a single configuration line while retaining enterprise retry and dead-letter pipelines:</p>
+</div>
+
+<pre><code>// ============================================================================
+// File: Program.cs (.NET 8 + MassTransit Enterprise Abstraction)
+// Packages: MassTransit, MassTransit.RabbitMQ, MassTransit.AzureServiceBusCore
+// ============================================================================
+using MassTransit;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddMassTransit(x =&gt;
+{
+    // Đăng ký Consumer xử lý đơn hàng
+    x.AddConsumer&lt;OrderSubmittedConsumer&gt;();
+
+    // ------------------------------------------------------------------------
+    // CẤU HÌNH 1: DÙNG RABBITMQ (On-Premises / Local Docker / Kubernetes)
+    // ------------------------------------------------------------------------
+    if (builder.Configuration.GetValue&lt;bool&gt;("UseRabbitMq"))
+    {
+        x.UsingRabbitMq((context, cfg) =&gt;
+        {
+            cfg.Host(builder.Configuration["RabbitMq:Host"] ?? "localhost", "/", h =&gt;
+            {
+                h.Username(builder.Configuration["RabbitMq:User"] ?? "guest");
+                h.Password(builder.Configuration["RabbitMq:Pass"] ?? "guest");
+            });
+
+            // Tự động retry theo lũy thừa thời gian & đưa vào Error Queue (Dead-letter)
+            cfg.UseMessageRetry(r =&gt; r.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2)));
+            cfg.ConfigureEndpoints(context);
+        });
+    }
+    // ------------------------------------------------------------------------
+    // CẤU HÌNH 2: DÙNG AZURE SERVICE BUS (Enterprise Cloud Production)
+    // ------------------------------------------------------------------------
+    else
+    {
+        x.UsingAzureServiceBus((context, cfg) =&gt;
+        {
+            cfg.Host(builder.Configuration.GetConnectionString("AzureServiceBus"));
+
+            // Bật tính năng Session FIFO & Message Deduplication
+            cfg.SubscriptionEndpoint&lt;OrderSubmittedEvent&gt;("order-processing-sub", e =&gt;
+            {
+                e.RequiresSession = true; // Strict FIFO per CustomerId
+                e.MaxDeliveryCount = 10;   // Vượt quá 10 lần tự chuyển sang Dead-Letter Queue!
+                e.ConfigureConsumer&lt;OrderSubmittedConsumer&gt;(context);
+            });
+
+            cfg.ConfigureEndpoints(context);
+        });
+    }
+});
+
+var app = builder.Build();
+app.Run();
+
+// ============================================================================
+// OrderSubmittedConsumer.cs (Business Consumer Logic)
+// ============================================================================
+public sealed class OrderSubmittedConsumer : IConsumer&lt;OrderSubmittedEvent&gt;
+{
+    private readonly ILogger&lt;OrderSubmittedConsumer&gt; _logger;
+
+    public OrderSubmittedConsumer(ILogger&lt;OrderSubmittedConsumer&gt; logger) =&gt; _logger = logger;
+
+    public async Task Consume(ConsumeContext&lt;OrderSubmittedEvent&gt; context)
+    {
+        var order = context.Message;
+        _logger.LogInformation("Processing Order {OrderId} for Customer {CustomerId}...", order.OrderId, order.CustomerId);
+
+        // Giả lập xử lý nghiệp vụ
+        await Task.Delay(50);
+
+        _logger.LogInformation("Order {OrderId} processed successfully!", order.OrderId);
+    }
+}
+
+public sealed record OrderSubmittedEvent(Guid OrderId, string CustomerId, decimal Amount, DateTime CreatedAtUtc);
+</code></pre>
+
+<!-- ==========================================
+     SECTION 7: CHECKLIST PHỎNG VẤN SENIOR / LEAD
+     ========================================== -->
+<div class="sd-takeaway-box">
+  <div class="lang-vi">
+    <strong>🎯 Senior / Lead Interview Winning Checklist (Những câu hỏi xoáy sâu của Tech Lead):</strong>
+    <ol>
+      <li><strong>Hỏi: <em>"Làm sao giải quyết vấn đề Nghẽn đầu hàng đợi (Head-of-Line Blocking) khi bắt buộc phải xử lý FIFO?"</em></strong><br>
+        ➔ <strong>Trả lời ăn điểm:</strong> Không bao giờ dùng 1 hàng đợi FIFO đơn độc cho toàn hệ thống! Nếu tin nhắn #1 của Khách A bị lỗi và treo lại, nó sẽ làm nghẽn luôn tin nhắn của 100.000 khách khác đằng sau. <em>Giải pháp:</em> Sử dụng <strong>Session-based FIFO (trong Azure Service Bus)</strong> hoặc <strong>Partition Key (trong Kafka)</strong>. Khi đó mỗi khách hàng có 1 hàng đợi con riêng. Khách A bị treo chỉ ảnh hưởng đúng Khách A, toàn bộ 99.999 khách còn lại vẫn chạy vùn vụt!
+      </li>
+      <li><strong>Hỏi: <em>"Poison Message là gì và làm thế nào để broker không bị sập vì nó?"</em></strong><br>
+        ➔ <strong>Trả lời ăn điểm:</strong> Poison message là tin nhắn chứa dữ liệu dị tật (corrupted data, null pointer, format lỗi). Mỗi lần Worker đọc tin này đều ném Exception và văng ra. Nếu broker tự động requeue vô hạn, Worker sẽ lặp vô tận (Infinite Retry Loop), CPU nhảy vọt 100% và làm tê liệt toàn bộ hệ thống. <em>Giải pháp:</em> Cấu hình <strong>Max Delivery Count (ví dụ = 5)</strong> kết hợp <strong>Dead-Letter Queue (DLQ)</strong>. Sau 5 lần retry thất bại, tin nhắn lập tức bị cách ly vào DLQ để kỹ sư kiểm tra sau, giải phóng hàng đợi chính tiếp tục phục vụ!
+      </li>
+      <li><strong>Hỏi: <em>"Exactly-Once Delivery trong hệ thống phân tán có thực sự tồn tại ở cấp mạng không?"</em></strong><br>
+        ➔ <strong>Trả lời ăn điểm:</strong> Ở cấp độ truyền tải mạng vật lý (Network Layer), <strong>Exactly-Once là điều không thể (theo Định lý Two Generals Problem)</strong>; mọi hệ thống thực tế chỉ đạt được <em>At-Least-Once Delivery</em>. Để đạt được <strong>Exactly-Once Processing</strong> ở tầng ứng dụng, bắt buộc phải kết hợp 2 kỹ thuật: <strong>(1) Idempotent Consumer</strong> (kiểm tra Idempotency Key trong DB / Redis trước khi ghi) và <strong>(2) Transactional Outbox Pattern</strong> để cam kết tính nguyên tử giữa DB và Broker!
+      </li>
+    </ol>
+  </div>
+  <div class="lang-en">
+    <strong>🎯 Senior / Lead Interview Winning Checklist (Technical Grilling Follow-ups):</strong>
+    <ol>
+      <li><strong>Follow-up: <em>"How do you eliminate Head-of-Line Blocking under strict FIFO ordering?"</em></strong><br>
+        ➔ <strong>Winning Answer:</strong> Never enforce global FIFO on a single queue. Use <strong>Sessions in Azure Service Bus (SessionId)</strong> or <strong>Partitions in Kafka (Partition Key)</strong>. Order is isolated strictly per entity (e.g. AccountId). A stuck message on Account A only stalls Account A, leaving all other concurrent accounts unaffected!
+      </li>
+      <li><strong>Follow-up: <em>"What is a Poison Message and how do you protect consumers?"</em></strong><br>
+        ➔ <strong>Winning Answer:</strong> A poison message triggers unhandled runtime exceptions. Infinite requeues cause consumer retry storms and CPU starvation. Fix via <strong>MaxDeliveryCount thresholds</strong> and <strong>Dead-Letter Queues (DLQ)</strong> to quarantine broken payloads without blocking healthy traffic.
+      </li>
+      <li><strong>Follow-up: <em>"Does Exactly-Once Delivery truly exist at the network level?"</em></strong><br>
+        ➔ <strong>Winning Answer:</strong> Physically impossible over unreliable networks (Two Generals Problem). Brokers provide At-Least-Once. True <strong>Exactly-Once Processing</strong> is achieved at the application tier via <strong>Idempotency Keys</strong> and the <strong>Transactional Outbox Pattern</strong>.
+      </li>
+    </ol>
+  </div>
+</div>
+
+
+  <script>
+    function switchLang(lang, btn) {
+      document.body.setAttribute('data-vault-lang', lang);
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
