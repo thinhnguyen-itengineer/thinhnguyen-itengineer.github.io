@@ -2,10 +2,10 @@
 <html lang="en" class="light">
 <head>
   <meta charset="utf-8"/>
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
   <meta name="description" content="Nguyen Phuc Thinh — Senior .NET Fullstack Developer with 7+ years of experience building web applications using .NET, ReactJS, and SQL Server across microservices and clean architecture, accelerated with AI-assisted engineering (Cursor, Claude)."/>
   <meta name="author" content="Nguyen Phuc Thinh"/>
-  <meta name="theme-color" content="#f8f9ff"/>
+  <meta name="theme-color" content="#f5f5f7" id="meta-theme-color"/>
   <title>Nguyen Phuc Thinh — Senior .NET Fullstack Developer | Portfolio</title>
   
   <link rel="shortcut icon" href="favicon.ico"/>
@@ -13,19 +13,42 @@
   <!-- Fonts & Material Symbols -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
   
   <style>
     @layer base {
-      html, body {
+      html {
         margin: 0;
         padding: 0;
         scroll-behavior: smooth;
+        scroll-padding-top: calc(4.75rem + env(safe-area-inset-top, 0px));
+        scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
       }
       body {
-        overscroll-behavior: none;
+        margin: 0;
+        padding: 0;
+        overscroll-behavior-y: none;
+        overflow-wrap: break-word;
         -webkit-tap-highlight-color: transparent;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      h1, h2, h3 {
+        text-wrap: balance;
+      }
+      p, li {
+        text-wrap: pretty;
+      }
+      :where(a, code) {
+        overflow-wrap: anywhere;
+      }
+      img, video {
+        max-inline-size: 100%;
+      }
+      :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
       }
       .pb-safe {
         padding-bottom: env(safe-area-inset-bottom, 16px);
@@ -41,111 +64,372 @@
         background: transparent;
       }
       ::-webkit-scrollbar-thumb {
-        background: rgba(140, 160, 190, 0.3);
+        background: rgba(120, 120, 128, 0.32);
         border-radius: 9999px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: rgba(140, 160, 190, 0.5);
+        background: rgba(120, 120, 128, 0.52);
       }
     }
 
+    /* Apple HIG Semantic Palette — Light Appearance */
     :root {
-      --color-primary: #006194;
-      --color-primary-container: #007bb9;
+      --color-primary: #0066cc;
+      --rgb-primary: 0 102 204;
+      --color-primary-container: #0071e3;
+      --rgb-primary-container: 0 113 227;
       --color-on-primary: #ffffff;
-      --color-on-primary-container: #fdfcff;
-      --color-secondary: #565e74;
-      --color-secondary-container: #dae2fd;
+      --rgb-on-primary: 255 255 255;
+      --color-on-primary-container: #ffffff;
+      --rgb-on-primary-container: 255 255 255;
+      --color-secondary: #515154;
+      --rgb-secondary: 81 81 84;
+      --color-secondary-container: #e5e5ea;
+      --rgb-secondary-container: 229 229 234;
       --color-on-secondary: #ffffff;
-      --color-on-secondary-container: #5c647a;
-      --color-tertiary: #0051d5;
-      --color-tertiary-container: #316bf3;
+      --rgb-on-secondary: 255 255 255;
+      --color-on-secondary-container: #1d1d1f;
+      --rgb-on-secondary-container: 29 29 31;
+      --color-tertiary: #1b6b36;
+      --rgb-tertiary: 27 107 54;
+      --color-tertiary-container: #e8f7ee;
+      --rgb-tertiary-container: 232 247 238;
       --color-on-tertiary: #ffffff;
-      --color-background: #f8f9ff;
-      --color-on-background: #0b1c30;
-      --color-surface: #f8f9ff;
-      --color-on-surface: #0b1c30;
-      --color-surface-variant: #d3e4fe;
-      --color-on-surface-variant: #3f4850;
+      --rgb-on-tertiary: 255 255 255;
+      --color-error: #c9342b;
+      --rgb-error: 201 52 43;
+      --color-background: #f5f5f7;
+      --rgb-background: 245 245 247;
+      --color-on-background: #1d1d1f;
+      --rgb-on-background: 29 29 31;
+      --color-surface: #f5f5f7;
+      --rgb-surface: 245 245 247;
+      --color-on-surface: #1d1d1f;
+      --rgb-on-surface: 29 29 31;
+      --color-surface-variant: #e5e5ea;
+      --rgb-surface-variant: 229 229 234;
+      --color-on-surface-variant: #3a3a3c;
+      --rgb-on-surface-variant: 58 58 60;
       --color-surface-container-lowest: #ffffff;
-      --color-surface-container-low: #eff4ff;
-      --color-surface-container: #e5eeff;
-      --color-surface-container-high: #dce9ff;
-      --color-surface-container-highest: #d3e4fe;
-      --color-outline: #707881;
-      --color-outline-variant: #bfc7d2;
-      --color-surface-dim: #cbdbf5;
-      --color-surface-bright: #f8f9ff;
-      --color-primary-fixed: #cce5ff;
-      --color-primary-fixed-dim: #93ccff;
-      --color-on-primary-fixed: #001d31;
-      --color-secondary-fixed: #dae2fd;
-      --color-secondary-fixed-dim: #bec6e0;
-      --color-on-secondary-fixed: #131b2e;
-      --color-tertiary-fixed: #dbe1ff;
-      --color-tertiary-fixed-dim: #b4c5ff;
+      --rgb-surface-container-lowest: 255 255 255;
+      --color-surface-container-low: #efeff4;
+      --rgb-surface-container-low: 239 239 244;
+      --color-surface-container: #e8e8ed;
+      --rgb-surface-container: 232 232 237;
+      --color-surface-container-high: #dcdce2;
+      --rgb-surface-container-high: 220 220 226;
+      --color-surface-container-highest: #e5e5ea;
+      --rgb-surface-container-highest: 229 229 234;
+      --color-outline: #6e6e73;
+      --rgb-outline: 110 110 115;
+      --color-outline-variant: rgba(60, 60, 67, 0.14);
+      --color-surface-dim: #d2d2d7;
+      --rgb-surface-dim: 210 210 215;
+      --color-surface-bright: #ffffff;
+      --rgb-surface-bright: 255 255 255;
+      --color-primary-fixed: #e8f2ff;
+      --rgb-primary-fixed: 232 242 255;
+      --color-primary-fixed-dim: #99caff;
+      --rgb-primary-fixed-dim: 153 202 255;
+      --color-on-primary-fixed: #003366;
+      --rgb-on-primary-fixed: 0 51 102;
+      --color-secondary-fixed: #e5e5ea;
+      --rgb-secondary-fixed: 229 229 234;
+      --color-secondary-fixed-dim: #c7c7cc;
+      --rgb-secondary-fixed-dim: 199 199 204;
+      --color-on-secondary-fixed: #1d1d1f;
+      --rgb-on-secondary-fixed: 29 29 31;
+      --color-tertiary-fixed: #e8f7ee;
+      --rgb-tertiary-fixed: 232 247 238;
+      --color-tertiary-fixed-dim: #8cd9a9;
+      --rgb-tertiary-fixed-dim: 140 217 169;
+      --glass-fill: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-border-outer: rgba(0, 0, 0, 0.08);
+      --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
 
+    /* Apple HIG Semantic Palette — Dark Appearance (Base #000000 / Elevated #1C1C1E) */
     html.dark {
-      --color-primary: #00f1fd;
-      --color-primary-container: #0b2533;
-      --color-on-primary: #00373a;
-      --color-on-primary-container: #dcfdff;
-      --color-secondary: #c3c6d4;
-      --color-secondary-container: #1b2636;
-      --color-on-secondary: #2c303b;
-      --color-on-secondary-container: #dfe2f1;
-      --color-tertiary: #4edea3;
-      --color-tertiary-container: #003d27;
-      --color-on-tertiary: #003824;
-      --color-background: #051424;
-      --color-on-background: #d4e4fa;
-      --color-surface: #051424;
-      --color-on-surface: #d4e4fa;
-      --color-surface-variant: #273647;
-      --color-on-surface-variant: #c6c6cc;
-      --color-surface-container-lowest: #010f1f;
-      --color-surface-container-low: #0d1c2d;
-      --color-surface-container: #122131;
-      --color-surface-container-high: #1c2b3c;
-      --color-surface-container-highest: #273647;
-      --color-outline: #909096;
-      --color-outline-variant: #3a4756;
-      --color-surface-dim: #051424;
-      --color-surface-bright: #2c3a4c;
-      --color-primary-fixed: #004f55;
-      --color-primary-fixed-dim: #00dce6;
-      --color-on-primary-fixed: #dcfdff;
-      --color-secondary-fixed: #273647;
-      --color-secondary-fixed-dim: #434652;
-      --color-on-secondary-fixed: #dfe2f1;
-      --color-tertiary-fixed: #005236;
-      --color-tertiary-fixed-dim: #4edea3;
+      --color-primary: #409cff;
+      --rgb-primary: 64 156 255;
+      --color-primary-container: #0066cc;
+      --rgb-primary-container: 0 102 204;
+      --color-on-primary: #00162d;
+      --rgb-on-primary: 0 22 45;
+      --color-on-primary-container: #ffffff;
+      --rgb-on-primary-container: 255 255 255;
+      --color-secondary: #a1a1a6;
+      --rgb-secondary: 161 161 166;
+      --color-secondary-container: #2c2c2e;
+      --rgb-secondary-container: 44 44 46;
+      --color-on-secondary: #1c1c1e;
+      --rgb-on-secondary: 28 28 30;
+      --color-on-secondary-container: #f5f5f7;
+      --rgb-on-secondary-container: 245 245 247;
+      --color-tertiary: #30d158;
+      --rgb-tertiary: 48 209 88;
+      --color-tertiary-container: #162e1e;
+      --rgb-tertiary-container: 22 46 30;
+      --color-on-tertiary: #00240b;
+      --rgb-on-tertiary: 0 36 11;
+      --color-error: #ff6961;
+      --rgb-error: 255 105 97;
+      --color-background: #000000;
+      --rgb-background: 0 0 0;
+      --color-on-background: #f5f5f7;
+      --rgb-on-background: 245 245 247;
+      --color-surface: #000000;
+      --rgb-surface: 0 0 0;
+      --color-on-surface: #f5f5f7;
+      --rgb-on-surface: 245 245 247;
+      --color-surface-variant: #2c2c2e;
+      --rgb-surface-variant: 44 44 46;
+      --color-on-surface-variant: #d1d1d6;
+      --rgb-on-surface-variant: 209 209 214;
+      --color-surface-container-lowest: #1c1c1e;
+      --rgb-surface-container-lowest: 28 28 30;
+      --color-surface-container-low: #141416;
+      --rgb-surface-container-low: 20 20 22;
+      --color-surface-container: #2c2c2e;
+      --rgb-surface-container: 44 44 46;
+      --color-surface-container-high: #3a3a3c;
+      --rgb-surface-container-high: 58 58 60;
+      --color-surface-container-highest: #2c2c2e;
+      --rgb-surface-container-highest: 44 44 46;
+      --color-outline: #8e8e93;
+      --rgb-outline: 142 142 147;
+      --color-outline-variant: rgba(255, 255, 255, 0.14);
+      --color-surface-dim: #000000;
+      --rgb-surface-dim: 0 0 0;
+      --color-surface-bright: #2c2c2e;
+      --rgb-surface-bright: 44 44 46;
+      --color-primary-fixed: #152b44;
+      --rgb-primary-fixed: 21 43 68;
+      --color-primary-fixed-dim: #409cff;
+      --rgb-primary-fixed-dim: 64 156 255;
+      --color-on-primary-fixed: #dbeeff;
+      --rgb-on-primary-fixed: 219 238 255;
+      --color-secondary-fixed: #2c2c2e;
+      --rgb-secondary-fixed: 44 44 46;
+      --color-secondary-fixed-dim: #48484a;
+      --rgb-secondary-fixed-dim: 72 72 74;
+      --color-on-secondary-fixed: #f5f5f7;
+      --rgb-on-secondary-fixed: 245 245 247;
+      --color-tertiary-fixed: #162e1e;
+      --rgb-tertiary-fixed: 22 46 30;
+      --color-tertiary-fixed-dim: #30d158;
+      --rgb-tertiary-fixed-dim: 48 209 88;
+      --glass-fill: rgba(28, 28, 30, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-outer: rgba(255, 255, 255, 0.12);
+      --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* Apple Liquid Glass Material (Functional Layer ONLY: Header, Floating Tab Capsule, Drawer, Popovers) */
+    .apple-glass {
+      background: var(--glass-fill);
+      background: color-mix(in oklab, var(--glass-fill) 96%, transparent);
+      -webkit-backdrop-filter: blur(24px) saturate(1.8);
+      backdrop-filter: blur(24px) saturate(1.8);
+      border-color: var(--glass-border-outer);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .apple-glass-clear {
+      background: rgba(255, 255, 255, 0.74);
+      background: color-mix(in oklab, #ffffff 74%, transparent);
+      -webkit-backdrop-filter: blur(16px) saturate(1.6);
+      backdrop-filter: blur(16px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+    }
+    html.dark .apple-glass-clear {
+      background: rgba(28, 28, 30, 0.76);
+      background: color-mix(in oklab, #1c1c1e 76%, transparent);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .apple-card {
+      background-color: var(--color-surface-container-lowest);
+      border: 1px solid var(--color-outline-variant);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    html.dark .apple-card {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Active nav hooks driven by aria-current="page" */
+    #desktop-nav .nav-btn[aria-current="page"] {
+      background-color: var(--color-surface-container-lowest);
+      color: var(--color-on-surface);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+    }
+    html.dark #desktop-nav .nav-btn[aria-current="page"] {
+      background-color: var(--color-surface-container);
+      color: var(--color-on-surface);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    #mobile-tab-bar .tab-item[aria-current="page"] {
+      background-color: rgba(0, 102, 204, 0.12);
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+    html.dark #mobile-tab-bar .tab-item[aria-current="page"] {
+      background-color: rgba(64, 156, 255, 0.18);
+      color: var(--color-primary);
+    }
+    #mobile-tab-bar .tab-item[aria-current="page"] .tab-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+
+    .drawer-nav-item[aria-current="page"] {
+      background-color: rgba(0, 102, 204, 0.12);
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+    html.dark .drawer-nav-item[aria-current="page"] {
+      background-color: rgba(64, 156, 255, 0.18);
+      color: var(--color-primary);
+    }
+
+    /* Navigation Drawer (<dialog> top-layer swipe-to-dismiss sheet) */
+    .Drawer {
+      --drawer-width: min(21rem, 84dvw, 100dvw - 24px);
+      --drawer-backdrop: 0;
+      inset: 0;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      overflow: visible;
+    }
+    .Drawer:not([open]) {
+      display: none;
+    }
+    .Drawer::backdrop {
+      background: #000000;
+      opacity: calc(var(--drawer-backdrop) * 0.45);
+    }
+    .Drawer-scroller {
+      position: relative;
+      display: grid;
+      grid-template-columns: 100% var(--drawer-width);
+      overflow-x: scroll;
+      overscroll-behavior: none;
+      scrollbar-width: none;
+      scroll-snap-type: x mandatory;
+      height: 100svh;
+    }
+    .Drawer-scroller::-webkit-scrollbar {
+      display: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .Drawer-scroller {
+        scroll-behavior: smooth;
+      }
+    }
+    .Drawer-scroller::before {
+      content: '';
+      scroll-snap-align: start;
+      scroll-initial-target: nearest;
+    }
+    .Drawer-sheet {
+      display: flex;
+      flex-direction: column;
+      height: 100svh;
+      overflow-y: auto;
+      scroll-snap-align: end;
+      scrollbar-width: none;
+    }
+    @supports (animation-timeline: scroll()) {
+      .Drawer {
+        timeline-scope: --drawer-fade;
+        animation: fade-drawer-backdrop linear both;
+        animation-timeline: --drawer-fade;
+      }
+      .Drawer-scroller {
+        scroll-timeline: --drawer-fade x;
+      }
+      @property --drawer-backdrop {
+        syntax: '<number>';
+        inherits: true;
+        initial-value: 0;
+      }
+      @keyframes fade-drawer-backdrop {
+        0% { --drawer-backdrop: 0 }
+        100% { --drawer-backdrop: 1 }
+      }
+    }
+
+    /* Touch target accessibility minimum on touch devices & extended icon hit areas */
+    :root { --target-size: 28px; }
+    @media (pointer: coarse) {
+      :root { --target-size: 44px; }
+    }
+    .icon-hit-target {
+      position: relative;
+    }
+    .icon-hit-target::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+    }
+
+    /* Reduce Transparency & Increased Contrast states (Apple HIG Liquid Glass compliance) */
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      .apple-glass, .apple-glass-clear {
+        background: var(--color-surface-container-lowest) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        border: 1.5px solid var(--color-outline) !important;
+      }
+    }
+
+    /* Reduce Motion preference compliance (Apple HIG Motion › Best practices) */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
 
     .section-pane {
       display: none;
       opacity: 0;
-      transition: opacity 0.25s ease-in-out;
+      transition: opacity 0.22s ease-out;
     }
     .section-pane.active {
       display: block;
       opacity: 1;
-      animation: fadeIn 0.25s ease-in-out forwards;
+      animation: fadeIn 0.22s ease-out forwards;
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     /* Vault Mode: Strict zero outer window scrolling */
     body.vault-mode-active {
       overflow: hidden !important;
-      height: 100vh !important;
-      max-height: 100vh !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
     }
-    body.vault-mode-active footer {
+    body.vault-mode-active footer,
+    body.vault-mode-active #mobile-tab-bar {
       display: none !important;
     }
     #section-interview-prep.active {
@@ -312,40 +596,41 @@
         },
         extend: {
           colors: {
-            "primary": "var(--color-primary)",
-            "primary-container": "var(--color-primary-container)",
-            "on-primary": "var(--color-on-primary)",
-            "on-primary-container": "var(--color-on-primary-container)",
-            "secondary": "var(--color-secondary)",
-            "secondary-container": "var(--color-secondary-container)",
-            "on-secondary": "var(--color-on-secondary)",
-            "on-secondary-container": "var(--color-on-secondary-container)",
-            "tertiary": "var(--color-tertiary)",
-            "tertiary-container": "var(--color-tertiary-container)",
-            "on-tertiary": "var(--color-on-tertiary)",
-            "background": "var(--color-background)",
-            "on-background": "var(--color-on-background)",
-            "surface": "var(--color-surface)",
-            "on-surface": "var(--color-on-surface)",
-            "surface-variant": "var(--color-surface-variant)",
-            "on-surface-variant": "var(--color-on-surface-variant)",
-            "surface-container-lowest": "var(--color-surface-container-lowest)",
-            "surface-container-low": "var(--color-surface-container-low)",
-            "surface-container": "var(--color-surface-container)",
-            "surface-container-high": "var(--color-surface-container-high)",
-            "surface-container-highest": "var(--color-surface-container-highest)",
-            "outline": "var(--color-outline)",
+            "primary": "rgb(var(--rgb-primary) / <alpha-value>)",
+            "primary-container": "rgb(var(--rgb-primary-container) / <alpha-value>)",
+            "on-primary": "rgb(var(--rgb-on-primary) / <alpha-value>)",
+            "on-primary-container": "rgb(var(--rgb-on-primary-container) / <alpha-value>)",
+            "secondary": "rgb(var(--rgb-secondary) / <alpha-value>)",
+            "secondary-container": "rgb(var(--rgb-secondary-container) / <alpha-value>)",
+            "on-secondary": "rgb(var(--rgb-on-secondary) / <alpha-value>)",
+            "on-secondary-container": "rgb(var(--rgb-on-secondary-container) / <alpha-value>)",
+            "tertiary": "rgb(var(--rgb-tertiary) / <alpha-value>)",
+            "tertiary-container": "rgb(var(--rgb-tertiary-container) / <alpha-value>)",
+            "on-tertiary": "rgb(var(--rgb-on-tertiary) / <alpha-value>)",
+            "error": "rgb(var(--rgb-error) / <alpha-value>)",
+            "background": "rgb(var(--rgb-background) / <alpha-value>)",
+            "on-background": "rgb(var(--rgb-on-background) / <alpha-value>)",
+            "surface": "rgb(var(--rgb-surface) / <alpha-value>)",
+            "on-surface": "rgb(var(--rgb-on-surface) / <alpha-value>)",
+            "surface-variant": "rgb(var(--rgb-surface-variant) / <alpha-value>)",
+            "on-surface-variant": "rgb(var(--rgb-on-surface-variant) / <alpha-value>)",
+            "surface-container-lowest": "rgb(var(--rgb-surface-container-lowest) / <alpha-value>)",
+            "surface-container-low": "rgb(var(--rgb-surface-container-low) / <alpha-value>)",
+            "surface-container": "rgb(var(--rgb-surface-container) / <alpha-value>)",
+            "surface-container-high": "rgb(var(--rgb-surface-container-high) / <alpha-value>)",
+            "surface-container-highest": "rgb(var(--rgb-surface-container-highest) / <alpha-value>)",
+            "outline": "rgb(var(--rgb-outline) / <alpha-value>)",
             "outline-variant": "var(--color-outline-variant)",
-            "surface-dim": "var(--color-surface-dim)",
-            "surface-bright": "var(--color-surface-bright)",
-            "primary-fixed": "var(--color-primary-fixed)",
-            "primary-fixed-dim": "var(--color-primary-fixed-dim)",
-            "on-primary-fixed": "var(--color-on-primary-fixed)",
-            "secondary-fixed": "var(--color-secondary-fixed)",
-            "secondary-fixed-dim": "var(--color-secondary-fixed-dim)",
-            "on-secondary-fixed": "var(--color-on-secondary-fixed)",
-            "tertiary-fixed": "var(--color-tertiary-fixed)",
-            "tertiary-fixed-dim": "var(--color-tertiary-fixed-dim)"
+            "surface-dim": "rgb(var(--rgb-surface-dim) / <alpha-value>)",
+            "surface-bright": "rgb(var(--rgb-surface-bright) / <alpha-value>)",
+            "primary-fixed": "rgb(var(--rgb-primary-fixed) / <alpha-value>)",
+            "primary-fixed-dim": "rgb(var(--rgb-primary-fixed-dim) / <alpha-value>)",
+            "on-primary-fixed": "rgb(var(--rgb-on-primary-fixed) / <alpha-value>)",
+            "secondary-fixed": "rgb(var(--rgb-secondary-fixed) / <alpha-value>)",
+            "secondary-fixed-dim": "rgb(var(--rgb-secondary-fixed-dim) / <alpha-value>)",
+            "on-secondary-fixed": "rgb(var(--rgb-on-secondary-fixed) / <alpha-value>)",
+            "tertiary-fixed": "rgb(var(--rgb-tertiary-fixed) / <alpha-value>)",
+            "tertiary-fixed-dim": "rgb(var(--rgb-tertiary-fixed-dim) / <alpha-value>)"
           },
           borderRadius: {
             DEFAULT: "0.125rem",
@@ -369,19 +654,19 @@
             "gutter": "1.5rem"
           },
           fontFamily: {
-            "headline-xl": ["Space Grotesk", "sans-serif"],
-            "headline-lg": ["Space Grotesk", "sans-serif"],
-            "headline-md": ["Space Grotesk", "sans-serif"],
-            "headline-sm": ["Space Grotesk", "sans-serif"],
-            "headline-xl-mobile": ["Space Grotesk", "sans-serif"],
-            "headline-lg-mobile": ["Space Grotesk", "sans-serif"],
-            "body-lg": ["Inter", "sans-serif"],
-            "body-md": ["Inter", "sans-serif"],
-            "body-sm": ["Inter", "sans-serif"],
-            "code-sm": ["JetBrains Mono", "monospace"],
-            "label-md": ["Space Grotesk", "sans-serif"],
-            "label-sm": ["Space Grotesk", "sans-serif"],
-            "display": ["Space Grotesk", "sans-serif"]
+            "headline-xl": ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "system-ui", "sans-serif"],
+            "headline-lg": ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "system-ui", "sans-serif"],
+            "headline-md": ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "system-ui", "sans-serif"],
+            "headline-sm": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "system-ui", "sans-serif"],
+            "headline-xl-mobile": ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "system-ui", "sans-serif"],
+            "headline-lg-mobile": ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "system-ui", "sans-serif"],
+            "body-lg": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "system-ui", "sans-serif"],
+            "body-md": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "system-ui", "sans-serif"],
+            "body-sm": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "system-ui", "sans-serif"],
+            "code-sm": ["ui-monospace", "SFMono-Regular", "JetBrains Mono", "monospace"],
+            "label-md": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "system-ui", "sans-serif"],
+            "label-sm": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "system-ui", "sans-serif"],
+            "display": ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "system-ui", "sans-serif"]
           },
           fontSize: {
             "headline-xl": ["48px", { lineHeight: "56px", letterSpacing: "-0.03em", fontWeight: "700" }],
@@ -413,85 +698,169 @@
     })();
   </script>
 </head>
-<body class="bg-background font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden">
+<body class="bg-background font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col transition-colors duration-200">
 
-  <!-- ==================== FIXED GLOBAL HEADER ==================== -->
-  <header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface/90 backdrop-blur-xl border-b border-surface-container-high/60 shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-colors duration-200">
-    <div class="h-16 lg:h-20 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-6 xl:px-8 flex items-center justify-between gap-2 sm:gap-4 flex-nowrap">
+  <!-- ==================== FIXED GLOBAL HEADER (Liquid Glass Toolbar) ==================== -->
+  <header id="site-header" class="fixed top-0 left-0 right-0 w-full z-50 apple-glass border-b pt-safe transition-colors duration-200">
+    <div class="h-14 sm:h-16 w-full max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
       
       <!-- Brand & Profile -->
-      <a class="flex items-center gap-2.5 sm:gap-3 group focus:outline-none cursor-pointer shrink-0" onclick="navigateTo('about')">
+      <button type="button" class="flex items-center gap-2.5 group cursor-pointer min-w-0 text-left rounded-full py-1 pr-2 transition-opacity hover:opacity-90" onclick="navigateTo('about')" aria-label="Nguyen Phuc Thinh Home">
         <div class="relative shrink-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-headline-sm text-sm sm:text-base shadow-sm transition-transform group-hover:scale-105 font-bold">
+          <div class="w-9 h-9 rounded-xl bg-[#1d1d1f] dark:bg-surface-container text-white dark:text-on-surface flex items-center justify-center font-headline-sm text-sm shadow-sm font-semibold tracking-tight">
             PT
           </div>
-          <span class="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5 items-center justify-center">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          <span class="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5 items-center justify-center" aria-hidden="true">
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#30d158] ring-2 ring-surface-container-lowest"></span>
           </span>
         </div>
-        <div class="flex flex-col text-left whitespace-nowrap">
-          <span class="font-headline-sm text-sm sm:text-base text-on-surface tracking-tight leading-none group-hover:text-primary transition-colors font-bold whitespace-nowrap">
+        <div class="flex flex-col min-w-0">
+          <span class="font-headline-sm text-sm sm:text-base text-on-surface tracking-tight leading-tight font-semibold truncate">
             Nguyen Phuc Thinh
           </span>
-          <div class="flex items-center gap-1.5 mt-1 whitespace-nowrap">
-            <span class="font-code-sm text-[11px] sm:text-xs text-secondary leading-none whitespace-nowrap hidden xl:inline-block">Senior .NET Fullstack Developer</span>
-            <span class="hidden 2xl:inline-block w-1 h-1 rounded-full bg-primary/40"></span>
+          <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+            <span class="font-body-sm text-[11px] sm:text-xs text-secondary leading-none hidden xl:inline-block truncate">Senior .NET Fullstack Developer</span>
+            <span class="hidden 2xl:inline text-secondary/40 text-[10px]" aria-hidden="true">•</span>
             <span class="hidden 2xl:inline font-code-sm text-[11px] text-primary whitespace-nowrap" id="header-active-badge">About</span>
           </div>
         </div>
-      </a>
+      </button>
 
-      <!-- Desktop Nav Bar (Iconic pill style from Stitch) -->
-      <div class="hidden lg:flex items-center bg-surface-container-low/80 backdrop-blur-md px-1 py-1 rounded-full border border-surface-container-high/50 shadow-[0_1px_4px_rgba(0,0,0,0.02)] shrink-0">
-        <nav class="flex items-center gap-0.5" id="desktop-nav">
-          <a class="nav-btn px-2 xl:px-3.5 py-1 xl:py-1.5 rounded-full font-label-md text-xs xl:text-sm transition-all cursor-pointer bg-primary-container text-on-primary-container shadow-sm font-semibold whitespace-nowrap" data-target="about" onclick="navigateTo('about')">About Me</a>
-          <a class="nav-btn px-2 xl:px-3.5 py-1 xl:py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="experience" onclick="navigateTo('experience')">Experience</a>
-          <a class="nav-btn px-2 xl:px-3.5 py-1 xl:py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="projects" onclick="navigateTo('projects')">Projects</a>
-          <a class="nav-btn px-2 xl:px-3.5 py-1 xl:py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="skills" onclick="navigateTo('skills')">Skills</a>
-          <a class="nav-btn px-2 xl:px-3.5 py-1 xl:py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="education" onclick="navigateTo('education')">Education</a>
-          <a class="nav-btn px-2 xl:px-3.5 py-1 xl:py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="contact" onclick="navigateTo('contact')">Contact</a>
-        </nav>
-      </div>
+      <!-- Desktop Navigation Bar (Apple Segmented Pill Capsule) -->
+      <nav class="hidden lg:flex items-center bg-surface-container-low/90 dark:bg-surface-container-low/80 p-1 rounded-full border border-outline-variant shrink-0" aria-label="Primary" id="desktop-nav">
+        <a href="#about" class="nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="about" aria-current="page" onclick="event.preventDefault(); navigateTo('about')">About</a>
+        <a href="#experience" class="nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="experience" onclick="event.preventDefault(); navigateTo('experience')">Experience</a>
+        <a href="#projects" class="nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="projects" onclick="event.preventDefault(); navigateTo('projects')">Projects</a>
+        <a href="#skills" class="nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="skills" onclick="event.preventDefault(); navigateTo('skills')">Skills</a>
+        <a href="#education" class="nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="education" onclick="event.preventDefault(); navigateTo('education')">Education</a>
+        <a href="#contact" class="nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs xl:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer whitespace-nowrap" data-target="contact" onclick="event.preventDefault(); navigateTo('contact')">Contact</a>
+      </nav>
 
-      <!-- Right Action Hub (Icons only for LinkedIn & GitHub, no text!) -->
+      <!-- Right Toolbar Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" aria-label="Toggle Dark/Light Mode" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container hover:text-primary flex items-center justify-center transition-all shadow-sm border border-surface-container-high/40 shrink-0" title="Toggle Dark/Light Mode">
-          <span class="material-symbols-outlined text-[19px]" id="theme-icon">dark_mode</span>
+        <button type="button" onclick="toggleTheme()" aria-label="Toggle Dark and Light Mode" class="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-surface-container-low/80 text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors border border-outline-variant shrink-0 cursor-pointer" title="Toggle Dark/Light Mode">
+          <span class="material-symbols-outlined text-[19px]" id="theme-icon" aria-hidden="true">dark_mode</span>
         </button>
 
-        <!-- LinkedIn (Official Icon Only) -->
-        <a class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container hover:text-[#0a66c2] flex items-center justify-center transition-all shadow-sm border border-surface-container-high/40 shrink-0" href="https://www.linkedin.com/in/thinh-nguyen-it" target="_blank" rel="noopener noreferrer" title="LinkedIn Profile">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+        <!-- LinkedIn (Desktop & Tablet) -->
+        <a class="hidden md:inline-flex w-9 h-9 rounded-full bg-surface-container-low/80 text-on-surface hover:bg-surface-container hover:text-[#0a66c2] items-center justify-center transition-colors border border-outline-variant shrink-0" href="https://www.linkedin.com/in/thinh-nguyen-it" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn Profile" title="LinkedIn Profile">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.25V10.9H6.46M7.86 6.57a1.62 1.62 0 1 0 0 3.24 1.62 1.62 0 0 0 0-3.24z"/>
           </svg>
         </a>
 
-        <!-- GitHub (Official Icon Only) -->
-        <a class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container hover:text-primary flex items-center justify-center transition-all shadow-sm border border-surface-container-high/40 shrink-0" href="https://github.com/thinhnguyen-itengineer" target="_blank" rel="noopener noreferrer" title="GitHub Profile">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+        <!-- GitHub (Desktop & Tablet) -->
+        <a class="hidden md:inline-flex w-9 h-9 rounded-full bg-surface-container-low/80 text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors border border-outline-variant shrink-0" href="https://github.com/thinhnguyen-itengineer" target="_blank" rel="noopener noreferrer" aria-label="GitHub Profile" title="GitHub Profile">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/>
           </svg>
         </a>
 
-        <!-- Download CV Button -->
-        <a class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 xl:px-4 xl:py-2 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-sm shadow-md hover:bg-primary-container active:scale-95 transition-all shrink-0 whitespace-nowrap" href="Nguyen-Phuc-Thinh-CV.pdf" download="Nguyen-Phuc-Thinh-CV.pdf" id="header-cv-btn" title="Download CV">
-          <span class="material-symbols-outlined text-[17px]">download</span>
+        <!-- Prominent Download CV Action (Desktop & Tablet) -->
+        <a class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0066cc] hover:bg-[#0071e3] text-white font-label-md text-xs sm:text-sm font-medium shadow-sm active:scale-95 transition-all shrink-0 whitespace-nowrap" href="Nguyen-Phuc-Thinh-CV.pdf" download="Nguyen-Phuc-Thinh-CV.pdf" id="header-cv-btn" title="Download CV (PDF)">
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">download</span>
           <span class="hidden xl:inline">Download CV</span>
-          <span class="xl:hidden inline font-medium">CV</span>
+          <span class="xl:hidden inline">CV</span>
         </a>
 
-        <!-- Avatar Thumbnail -->
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-surface-variant shrink-0 cursor-pointer hidden 2xl:block" onclick="navigateTo('about')">
-          <img src="images/avt.jpg" alt="Nguyen Phuc Thinh" class="w-full h-full object-cover"/>
-        </div>
+        <!-- Mobile & Tablet Navigation Menu Trigger (Always visible < 992px!) -->
+        <button type="button" id="drawer-open" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer" class="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container border border-outline-variant font-label-md text-xs font-semibold shadow-sm active:scale-95 transition-all shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">menu</span>
+          <span>Menu</span>
+        </button>
       </div>
     </div>
   </header>
 
+  <!-- ==================== MOBILE NAVIGATION SHEET / DRAWER (<dialog>) ==================== -->
+  <dialog class="Drawer lg:hidden" id="mobile-nav-drawer" aria-label="Navigation menu">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet apple-glass border-l p-5 pb-safe justify-between gap-6" aria-label="Mobile Navigation">
+        <div class="flex flex-col gap-5">
+          <!-- Sheet Header -->
+          <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-[#1d1d1f] dark:bg-surface-container text-white dark:text-on-surface flex items-center justify-center font-bold text-sm shrink-0">
+                PT
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-headline-sm text-sm font-semibold text-on-surface truncate">Nguyen Phuc Thinh</span>
+                <span class="font-body-sm text-xs text-secondary truncate">Navigation Menu</span>
+              </div>
+            </div>
+            <button type="button" id="drawer-close" aria-label="Close navigation menu" autofocus class="w-11 h-11 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high flex items-center justify-center cursor-pointer transition-colors shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <!-- Primary Destinations (All 6 Sections!) -->
+          <div class="flex flex-col gap-1">
+            <span class="px-3 text-[11px] font-semibold uppercase tracking-wider text-secondary mb-1">Sections</span>
+            <a href="#about" class="drawer-nav-item flex items-center gap-3 px-3.5 min-h-[46px] rounded-2xl text-sm text-on-surface hover:bg-surface-container/70 transition-colors cursor-pointer" data-target="about" aria-current="page" onclick="event.preventDefault(); navigateFromDrawer('about')">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+              <span>About Me</span>
+            </a>
+            <a href="#experience" class="drawer-nav-item flex items-center gap-3 px-3.5 min-h-[46px] rounded-2xl text-sm text-on-surface hover:bg-surface-container/70 transition-colors cursor-pointer" data-target="experience" onclick="event.preventDefault(); navigateFromDrawer('experience')">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">work_history</span>
+              <span>Work Experience</span>
+            </a>
+            <a href="#projects" class="drawer-nav-item flex items-center gap-3 px-3.5 min-h-[46px] rounded-2xl text-sm text-on-surface hover:bg-surface-container/70 transition-colors cursor-pointer" data-target="projects" onclick="event.preventDefault(); navigateFromDrawer('projects')">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+              <span>Featured Projects</span>
+            </a>
+            <a href="#skills" class="drawer-nav-item flex items-center gap-3 px-3.5 min-h-[46px] rounded-2xl text-sm text-on-surface hover:bg-surface-container/70 transition-colors cursor-pointer" data-target="skills" onclick="event.preventDefault(); navigateFromDrawer('skills')">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">code_blocks</span>
+              <span>Technical Skills</span>
+            </a>
+            <a href="#education" class="drawer-nav-item flex items-center gap-3 px-3.5 min-h-[46px] rounded-2xl text-sm text-on-surface hover:bg-surface-container/70 transition-colors cursor-pointer" data-target="education" onclick="event.preventDefault(); navigateFromDrawer('education')">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+              <span>Education</span>
+            </a>
+            <a href="#contact" class="drawer-nav-item flex items-center gap-3 px-3.5 min-h-[46px] rounded-2xl text-sm text-on-surface hover:bg-surface-container/70 transition-colors cursor-pointer" data-target="contact" onclick="event.preventDefault(); navigateFromDrawer('contact')">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">alternate_email</span>
+              <span>Contact</span>
+            </a>
+          </div>
+
+          <!-- Utilities & Private Vault -->
+          <div class="flex flex-col gap-1.5 pt-3 border-t border-outline-variant">
+            <span class="px-3 text-[11px] font-semibold uppercase tracking-wider text-secondary mb-1">Actions &amp; Vault</span>
+            <a href="Nguyen-Phuc-Thinh-CV.pdf" download="Nguyen-Phuc-Thinh-CV.pdf" onclick="closeDrawer()" class="flex items-center justify-center gap-2 px-4 min-h-[46px] rounded-full bg-[#0066cc] hover:bg-[#0071e3] text-white text-sm font-semibold shadow-sm transition-all">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+              <span>Download Resume (PDF)</span>
+            </a>
+            <button type="button" onclick="openVaultFromDrawer()" class="flex items-center justify-between px-3.5 min-h-[46px] rounded-2xl bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-medium border border-outline-variant transition-colors cursor-pointer">
+              <span class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-[19px] text-primary" aria-hidden="true">lock</span>
+                <span>Interview Prep Vault</span>
+              </span>
+              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Links Footer inside Sheet -->
+        <div class="pt-4 border-t border-outline-variant flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <a href="https://www.linkedin.com/in/thinh-nguyen-it" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container text-on-surface hover:text-[#0a66c2] transition-colors" aria-label="LinkedIn">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.25V10.9H6.46M7.86 6.57a1.62 1.62 0 1 0 0 3.24 1.62 1.62 0 0 0 0-3.24z"/></svg>
+            </a>
+            <a href="https://github.com/thinhnguyen-itengineer" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container text-on-surface transition-colors" aria-label="GitHub">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
+            </a>
+          </div>
+          <button type="button" onclick="toggleTheme()" class="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-full bg-surface-container text-on-surface text-xs font-medium cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">contrast</span>
+            <span>Appearance</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
   <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
-  <main class="w-full pt-16 lg:pt-20 pb-20 lg:pb-0 bg-background flex-1 flex flex-col transition-colors duration-200">
+  <main class="w-full pt-16 sm:pt-20 pb-6 lg:pb-0 bg-background flex-1 flex flex-col transition-colors duration-200">
 
     <!-- 1. ABOUT ME SECTION -->
     <section id="section-about" class="section-pane active w-full">
@@ -499,156 +868,145 @@
         
         <!-- Hero Section -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <!-- Left Column -->
-          <div class="lg:col-span-7 flex flex-col items-start gap-4">
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high border border-surface-container-highest shadow-sm">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span class="font-code-sm text-xs sm:text-sm text-primary font-semibold tracking-wide">Open to Opportunities • Ho Chi Minh City, VN</span>
+          <!-- Left Column (min-w-0 prevents mobile overflow) -->
+          <div class="lg:col-span-7 min-w-0 flex flex-col items-start gap-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-tertiary-container border border-tertiary/20">
+              <span class="w-2 h-2 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+              <span class="font-label-sm text-xs text-tertiary font-semibold tracking-tight">Available • Ho Chi Minh City, Vietnam</span>
             </div>
 
-            <div class="flex flex-col gap-2">
-              <span class="font-label-md text-xs sm:text-sm uppercase tracking-wider text-secondary font-semibold">Profile &amp; Biography</span>
-              <h1 class="font-headline-xl text-2xl sm:text-4xl lg:text-5xl text-on-surface tracking-tight font-bold break-words">
-                Hi there, I'm <br class="xs:inline sm:hidden"/><span class="text-primary underline decoration-primary-fixed-dim decoration-4 underline-offset-8">Nguyen Phuc Thinh</span> 👋
+            <div class="flex flex-col gap-1.5 min-w-0 w-full">
+              <p class="font-label-md text-xs sm:text-sm tracking-wide text-secondary font-semibold">Senior .NET Fullstack Developer • 7+ Years Experience</p>
+              <h1 class="font-headline-xl text-3xl sm:text-5xl text-on-surface tracking-tight font-bold">
+                Nguyen Phuc Thinh
               </h1>
-              <div class="inline-block mt-1">
-                <span class="px-3.5 py-1 rounded-xl bg-surface-container text-on-surface-variant font-label-md text-xs sm:text-sm font-semibold">
-                  Senior .NET Fullstack Developer • 7+ Years Experience
-                </span>
-              </div>
             </div>
 
             <p class="font-body-lg text-base sm:text-lg text-on-surface-variant leading-relaxed">
-              Senior .NET Fullstack Developer with <span class="text-on-surface font-semibold">7+ years of experience</span> building web applications using <span class="text-primary font-medium">.NET, ReactJS, and SQL Server</span> across microservices and clean architecture. Owns features end-to-end from business requirements to production and replaces costly third-party SaaS with in-house solutions to cut costs. Uses <span class="text-primary font-semibold">AI-assisted engineering (Cursor, Claude)</span> to accelerate delivery while maintaining full ownership of system design, code review, security, and production quality.
+              Senior .NET Fullstack Developer with <span class="text-on-surface font-semibold">7+ years of experience</span> building web applications using <span class="text-on-surface font-semibold">.NET, ReactJS, and SQL Server</span> across microservices and clean architecture. Owns features end-to-end from business requirements to production and replaces costly third-party SaaS with in-house solutions to cut costs. Uses <span class="text-primary font-semibold">AI-assisted engineering (Cursor, Claude)</span> to accelerate delivery while maintaining full ownership of system design, code review, security, and production quality.
             </p>
 
-            <!-- Action CTAs -->
-            <div class="flex flex-wrap items-center gap-3 pt-2 w-full sm:w-auto">
-              <a class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md text-sm shadow-md hover:bg-primary-container active:scale-95 transition-all" href="Nguyen-Phuc-Thinh-CV.pdf" download="Nguyen-Phuc-Thinh-CV.pdf">
-                <span class="material-symbols-outlined text-[19px]">download</span>
-                <span>Download Resume (PDF)</span>
+            <!-- Action CTAs (One primary action + two quiet secondary actions per Apple HIG Buttons) -->
+            <div class="flex flex-wrap items-center gap-2.5 pt-2 w-full sm:w-auto">
+              <a class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#0066cc] hover:bg-[#0071e3] text-white font-label-md text-sm font-medium shadow-sm active:scale-95 transition-all" href="Nguyen-Phuc-Thinh-CV.pdf" download="Nguyen-Phuc-Thinh-CV.pdf">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+                <span>Download Resume</span>
               </a>
-              <a class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-highest text-on-surface font-label-md text-sm hover:bg-surface-container-high active:scale-95 transition-all shadow-sm cursor-pointer" onclick="navigateTo('contact')">
-                <span class="material-symbols-outlined text-[19px]">send</span>
+              <button type="button" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-surface-container text-on-surface font-label-md text-sm font-medium hover:bg-surface-container-high active:scale-95 transition-all cursor-pointer" onclick="navigateTo('contact')">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mail</span>
                 <span>Get in Touch</span>
-              </a>
-              <a class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-low text-primary font-label-md text-sm shadow-sm hover:bg-surface-container transition-all" href="https://www.linkedin.com/in/thinh-nguyen-it" target="_blank" rel="noopener noreferrer">
-                <span class="material-symbols-outlined text-[19px]">link</span>
-                <span>Connect on LinkedIn</span>
+              </button>
+              <a class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full bg-surface-container text-on-surface font-label-md text-sm font-medium hover:bg-surface-container-high transition-all" href="https://www.linkedin.com/in/thinh-nguyen-it" target="_blank" rel="noopener noreferrer">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
+                <span>LinkedIn</span>
               </a>
             </div>
 
             <!-- 4 Quick Stats -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full pt-4 mt-2 bg-surface-container-lowest p-4 rounded-2xl shadow-sm border border-surface-container-high/40">
-              <div class="flex flex-col">
-                <span class="font-headline-md text-2xl sm:text-3xl text-primary font-bold">7+</span>
-                <span class="font-body-sm text-xs text-secondary mt-0.5">Years Industry Exp</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full pt-4 mt-2 apple-card p-4 sm:p-5 rounded-2xl">
+              <div class="flex flex-col min-w-0">
+                <span class="font-headline-md text-2xl sm:text-3xl text-on-surface font-bold tabular-nums">7+</span>
+                <span class="font-body-sm text-xs text-secondary mt-0.5">Years Experience</span>
               </div>
-              <div class="flex flex-col">
-                <span class="font-headline-md text-2xl sm:text-3xl text-tertiary font-bold">~$25K</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-headline-md text-2xl sm:text-3xl text-tertiary font-bold tabular-nums">~$25K</span>
                 <span class="font-body-sm text-xs text-secondary mt-0.5">Annual SaaS Savings</span>
               </div>
-              <div class="flex flex-col">
-                <span class="font-headline-md text-2xl sm:text-3xl text-primary font-bold">1,000+</span>
-                <span class="font-body-sm text-xs text-secondary mt-0.5">Global Employees Served</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-headline-md text-2xl sm:text-3xl text-primary font-bold tabular-nums">1,000+</span>
+                <span class="font-body-sm text-xs text-secondary mt-0.5">Global Employees</span>
               </div>
-              <div class="flex flex-col">
-                <span class="font-headline-md text-2xl sm:text-3xl text-on-surface font-bold">1M+</span>
-                <span class="font-body-sm text-xs text-secondary mt-0.5">Records Cloud Migrated</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-headline-md text-2xl sm:text-3xl text-on-surface font-bold tabular-nums">1M+</span>
+                <span class="font-body-sm text-xs text-secondary mt-0.5">Records Migrated</span>
               </div>
             </div>
           </div>
 
-          <!-- Right Column: Avatar Persona with Ambient Light -->
-          <div class="lg:col-span-5 relative flex flex-col items-center">
-            <div class="relative w-full max-w-[400px] aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl bg-surface-container border border-surface-container-high/60 group">
-              <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="images/avt.jpg" alt="Nguyen Phuc Thinh portrait"/>
-              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none"></div>
+          <!-- Right Column: Portrait (Apple Squircle Frame + Clear Liquid Glass Caption with Scrim) -->
+          <div class="lg:col-span-5 min-w-0 relative flex flex-col items-center">
+            <div class="relative w-full max-w-[400px] aspect-[4/5] rounded-[28px] overflow-hidden shadow-xl apple-card group">
+              <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" src="images/avt.jpg" alt="Nguyen Phuc Thinh portrait"/>
+              <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"></div>
               
-              <!-- Floating Card on Photo -->
-              <div class="absolute bottom-5 left-5 right-5 p-4 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-lg border border-surface-container-high/50 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-primary flex items-center justify-center text-on-primary shrink-0 font-bold">
-                  <span class="material-symbols-outlined text-[24px]">terminal</span>
+              <!-- Clear Liquid Glass Overlay Badge (over media) -->
+              <div class="absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl apple-glass-clear flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#0066cc] flex items-center justify-center text-white shrink-0 font-bold shadow-sm">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">terminal</span>
                 </div>
                 <div class="flex flex-col min-w-0">
-                  <span class="font-headline-sm text-sm sm:text-base text-on-surface font-bold truncate">Nguyen Phuc Thinh</span>
-                  <span class="font-code-sm text-xs text-primary font-semibold">Senior .NET Fullstack Developer</span>
+                  <span class="font-headline-sm text-sm sm:text-base text-on-surface font-semibold truncate">Nguyen Phuc Thinh</span>
+                  <span class="font-code-sm text-xs text-primary font-semibold truncate">Senior .NET Fullstack Developer</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Engineering Focus Bento Grid -->
+        <!-- Core Capabilities Grid -->
         <div class="mt-16 flex flex-col gap-6">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-primary"></span>
-                <span class="font-code-sm text-xs text-primary uppercase font-bold tracking-wider">Core Capabilities</span>
-              </div>
-              <h2 class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-bold tracking-tight mt-1">Key Technical Pillars</h2>
+              <span class="font-label-sm text-xs text-primary font-semibold tracking-wide uppercase">Core Capabilities</span>
+              <h2 class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-bold tracking-tight mt-0.5">Key Technical Pillars</h2>
             </div>
-            <span class="font-code-sm text-xs text-secondary">ARCHITECTURAL MATRIX // 7+ YOE</span>
+            <span class="font-body-sm text-xs text-secondary">7+ Years Production Architecture</span>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6">
-            <!-- Pillar 1: AI-Assisted & Full-Stack (7 Cols) -->
-            <div class="md:col-span-7 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/40 flex flex-col justify-between hover:shadow-md transition-shadow">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+            <!-- Pillar 1: AI-Assisted & Product Ownership (7 Cols) -->
+            <div class="md:col-span-7 min-w-0 apple-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-shadow hover:shadow-md">
               <div class="flex flex-col gap-3">
                 <div class="w-11 h-11 rounded-2xl bg-primary-fixed flex items-center justify-center text-primary">
-                  <span class="material-symbols-outlined text-[26px]">psychology</span>
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">psychology</span>
                 </div>
                 <div>
-                  <span class="font-label-sm text-xs text-secondary uppercase font-semibold">01 // Innovation & Delivery</span>
-                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">AI-Assisted Engineering &amp; Product Ownership</h3>
+                  <span class="font-label-sm text-xs text-secondary font-semibold">Innovation &amp; Ownership</span>
+                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-semibold">AI-Assisted Engineering &amp; Product Delivery</h3>
                 </div>
                 <p class="font-body-md text-sm sm:text-base text-on-surface-variant leading-relaxed">
                   Uses <strong class="text-on-surface">Cursor and Claude</strong> daily for feature development, refactoring, and data migrations — accelerating delivery while maintaining full ownership of system design, engineer-led code review, security, and production quality. Replaced third-party platforms with in-house builds saving <strong class="text-on-surface">~$25K annually</strong>.
                 </p>
               </div>
-              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-surface-container-low">
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface font-medium">Cursor</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface font-medium">Claude</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface font-medium">AI-assisted Development</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface font-medium">Refactoring</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface font-medium">Data Migrations</span>
+              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-outline-variant">
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface font-medium">Cursor</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface font-medium">Claude</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface font-medium">AI-assisted Development</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface font-medium">Refactoring</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface font-medium">Data Migrations</span>
               </div>
             </div>
 
             <!-- Pillar 2: Backend & Cloud (5 Cols) -->
-            <div class="md:col-span-5 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/40 flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div class="md:col-span-5 min-w-0 apple-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-shadow hover:shadow-md">
               <div class="flex flex-col gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-[#512BD4] flex items-center justify-center text-white shadow-md shadow-[#512BD4]/25 ring-4 ring-[#512BD4]/10 shrink-0">
-                  <svg class="w-7 h-7 fill-white" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <div class="w-11 h-11 rounded-2xl bg-[#512BD4] flex items-center justify-center text-white shadow-sm shrink-0">
+                  <svg class="w-6 h-6 fill-white" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M24 8.784v6.432c0 .604-.492 1.096-1.096 1.096H1.096A1.096 1.096 0 0 1 0 15.216V8.784c0-.604.492-1.096 1.096-1.096h21.808c.604 0 1.096.492 1.096 1.096zM1.984 14.168h2.08v-3.952h-2.08zm4.4 0h1.888l2.672-3.136v3.136h2.032V9.832h-1.92L8.4 12.936V9.832H6.384zm8.976 0h4.288v-1.12h-2.256V9.832h-2.032zm6.656 0h2.032V9.832h-2.032z"/>
                   </svg>
                 </div>
                 <div>
-                  <span class="font-label-sm text-xs text-secondary uppercase font-semibold">02 // Enterprise Backend</span>
-                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">.NET 8, Microservices &amp; Cloud</h3>
+                  <span class="font-label-sm text-xs text-secondary font-semibold">Enterprise Backend</span>
+                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-semibold">.NET 8, Microservices &amp; Cloud</h3>
                 </div>
                 <p class="font-body-sm text-sm text-on-surface-variant leading-relaxed">
                   Proficient in C#, .NET 8, .NET Core, and Java building scalable backends and REST APIs with Entity Framework, RabbitMQ, Azure Service Bus, Azure Blob Storage, Azure Functions, and AKS (Kubernetes).
                 </p>
               </div>
-              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-surface-container-low">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#512BD4]/10 text-[#512BD4] dark:text-[#a182fc] font-code-sm text-xs font-semibold border border-[#512BD4]/20">
-                  <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M24 8.784v6.432c0 .604-.492 1.096-1.096 1.096H1.096A1.096 1.096 0 0 1 0 15.216V8.784c0-.604.492-1.096 1.096-1.096h21.808c.604 0 1.096.492 1.096 1.096zM1.984 14.168h2.08v-3.952h-2.08zm4.4 0h1.888l2.672-3.136v3.136h2.032V9.832h-1.92L8.4 12.936V9.832H6.384zm8.976 0h4.288v-1.12h-2.256V9.832h-2.032zm6.656 0h2.032V9.832h-2.032z"/></svg>
-                  <span>.NET 8</span>
-                </span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">C#</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">.NET Core</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">RabbitMQ</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">AKS</span>
+              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-outline-variant">
+                <span class="px-2.5 py-1 rounded-lg bg-[#512BD4]/10 text-[#512BD4] dark:text-[#b49eff] font-code-sm text-xs font-semibold">.NET 8</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">C#</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">.NET Core</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">RabbitMQ</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">AKS</span>
               </div>
             </div>
 
             <!-- Pillar 3: Frontend & Micro Frontends (5 Cols) -->
-            <div class="md:col-span-5 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/40 flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div class="md:col-span-5 min-w-0 apple-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-shadow hover:shadow-md">
               <div class="flex flex-col gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-[#20232A] flex items-center justify-center shadow-md shadow-[#61DAFB]/20 ring-4 ring-[#61DAFB]/10 shrink-0">
-                  <svg class="w-8 h-8 text-[#61DAFB]" viewBox="-11.5 -10.23174 23 20.46348" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <div class="w-11 h-11 rounded-2xl bg-[#1d1d1f] dark:bg-[#2c2c2e] flex items-center justify-center shrink-0">
+                  <svg class="w-7 h-7 text-[#61DAFB]" viewBox="-11.5 -10.23174 23 20.46348" fill="none" aria-hidden="true">
                     <circle cx="0" cy="0" r="2.05" fill="#61DAFB"/>
                     <g stroke="#61DAFB" stroke-width="1.1" fill="none">
                       <ellipse rx="11" ry="4.2"/>
@@ -658,144 +1016,134 @@
                   </svg>
                 </div>
                 <div>
-                  <span class="font-label-sm text-xs text-secondary uppercase font-semibold">03 // Modern Client</span>
-                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">React, TypeScript &amp; Micro Frontends</h3>
+                  <span class="font-label-sm text-xs text-secondary font-semibold">Modern Client</span>
+                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-semibold">React, TypeScript &amp; Micro Frontends</h3>
                 </div>
                 <p class="font-body-sm text-sm text-on-surface-variant leading-relaxed">
                   Decoupled frontend systems using React / ReactJS, TypeScript, JavaScript, Redux, HTML, CSS, SCSS / SASS, and Micro Frontend Architecture — styled with Ant Design (AntD), Semantic UI, and Reactstrap.
                 </p>
               </div>
-              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-surface-container-low">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#61DAFB]/10 text-[#007da8] dark:text-[#61DAFB] font-code-sm text-xs font-semibold border border-[#61DAFB]/30">
-                  <svg class="w-3.5 h-3.5 text-[#007da8] dark:text-[#61DAFB]" viewBox="-11.5 -10.23174 23 20.46348" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="0" cy="0" r="2.05" fill="currentColor"/>
-                    <g stroke="currentColor" stroke-width="1.2" fill="none">
-                      <ellipse rx="11" ry="4.2"/>
-                      <ellipse rx="11" ry="4.2" transform="rotate(60)"/>
-                      <ellipse rx="11" ry="4.2" transform="rotate(120)"/>
-                    </g>
-                  </svg>
-                  <span>ReactJS</span>
-                </span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">TypeScript</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">Redux</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">Ant Design</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">Micro Frontend</span>
+              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-outline-variant">
+                <span class="px-2.5 py-1 rounded-lg bg-[#61DAFB]/12 text-[#0066cc] dark:text-[#61DAFB] font-code-sm text-xs font-semibold">ReactJS</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">TypeScript</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">Redux</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">Ant Design</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">Micro Frontend</span>
               </div>
             </div>
 
             <!-- Pillar 4: Auth, Database & Integrations (7 Cols) -->
-            <div class="md:col-span-7 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/40 flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div class="md:col-span-7 min-w-0 apple-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-shadow hover:shadow-md">
               <div class="flex flex-col gap-3">
                 <div class="w-11 h-11 rounded-2xl bg-primary-fixed flex items-center justify-center text-primary">
-                  <span class="material-symbols-outlined text-[26px]">lock_reset</span>
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock_reset</span>
                 </div>
                 <div>
-                  <span class="font-label-sm text-xs text-secondary uppercase font-semibold">04 // Security & Data</span>
-                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">Keycloak SSO, SQL Server, PostgreSQL &amp; Elasticsearch</h3>
+                  <span class="font-label-sm text-xs text-secondary font-semibold">Security &amp; Data</span>
+                  <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-semibold">Keycloak SSO, SQL Server, PostgreSQL &amp; Elasticsearch</h3>
                 </div>
                 <p class="font-body-md text-sm sm:text-base text-on-surface-variant leading-relaxed">
                   Owned end-to-end design of Keycloak (SSO / OAuth) and JWT authorization flows serving 1,000+ global employees, hardening SignalR auth, fixing cache-key collisions, and mitigating ForwardedHeaders spoofing. Skilled in SQL Server, PostgreSQL, Redis, Elasticsearch, Power BI, and BambooHR ↔ Viettel vContract / Chamelio CLM integrations.
                 </p>
               </div>
-              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-surface-container-low">
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">Keycloak (SSO)</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">JWT</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">SQL Server</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">PostgreSQL</span>
-                <span class="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-code-sm text-on-surface">Elasticsearch</span>
+              <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-outline-variant">
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">Keycloak (SSO)</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">JWT</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">SQL Server</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">PostgreSQL</span>
+                <span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-xs font-code-sm text-on-surface">Elasticsearch</span>
               </div>
             </div>
           </div>
         </div>
 
         <!-- Career Objective & Values Section -->
-        <div class="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <!-- Objective Card -->
-          <div class="lg:col-span-5 p-8 rounded-3xl bg-primary text-on-primary shadow-xl relative overflow-hidden flex flex-col justify-between">
-            <div class="flex flex-col gap-4 relative z-10">
-              <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-on-primary">
-                <span class="material-symbols-outlined text-[26px]">flag</span>
+        <div class="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          <!-- Objective Card (High Contrast Apple Obsidian Card > 15:1 Light & Dark) -->
+          <div class="lg:col-span-5 min-w-0 p-7 sm:p-8 rounded-3xl bg-[#1d1d1f] text-[#f5f5f7] border border-white/10 shadow-lg flex flex-col justify-between">
+            <div class="flex flex-col gap-4">
+              <div class="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center text-[#f5f5f7]">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">flag</span>
               </div>
               <div>
-                <span class="font-code-sm text-xs text-primary-fixed uppercase tracking-wider font-semibold">Vision &amp; Ambition</span>
-                <h3 class="font-headline-lg text-2xl sm:text-3xl text-on-primary mt-1 font-bold">Career Objective</h3>
+                <span class="font-label-sm text-xs text-[#86bfff] uppercase tracking-wider font-semibold">Vision &amp; Creed</span>
+                <h3 class="font-headline-lg text-2xl sm:text-3xl text-white mt-1 font-semibold">Career Objective</h3>
               </div>
-              <p class="font-body-lg text-base sm:text-lg text-primary-fixed leading-relaxed">
+              <p class="font-body-lg text-base text-[#e5e5ea] leading-relaxed">
                 “With a strong commitment to delivering high-quality results in both product outcomes and code standards, I always strive to complete every assigned task with excellence. My objective is to continuously improve myself through each project in technical depth, problem-solving, and collaboration — actively supporting sustainable innovation, operational efficiency, and long-term organizational progress.”
               </p>
             </div>
-            <div class="pt-8 mt-6 border-t border-white/20 flex items-center gap-3 relative z-10">
-              <div class="w-10 h-10 rounded-full bg-white text-primary flex items-center justify-center font-bold">
+            <div class="pt-6 mt-6 border-t border-white/15 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-white text-[#1d1d1f] flex items-center justify-center font-bold text-sm shrink-0">
                 PT
               </div>
-              <div class="flex flex-col">
-                <span class="font-label-md text-sm text-on-primary font-bold">Nguyen Phuc Thinh</span>
-                <span class="font-code-sm text-xs text-primary-fixed">Engineering Creed</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label-md text-sm text-white font-semibold">Nguyen Phuc Thinh</span>
+                <span class="font-body-sm text-xs text-[#a1a1a6]">Engineering Creed</span>
               </div>
             </div>
           </div>
 
-          <!-- Strengths Grid (7 Cols) -->
-          <div class="lg:col-span-7 flex flex-col gap-4">
+          <!-- Strengths Grid (7 Cols, min-w-0!) -->
+          <div class="lg:col-span-7 min-w-0 flex flex-col gap-4">
             <div>
-              <span class="font-code-sm text-xs text-primary uppercase font-bold tracking-wider">Values &amp; Work Ethic</span>
-              <h2 class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-bold">Personal Strengths</h2>
+              <span class="font-label-sm text-xs text-primary uppercase font-semibold tracking-wider">Values &amp; Work Ethic</span>
+              <h2 class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-bold mt-0.5">Personal Strengths</h2>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm border border-surface-container-high/40 flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-primary shrink-0">
-                  <span class="material-symbols-outlined text-[22px]">groups</span>
+              <div class="p-4 rounded-2xl apple-card flex items-start gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                  <span class="material-symbols-outlined text-[21px]" aria-hidden="true">groups</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <h4 class="font-headline-sm text-base text-on-surface font-semibold">Sociable &amp; Collaborative</h4>
                   <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant mt-1">Friendly, empathetic team player with proven ability to mentor junior developers and coordinate with POs and BAs.</p>
                 </div>
               </div>
-              <div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm border border-surface-container-high/40 flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-primary shrink-0">
-                  <span class="material-symbols-outlined text-[22px]">mood</span>
+              <div class="p-4 rounded-2xl apple-card flex items-start gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                  <span class="material-symbols-outlined text-[21px]" aria-hidden="true">mood</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <h4 class="font-headline-sm text-base text-on-surface font-semibold">Positive Resilience</h4>
                   <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant mt-1">Always maintain a constructive, solution-oriented mindset when tackling unexpected blockers or tight launch schedules.</p>
                 </div>
               </div>
-              <div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm border border-surface-container-high/40 flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-primary shrink-0">
-                  <span class="material-symbols-outlined text-[22px]">bolt</span>
+              <div class="p-4 rounded-2xl apple-card flex items-start gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                  <span class="material-symbols-outlined text-[21px]" aria-hidden="true">bolt</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <h4 class="font-headline-sm text-base text-on-surface font-semibold">Rapid Tech Adaptor</h4>
                   <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant mt-1">Quick to dissect, evaluate, and adopt emerging technologies (Keycloak, Micro Frontends, AKS, Cursor &amp; Claude).</p>
                 </div>
               </div>
-              <div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm border border-surface-container-high/40 flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-primary shrink-0">
-                  <span class="material-symbols-outlined text-[22px]">translate</span>
+              <div class="p-4 rounded-2xl apple-card flex items-start gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                  <span class="material-symbols-outlined text-[21px]" aria-hidden="true">translate</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <h4 class="font-headline-sm text-base text-on-surface font-semibold">Technical English Fluency</h4>
                   <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant mt-1">Strong ability to read, interpret, and author comprehensive English engineering documentation and RFCs.</p>
                 </div>
               </div>
             </div>
             
-            <!-- Terminal Profile Snippet Card with Copy Button -->
-            <div class="mt-2 p-5 rounded-2xl bg-[#0f172a] text-slate-100 shadow-md border border-slate-700/60 flex flex-col gap-2">
-              <div class="flex items-center justify-between border-b border-surface-variant/30 pb-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                  <span class="font-code-sm text-xs text-slate-400 ml-2">thinh-profile.json</span>
+            <!-- Terminal Profile Snippet Card with Copy Button (min-w-0 prevents page blowout on 320px!) -->
+            <div class="mt-2 min-w-0 w-full p-4 sm:p-5 rounded-2xl bg-[#111827] text-slate-100 shadow-md border border-slate-700/60 flex flex-col gap-2">
+              <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#27c93f]" aria-hidden="true"></span>
+                  <span class="font-code-sm text-xs text-slate-400 ml-2 truncate">thinh-profile.json</span>
                 </div>
-                <button class="text-slate-300 hover:text-white text-xs flex items-center gap-1 font-label-sm cursor-pointer" onclick="copySnippet()">
-                  <span class="material-symbols-outlined text-[15px]" id="copy-icon">content_copy</span>
+                <button type="button" class="text-slate-300 hover:text-white text-xs flex items-center gap-1 font-label-sm cursor-pointer min-h-[28px] px-2 rounded-md hover:bg-white/10 transition-colors shrink-0" onclick="copySnippet()">
+                  <span class="material-symbols-outlined text-[15px]" id="copy-icon" aria-hidden="true">content_copy</span>
                   <span id="copy-label">Copy</span>
                 </button>
               </div>
-              <pre class="font-code-sm text-xs sm:text-sm text-sky-200 overflow-x-auto leading-relaxed pt-1"><code>{
+              <pre class="font-code-sm text-xs sm:text-sm text-sky-200 whitespace-pre-wrap break-words sm:whitespace-pre sm:overflow-x-auto max-w-full leading-relaxed pt-1" tabindex="0" role="region" aria-label="Developer JSON profile"><code>{
   "engineer": "Nguyen Phuc Thinh",
   "role": "Senior .NET Fullstack Developer",
   "experience": "7+ Years",
@@ -808,32 +1156,32 @@
         </div>
 
         <!-- Personal Interests Deck -->
-        <div class="mt-16 flex flex-col gap-6">
-          <div class="flex items-center justify-between">
+        <div class="mt-16 flex flex-col gap-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <span class="font-code-sm text-xs text-primary uppercase font-bold tracking-wider">Lifestyle &amp; Passion</span>
-              <h2 class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-bold tracking-tight">Personal Interests &amp; Hobbies</h2>
+              <span class="font-label-sm text-xs text-primary uppercase font-semibold tracking-wider">Beyond Work</span>
+              <h2 class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-bold tracking-tight mt-0.5">Personal Interests &amp; Hobbies</h2>
             </div>
-            <span class="font-code-sm text-xs text-secondary hidden sm:inline">BEYOND CODE // LIFELONG LEARNER</span>
+            <span class="font-body-sm text-xs text-secondary hidden sm:inline">Lifelong Learner</span>
           </div>
 
           <div class="flex flex-wrap gap-2.5" id="hobbies-container">
-            <button class="hobby-chip flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
+            <button class="hobby-chip flex items-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
               <span>💻</span> Coding &amp; Sandboxes
             </button>
-            <button class="hobby-chip flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
+            <button class="hobby-chip flex items-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
               <span>📚</span> Tech &amp; Self-Growth Books
             </button>
-            <button class="hobby-chip flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
+            <button class="hobby-chip flex items-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
               <span>🤖</span> Exploring AI &amp; LLMs
             </button>
-            <button class="hobby-chip flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
+            <button class="hobby-chip flex items-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
               <span>🌐</span> Dev Community &amp; Meetups
             </button>
-            <button class="hobby-chip flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
+            <button class="hobby-chip flex items-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
               <span>🧩</span> Logic Games &amp; Problem Solving
             </button>
-            <button class="hobby-chip flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
+            <button class="hobby-chip flex items-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full bg-surface-container text-on-surface font-label-md text-xs sm:text-sm active:scale-95 transition-all cursor-pointer hover:bg-surface-container-high" onclick="toggleHobby(this)">
               <span>🏕️</span> Travel &amp; Music with Friends
             </button>
           </div>
@@ -865,45 +1213,45 @@
         </div>
 
         <!-- 4 Top Metrics -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-          <div class="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-surface-container-high/40 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="material-symbols-outlined text-primary text-[24px]">bolt</span>
-              <span class="font-code-sm text-xs text-primary font-semibold">2019 – Present</span>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8">
+          <div class="min-w-0 bg-surface-container-lowest p-4 sm:p-5 rounded-2xl shadow-sm border border-surface-container-high/60 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="material-symbols-outlined text-primary text-[22px] sm:text-[24px] shrink-0">bolt</span>
+              <span class="font-code-sm text-[11px] sm:text-xs text-primary font-semibold text-right leading-tight">2019 – Present</span>
             </div>
             <div class="mt-4">
-              <div class="font-headline-md text-2xl sm:text-3xl font-bold text-on-surface">7+ Years</div>
-              <div class="font-body-sm text-xs text-secondary">Fullstack Development</div>
+              <div class="font-headline-md text-xl sm:text-3xl font-bold text-on-surface tabular-nums">7+ Years</div>
+              <div class="font-body-sm text-xs text-secondary mt-0.5">Fullstack Development</div>
             </div>
           </div>
-          <div class="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-surface-container-high/40 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="material-symbols-outlined text-tertiary text-[24px]">savings</span>
-              <span class="font-code-sm text-xs text-tertiary font-semibold">OPSWAT Connect</span>
+          <div class="min-w-0 bg-surface-container-lowest p-4 sm:p-5 rounded-2xl shadow-sm border border-surface-container-high/60 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="material-symbols-outlined text-tertiary text-[22px] sm:text-[24px] shrink-0">savings</span>
+              <span class="font-code-sm text-[11px] sm:text-xs text-tertiary font-semibold text-right leading-tight">OPSWAT Connect</span>
             </div>
             <div class="mt-4">
-              <div class="font-headline-md text-2xl sm:text-3xl font-bold text-on-surface">~$25K / Year</div>
-              <div class="font-body-sm text-xs text-secondary">Saved via In-House Solutions</div>
+              <div class="font-headline-md text-xl sm:text-3xl font-bold text-on-surface tabular-nums">~$25K / Yr</div>
+              <div class="font-body-sm text-xs text-secondary mt-0.5">Saved via In-House Solutions</div>
             </div>
           </div>
-          <div class="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-surface-container-high/40 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="material-symbols-outlined text-primary text-[24px]">groups</span>
-              <span class="font-code-sm text-xs text-primary font-semibold">Keycloak SSO &amp; Chat</span>
+          <div class="min-w-0 bg-surface-container-lowest p-4 sm:p-5 rounded-2xl shadow-sm border border-surface-container-high/60 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="material-symbols-outlined text-primary text-[22px] sm:text-[24px] shrink-0">groups</span>
+              <span class="font-code-sm text-[11px] sm:text-xs text-primary font-semibold text-right leading-tight">Keycloak SSO</span>
             </div>
             <div class="mt-4">
-              <div class="font-headline-md text-2xl sm:text-3xl font-bold text-on-surface">1,000+ Users</div>
-              <div class="font-body-sm text-xs text-secondary">Global Employees Served</div>
+              <div class="font-headline-md text-xl sm:text-3xl font-bold text-on-surface tabular-nums">1,000+ Users</div>
+              <div class="font-body-sm text-xs text-secondary mt-0.5">Global Employees Served</div>
             </div>
           </div>
-          <div class="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-surface-container-high/40 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="material-symbols-outlined text-tertiary text-[24px]">cloud_sync</span>
-              <span class="font-code-sm text-xs text-tertiary font-semibold">Caspio → Azure SQL</span>
+          <div class="min-w-0 bg-surface-container-lowest p-4 sm:p-5 rounded-2xl shadow-sm border border-surface-container-high/60 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="material-symbols-outlined text-tertiary text-[22px] sm:text-[24px] shrink-0">cloud_sync</span>
+              <span class="font-code-sm text-[11px] sm:text-xs text-tertiary font-semibold text-right leading-tight">Caspio → Azure</span>
             </div>
             <div class="mt-4">
-              <div class="font-headline-md text-2xl sm:text-3xl font-bold text-on-surface">1M+ Records</div>
-              <div class="font-body-sm text-xs text-secondary">Data &amp; Image Migration</div>
+              <div class="font-headline-md text-xl sm:text-3xl font-bold text-on-surface tabular-nums">1M+ Records</div>
+              <div class="font-body-sm text-xs text-secondary mt-0.5">Data &amp; Image Migration</div>
             </div>
           </div>
         </div>
@@ -920,12 +1268,12 @@
               <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg ring-4 ring-surface shrink-0">
                 <span class="material-symbols-outlined text-[18px] sm:text-[22px]">corporate_fare</span>
               </div>
-              <div class="flex-1 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/50 hover:shadow-md transition-shadow">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-container-low pb-4">
+              <div class="flex-1 min-w-0 apple-card rounded-3xl p-5 sm:p-8 hover:shadow-md transition-shadow">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant pb-4">
                   <div>
                     <div class="flex items-center gap-2 flex-wrap">
                       <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">OPSWAT</h3>
-                      <span class="px-3 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-label-sm text-xs font-bold">Present Role</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-tertiary font-label-sm text-xs font-semibold">Present Role</span>
                     </div>
                     <p class="font-label-md text-base text-primary font-semibold mt-0.5">Software Engineer II — Enterprise Applications</p>
                   </div>
@@ -1060,8 +1408,8 @@
               <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-surface-container-highest text-primary flex items-center justify-center shadow-md ring-4 ring-surface shrink-0">
                 <span class="material-symbols-outlined text-[18px] sm:text-[22px]">verified_user</span>
               </div>
-              <div class="flex-1 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/50 hover:shadow-md transition-shadow">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-container-low pb-4">
+              <div class="flex-1 min-w-0 apple-card rounded-3xl p-5 sm:p-8 hover:shadow-md transition-shadow">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant pb-4">
                   <div>
                     <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">Auvenir</h3>
                     <p class="font-label-md text-base text-primary font-semibold mt-0.5">Senior Fullstack Developer</p>
@@ -1163,8 +1511,8 @@
               <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-surface-container-highest text-primary flex items-center justify-center shadow-md ring-4 ring-surface shrink-0">
                 <span class="material-symbols-outlined text-[18px] sm:text-[22px]">group_work</span>
               </div>
-              <div class="flex-1 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/50 hover:shadow-md transition-shadow">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-container-low pb-4">
+              <div class="flex-1 min-w-0 apple-card rounded-3xl p-5 sm:p-8 hover:shadow-md transition-shadow">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant pb-4">
                   <div>
                     <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">Logi Gear Company</h3>
                     <p class="font-label-md text-base text-primary font-semibold mt-0.5">Junior Fullstack Developer</p>
@@ -1199,8 +1547,8 @@
               <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-surface-container-highest text-primary flex items-center justify-center shadow-md ring-4 ring-surface shrink-0">
                 <span class="material-symbols-outlined text-[18px] sm:text-[22px]">storage</span>
               </div>
-              <div class="flex-1 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/50 hover:shadow-md transition-shadow">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-container-low pb-4">
+              <div class="flex-1 min-w-0 apple-card rounded-3xl p-5 sm:p-8 hover:shadow-md transition-shadow">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant pb-4">
                   <div>
                     <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">Evizi Company</h3>
                     <p class="font-label-md text-base text-primary font-semibold mt-0.5">Junior Fullstack Developer</p>
@@ -1288,8 +1636,8 @@
               <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-surface-container-highest text-primary flex items-center justify-center shadow-md ring-4 ring-surface shrink-0">
                 <span class="material-symbols-outlined text-[18px] sm:text-[22px]">terminal</span>
               </div>
-              <div class="flex-1 bg-surface-container-lowest rounded-3xl p-6 sm:p-8 shadow-sm border border-surface-container-high/50 hover:shadow-md transition-shadow">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-container-low pb-4">
+              <div class="flex-1 min-w-0 apple-card rounded-3xl p-5 sm:p-8 hover:shadow-md transition-shadow">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant pb-4">
                   <div>
                     <h3 class="font-headline-md text-xl sm:text-2xl text-on-surface font-bold">Fujinet</h3>
                     <p class="font-label-md text-base text-primary font-semibold mt-0.5">Fresher Web Developer</p>
@@ -1396,7 +1744,7 @@
             </div>
 
             <!-- Filter Buttons -->
-            <div class="flex items-center gap-1.5 bg-surface-container-low p-1 rounded-2xl border border-surface-container-high self-start md:self-auto overflow-x-auto shrink-0" id="photo-filters">
+            <div class="flex flex-wrap items-center gap-1.5 bg-surface-container-low p-1 rounded-2xl border border-outline-variant self-start md:self-auto max-w-full" id="photo-filters">
               <button type="button" onclick="filterPhotoArchive('all', this)" class="photo-archive-btn px-3 py-1.5 rounded-xl font-label-md text-xs font-semibold bg-primary text-on-primary shadow-sm transition-all cursor-pointer whitespace-nowrap">All (10)</button>
               <button type="button" onclick="filterPhotoArchive('opswat', this)" class="photo-archive-btn px-3 py-1.5 rounded-xl font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap">OPSWAT (1)</button>
               <button type="button" onclick="filterPhotoArchive('auvenir', this)" class="photo-archive-btn px-3 py-1.5 rounded-xl font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap">Auvenir (3)</button>
@@ -1577,24 +1925,24 @@
               Featured Projects &amp; Key Deliverables
             </h2>
           </div>
-          <span class="font-code-sm text-xs text-secondary">ENTERPRISE BUILDS // FULL LIFECYCLE</span>
+          <span class="font-body-sm text-xs text-secondary">Selected Enterprise &amp; Full-Lifecycle Systems</span>
         </div>
 
         <!-- Filter Buttons -->
         <div class="flex flex-wrap items-center gap-2 mt-8 pb-2">
-          <button class="filter-btn px-4 py-2 rounded-full font-label-md text-xs sm:text-sm bg-primary text-on-primary shadow-sm font-semibold cursor-pointer" onclick="filterProjects('all', this)">
+          <button type="button" class="filter-btn px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full font-label-md text-xs sm:text-sm bg-[#0066cc] hover:bg-[#0071e3] text-white shadow-sm font-semibold cursor-pointer" onclick="filterProjects('all', this)">
             All Deliverables
           </button>
-          <button class="filter-btn px-4 py-2 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('enterprise', this)">
+          <button type="button" class="filter-btn px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant bg-surface-container-low/70 hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('enterprise', this)">
             Enterprise Apps
           </button>
-          <button class="filter-btn px-4 py-2 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('audit', this)">
+          <button type="button" class="filter-btn px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant bg-surface-container-low/70 hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('audit', this)">
             Audit &amp; FinTech
           </button>
-          <button class="filter-btn px-4 py-2 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('cloud', this)">
+          <button type="button" class="filter-btn px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant bg-surface-container-low/70 hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('cloud', this)">
             Cloud &amp; Migration
           </button>
-          <button class="filter-btn px-4 py-2 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('academic', this)">
+          <button type="button" class="filter-btn px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant bg-surface-container-low/70 hover:bg-surface-container-high transition-all cursor-pointer" onclick="filterProjects('academic', this)">
             Academic Systems
           </button>
         </div>
@@ -2040,7 +2388,7 @@
                   </a>
                 </div>
               </div>
-              <button class="p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary cursor-pointer shrink-0" onclick="copyEmail()" title="Copy Email">
+              <button type="button" class="w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-surface-container-low hover:bg-surface-container text-primary flex items-center justify-center cursor-pointer shrink-0 transition-colors" onclick="copyEmail()" title="Copy Email" aria-label="Copy Email Address">
                 <span class="material-symbols-outlined text-[18px]">content_copy</span>
               </button>
             </div>
@@ -2058,7 +2406,7 @@
                   </a>
                 </div>
               </div>
-              <button class="p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary cursor-pointer shrink-0" onclick="copyPhone()" title="Copy Phone">
+              <button type="button" class="w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-surface-container-low hover:bg-surface-container text-primary flex items-center justify-center cursor-pointer shrink-0 transition-colors" onclick="copyPhone()" title="Copy Phone" aria-label="Copy Phone Number">
                 <span class="material-symbols-outlined text-[18px]">content_copy</span>
               </button>
             </div>
@@ -2086,7 +2434,7 @@
               <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant">
                 Updated with OPSWAT Connect Platform, Auvenir, AI-assisted engineering (Cursor, Claude), and full technical skills matrix.
               </p>
-              <a class="mt-2 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md text-sm shadow-md hover:bg-primary-container active:scale-95 transition-all" href="Nguyen-Phuc-Thinh-CV.pdf" download="Nguyen-Phuc-Thinh-CV.pdf">
+              <a class="mt-2 inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full bg-[#0066cc] hover:bg-[#0071e3] text-white font-label-md text-sm font-medium shadow-sm active:scale-95 transition-all" href="Nguyen-Phuc-Thinh-CV.pdf" download="Nguyen-Phuc-Thinh-CV.pdf">
                 <span class="material-symbols-outlined text-[18px]">download</span>
                 <span>Download Resume (PDF)</span>
               </a>
@@ -2134,7 +2482,7 @@
                 <textarea id="message-content" required rows="4" placeholder="Hello Thinh, we came across your portfolio and would like to discuss..." class="px-4 py-2.5 rounded-xl bg-surface-container-low border border-surface-container-high/60 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors resize-none"></textarea>
               </div>
 
-              <button type="submit" class="mt-2 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary text-on-primary font-label-md text-sm sm:text-base font-semibold shadow-md hover:bg-primary-container active:scale-95 transition-all cursor-pointer">
+              <button type="submit" class="mt-2 inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] rounded-full bg-[#0066cc] hover:bg-[#0071e3] text-white font-label-md text-sm sm:text-base font-semibold shadow-sm active:scale-95 transition-all cursor-pointer">
                 <span class="material-symbols-outlined text-[19px]">send</span>
                 <span>Send Message</span>
               </button>
@@ -2148,7 +2496,7 @@
 
 
     <!-- ==================== 7. PRIVATE INTERVIEW PRACTICE VAULT ==================== -->
-    <section id="section-interview-prep" class="section-pane w-full h-[calc(100vh-68px)] max-h-[calc(100vh-68px)] flex flex-col overflow-hidden" style="display: none;">
+    <section id="section-interview-prep" class="section-pane w-full h-[calc(100dvh-64px)] max-h-[calc(100dvh-64px)] flex flex-col overflow-hidden" style="display: none;">
       <div class="w-full max-w-[1680px] h-full mx-auto px-3 sm:px-6 pt-2 pb-2 flex flex-col min-h-0 overflow-hidden">
         
         <!-- Vault Top Toolbar -->
@@ -2352,39 +2700,39 @@
 
   </main>
 
-  <!-- ==================== FIXED MOBILE BOTTOM TAB BAR ==================== -->
-  <nav class="block lg:hidden fixed bottom-0 left-0 right-0 z-50 pb-safe bg-surface/92 backdrop-blur-xl border-t border-surface-container-high/60 shadow-[0_-2px_12px_rgba(0,0,0,0.06)]" id="mobile-tab-bar">
-    <div class="flex items-center justify-around h-16 px-1 max-w-md mx-auto">
-      <a class="tab-item flex flex-col items-center justify-center w-14 h-12 transition-all cursor-pointer text-primary font-semibold" data-target="about" onclick="navigateTo('about')">
-        <span class="material-symbols-outlined text-[22px]">badge</span>
-        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight">About</span>
+  <!-- ==================== FLOATING LIQUID GLASS MOBILE TAB BAR ==================== -->
+  <nav class="block lg:hidden fixed left-3 right-3 z-50 mx-auto max-w-md rounded-[28px] apple-glass border transition-all duration-200" style="bottom: calc(10px + env(safe-area-inset-bottom, 0px));" aria-label="Mobile Tabs" id="mobile-tab-bar">
+    <div class="grid grid-cols-5 items-center gap-0.5 p-1.5">
+      <a href="#about" class="tab-item flex flex-col items-center justify-center min-h-[46px] rounded-[22px] transition-all cursor-pointer text-on-surface-variant hover:text-on-surface px-1" data-target="about" aria-current="page" onclick="event.preventDefault(); navigateTo('about')">
+        <span class="tab-icon material-symbols-outlined text-[21px]" aria-hidden="true">badge</span>
+        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight leading-none truncate max-w-full">About</span>
       </a>
-      <a class="tab-item flex flex-col items-center justify-center w-14 h-12 transition-all cursor-pointer text-on-surface-variant hover:text-on-surface" data-target="experience" onclick="navigateTo('experience')">
-        <span class="material-symbols-outlined text-[22px]">history_edu</span>
-        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight">Exp</span>
+      <a href="#experience" class="tab-item flex flex-col items-center justify-center min-h-[46px] rounded-[22px] transition-all cursor-pointer text-on-surface-variant hover:text-on-surface px-1" data-target="experience" onclick="event.preventDefault(); navigateTo('experience')">
+        <span class="tab-icon material-symbols-outlined text-[21px]" aria-hidden="true">work_history</span>
+        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight leading-none truncate max-w-full">Work</span>
       </a>
-      <a class="tab-item flex flex-col items-center justify-center w-14 h-12 transition-all cursor-pointer text-on-surface-variant hover:text-on-surface" data-target="projects" onclick="navigateTo('projects')">
-        <span class="material-symbols-outlined text-[22px]">layers</span>
-        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight">Projects</span>
+      <a href="#projects" class="tab-item flex flex-col items-center justify-center min-h-[46px] rounded-[22px] transition-all cursor-pointer text-on-surface-variant hover:text-on-surface px-1" data-target="projects" onclick="event.preventDefault(); navigateTo('projects')">
+        <span class="tab-icon material-symbols-outlined text-[21px]" aria-hidden="true">layers</span>
+        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight leading-none truncate max-w-full">Projects</span>
       </a>
-      <a class="tab-item flex flex-col items-center justify-center w-14 h-12 transition-all cursor-pointer text-on-surface-variant hover:text-on-surface" data-target="skills" onclick="navigateTo('skills')">
-        <span class="material-symbols-outlined text-[22px]">code_blocks</span>
-        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight">Skills</span>
+      <a href="#skills" class="tab-item flex flex-col items-center justify-center min-h-[46px] rounded-[22px] transition-all cursor-pointer text-on-surface-variant hover:text-on-surface px-1" data-target="skills" onclick="event.preventDefault(); navigateTo('skills')">
+        <span class="tab-icon material-symbols-outlined text-[21px]" aria-hidden="true">code_blocks</span>
+        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight leading-none truncate max-w-full">Skills</span>
       </a>
-      <a class="tab-item flex flex-col items-center justify-center w-14 h-12 transition-all cursor-pointer text-on-surface-variant hover:text-on-surface" data-target="contact" onclick="navigateTo('contact')">
-        <span class="material-symbols-outlined text-[22px]">alternate_email</span>
-        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight">Contact</span>
+      <a href="#contact" class="tab-item flex flex-col items-center justify-center min-h-[46px] rounded-[22px] transition-all cursor-pointer text-on-surface-variant hover:text-on-surface px-1" data-target="contact" onclick="event.preventDefault(); navigateTo('contact')">
+        <span class="tab-icon material-symbols-outlined text-[21px]" aria-hidden="true">alternate_email</span>
+        <span class="font-label-sm text-[11px] mt-0.5 tracking-tight leading-none truncate max-w-full">Contact</span>
       </a>
     </div>
   </nav>
 
   <!-- ==================== GLOBAL FOOTER ==================== -->
-  <footer class="w-full bg-surface-container-low mt-auto border-t border-surface-container-high/40 shadow-[0_-1px_6px_rgba(0,0,0,0.02)] transition-colors duration-200">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+  <footer class="w-full bg-surface-container-low mt-auto border-t border-surface-container-high/50 transition-colors duration-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-28 lg:pb-8">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8">
         <div class="md:col-span-5 flex flex-col items-start gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-headline-sm text-headline-sm font-bold">
+            <div class="w-9 h-9 rounded-xl bg-[#1d1d1f] dark:bg-surface-container text-white dark:text-on-surface flex items-center justify-center font-headline-sm text-sm font-semibold tracking-tight shadow-sm">
               PT
             </div>
             <span class="font-headline-sm text-base sm:text-lg text-on-surface font-bold">Nguyen Phuc Thinh</span>
@@ -2392,26 +2740,26 @@
           <p class="font-body-sm text-sm text-on-surface-variant max-w-sm">
             Senior .NET Fullstack Developer specializing in scalable microservices, .NET 8, ReactJS, and AI-assisted software delivery.
           </p>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-lowest shadow-sm">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-[#30d158]"></span>
             <span class="font-label-sm text-xs text-primary font-medium">Open to Opportunities • Ho Chi Minh City, VN</span>
           </div>
         </div>
         
         <div class="md:col-span-4 flex flex-col gap-3">
-          <span class="font-label-md text-sm text-on-surface font-semibold">Quick Navigation</span>
-          <nav class="grid grid-cols-2 gap-2">
-            <a class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="navigateTo('about')">About Me</a>
-            <a class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="navigateTo('experience')">Experience</a>
-            <a class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="navigateTo('projects')">Projects</a>
-            <a class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="navigateTo('skills')">Skills</a>
-            <a class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="navigateTo('education')">Education</a>
-            <a class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="navigateTo('contact')">Contact</a>
-            <a class="col-span-2 inline-flex items-center gap-1.5 font-body-sm text-xs text-primary/80 hover:text-primary transition-colors cursor-pointer pt-1" onclick="promptInterviewAuth()" title="Private Interview Preparation">
-              <span class="material-symbols-outlined text-[15px]">lock</span>
+          <span class="font-label-md text-sm text-on-surface font-semibold" id="footer-quick-nav">Quick Navigation</span>
+          <div class="grid grid-cols-2 gap-2" aria-labelledby="footer-quick-nav">
+            <a href="#about" class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer py-0.5" onclick="event.preventDefault(); navigateTo('about')">About Me</a>
+            <a href="#experience" class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer py-0.5" onclick="event.preventDefault(); navigateTo('experience')">Experience</a>
+            <a href="#projects" class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer py-0.5" onclick="event.preventDefault(); navigateTo('projects')">Projects</a>
+            <a href="#skills" class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer py-0.5" onclick="event.preventDefault(); navigateTo('skills')">Skills</a>
+            <a href="#education" class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer py-0.5" onclick="event.preventDefault(); navigateTo('education')">Education</a>
+            <a href="#contact" class="font-body-sm text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer py-0.5" onclick="event.preventDefault(); navigateTo('contact')">Contact</a>
+            <button type="button" class="col-span-2 inline-flex items-center gap-1.5 font-body-sm text-xs text-primary hover:underline transition-colors cursor-pointer pt-1 text-left" onclick="promptInterviewAuth()" title="Private Interview Preparation">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
               <span>Interview Prep Vault (Private)</span>
-            </a>
-          </nav>
+            </button>
+          </div>
         </div>
 
         <div class="md:col-span-3 flex flex-col gap-3">
@@ -2442,8 +2790,8 @@
           © 2026 Nguyen Phuc Thinh. All rights reserved.
         </p>
         <div class="flex items-center gap-3">
-          <p class="font-code-sm text-xs text-secondary">
-            Engineered with Google Stitch Precision &amp; Tailwind UI.
+          <p class="font-body-sm text-xs text-secondary">
+            Crafted with Apple HIG Clarity &amp; Liquid Glass.
           </p>
           <span class="text-secondary/40 text-xs hidden sm:inline">•</span>
           <button onclick="promptInterviewAuth()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-label-sm text-secondary hover:text-primary hover:bg-surface-container transition-all cursor-pointer border border-surface-container-high/60 group" title="Private Interview Prep Vault">
@@ -2456,7 +2804,7 @@
   </footer>
 
   <!-- ==================== FLOATING TOAST NOTIFICATION ==================== -->
-  <div id="toast" class="fixed bottom-20 lg:bottom-8 right-1/2 translate-x-1/2 lg:translate-x-0 lg:right-8 z-50 bg-on-surface text-surface px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 transform scale-95">
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-8 z-50 max-w-[calc(100vw-2rem)] apple-glass border text-on-surface px-4 py-2.5 rounded-2xl flex items-center gap-2 text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 transform scale-95">
     <span class="material-symbols-outlined text-[20px] text-primary" id="toast-icon">check_circle</span>
     <span id="toast-msg">Action successful!</span>
   </div>
@@ -2513,21 +2861,12 @@
         setTimeout(() => activePane.classList.add('active'), 10);
       }
 
-      // Update Desktop Nav Buttons
-      document.querySelectorAll('#desktop-nav .nav-btn').forEach(btn => {
-        if (btn.getAttribute('data-target') === target) {
-          btn.className = 'nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs sm:text-sm transition-all cursor-pointer bg-primary-container text-on-primary-container shadow-sm font-semibold whitespace-nowrap';
+      // Sync Desktop Nav, Mobile Tab Bar & Drawer Menu using semantic [aria-current="page"]
+      document.querySelectorAll('#desktop-nav .nav-btn, #mobile-tab-bar .tab-item, #mobile-nav-drawer .drawer-nav-item').forEach(el => {
+        if (el.getAttribute('data-target') === target) {
+          el.setAttribute('aria-current', 'page');
         } else {
-          btn.className = 'nav-btn px-3.5 py-1.5 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all cursor-pointer whitespace-nowrap';
-        }
-      });
-
-      // Update Mobile Nav Tabs
-      document.querySelectorAll('#mobile-tab-bar .tab-item').forEach(tab => {
-        if (tab.getAttribute('data-target') === target) {
-          tab.className = 'tab-item flex flex-col items-center justify-center w-14 h-12 transition-all cursor-pointer text-primary font-semibold';
-        } else {
-          tab.className = 'tab-item flex flex-col items-center justify-center w-14 h-12 transition-all cursor-pointer text-on-surface-variant hover:text-on-surface';
+          el.removeAttribute('aria-current');
         }
       });
 
@@ -2570,6 +2909,14 @@
       navigateTo(hash, false);
     });
 
+    function syncThemeColorMeta() {
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', document.documentElement.classList.contains('dark') ? '#000000' : '#f5f5f7');
+      }
+    }
+    syncThemeColorMeta();
+
     function toggleTheme() {
       const isDark = document.documentElement.classList.contains('dark');
       const themeIcon = document.getElementById('theme-icon');
@@ -2578,14 +2925,103 @@
         document.documentElement.classList.add('light');
         localStorage.setItem('theme', 'light');
         if (themeIcon) themeIcon.textContent = 'dark_mode';
-        showToast('Switched to Light Mode', 'light_mode');
+        syncThemeColorMeta();
+        showToast('Switched to Light Appearance', 'light_mode');
       } else {
         document.documentElement.classList.remove('light');
         document.documentElement.classList.add('dark');
         localStorage.setItem('theme', 'dark');
         if (themeIcon) themeIcon.textContent = 'light_mode';
-        showToast('Switched to Dark Mode', 'dark_mode');
+        syncThemeColorMeta();
+        showToast('Switched to Dark Appearance', 'dark_mode');
       }
+    }
+
+    // ==================== MOBILE NAVIGATION DRAWER CONTROLLER ====================
+    const navDrawer = document.getElementById('mobile-nav-drawer');
+    const drawerOpenBtn = document.getElementById('drawer-open');
+    const drawerCloseBtn = document.getElementById('drawer-close');
+    const drawerScroller = navDrawer?.querySelector('.Drawer-scroller');
+    const drawerSheet = navDrawer?.querySelector('.Drawer-sheet');
+    let drawerWasVisible = false;
+
+    async function openDrawer() {
+      if (!navDrawer || !drawerScroller || !drawerSheet) return;
+      drawerWasVisible = false;
+      navDrawer.showModal();
+      if (!CSS.supports('scroll-initial-target', 'nearest')) {
+        drawerScroller.scrollTo({ left: 0, behavior: 'instant' });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+      const targetLeft = drawerScroller.scrollWidth - drawerScroller.clientWidth;
+      drawerScroller.scrollTo({ left: Math.max(0, targetLeft), behavior: 'auto' });
+    }
+
+    function closeDrawer() {
+      if (!navDrawer || !drawerScroller) return;
+      if (!navDrawer.open) return;
+      if (!drawerWasVisible) {
+        navDrawer.close();
+        drawerOpenBtn?.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      drawerScroller.scrollTo({ left: 0, behavior: 'auto' });
+    }
+
+    function navigateFromDrawer(target) {
+      closeDrawer();
+      setTimeout(() => navigateTo(target), 80);
+    }
+
+    function openVaultFromDrawer() {
+      closeDrawer();
+      setTimeout(() => promptInterviewAuth(), 120);
+    }
+
+    if (navDrawer && drawerScroller && drawerSheet && drawerOpenBtn && drawerCloseBtn) {
+      if (!CSS.supports('animation-timeline: scroll()')) {
+        drawerScroller.addEventListener('scroll', () => {
+          const maxScroll = Math.max(1, drawerScroller.scrollWidth - drawerScroller.clientWidth);
+          const ratio = Math.min(1, Math.max(0, drawerScroller.scrollLeft / maxScroll));
+          navDrawer.style.setProperty('--drawer-backdrop', ratio.toFixed(3));
+        }, { passive: true });
+      }
+
+      const visibleThreshold = 1 / Math.max(320, window.innerWidth);
+      const drawerObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!navDrawer.open) return;
+          if (entry.intersectionRatio >= visibleThreshold) {
+            drawerWasVisible = true;
+          }
+          if (drawerWasVisible && entry.intersectionRatio < visibleThreshold) {
+            navDrawer.close();
+            drawerWasVisible = false;
+            drawerOpenBtn.setAttribute('aria-expanded', 'false');
+          } else if (entry.intersectionRatio >= 0.98) {
+            drawerOpenBtn.setAttribute('aria-expanded', 'true');
+          }
+        },
+        { root: navDrawer, threshold: [visibleThreshold, 0.5, 1] }
+      );
+      drawerObserver.observe(drawerSheet);
+
+      drawerOpenBtn.addEventListener('click', openDrawer);
+      drawerCloseBtn.addEventListener('click', closeDrawer);
+
+      navDrawer.addEventListener('click', (event) => {
+        if (!drawerSheet.contains(event.target)) {
+          closeDrawer();
+        }
+      });
+
+      navDrawer.addEventListener('cancel', (event) => {
+        if (event.cancelable) {
+          event.preventDefault();
+          closeDrawer();
+        }
+      });
     }
 
     function showToast(msg, iconName = 'check_circle') {
@@ -2676,9 +3112,9 @@
       if (btn && btn.parentElement) {
         const buttons = btn.parentElement.querySelectorAll('.filter-btn');
         buttons.forEach(b => {
-          b.className = 'filter-btn px-4 py-2 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant hover:bg-surface-container-high transition-all cursor-pointer';
+          b.className = 'filter-btn px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full font-label-md text-xs sm:text-sm text-on-surface-variant bg-surface-container-low/70 hover:bg-surface-container-high transition-all cursor-pointer';
         });
-        btn.className = 'filter-btn px-4 py-2 rounded-full font-label-md text-xs sm:text-sm bg-primary text-on-primary shadow-sm font-semibold cursor-pointer';
+        btn.className = 'filter-btn px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full font-label-md text-xs sm:text-sm bg-[#0066cc] hover:bg-[#0071e3] text-white shadow-sm font-semibold cursor-pointer';
       }
 
       const items = document.querySelectorAll('.project-item');
