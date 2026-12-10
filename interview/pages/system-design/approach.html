@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cách làm bài System Design (Step-by-Step + Ví dụ Hệ thống Voucher)</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>System Design</span>
+      <span>/</span>
+      <span class="cur">Cách làm bài System Design</span>
+    </nav>
+    <a href="cases.html" class="btn primary" data-sd="cases.html"><i data-lucide="layout-grid" class="i"></i> Sang 8 bài toán thực tế</a>
+  </div>
+
+  <!-- Hero & Reference Prompt -->
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="compass" class="i"></i> System Design Interview Playbook · 45 Phút Step-by-Step</span>
+      <h1>Cách làm bài System Design theo từng bước</h1>
+      <p>Mỗi bước gồm <b>Bộ khung chuẩn</b> áp dụng cho mọi đề + <b>Lời giải mẫu thực chiến</b> của bài toán <b>Hệ thống Voucher / Coupon System (50.000 QPS)</b> — đề mẫu riêng biệt khác 8 đề tự luyện.</p>
+    </div>
+    <div class="sd-hero-actions">
+      <a href="cases.html" class="btn primary" data-sd="cases.html"><i data-lucide="layers" class="i"></i> Luyện 8 đề thực tế</a>
+    </div>
+  </section>
+
+  <!-- Quick Jump Stepper -->
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh từng bước">
+    <a href="#s-prompt" class="sd-step-pill"><b>Đề mẫu</b> Hệ thống Voucher</a>
+    <a href="#s-step1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification (FR &amp; NFR)</a>
+    <a href="#s-step2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
+    <a href="#s-step3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level Architecture</a>
+    <a href="#s-step4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive (4 điểm xoáy)</a>
+    <a href="#s-step5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up &amp; Bảng tra cứu</a>
+  </nav>
+
+  <!-- Chiến lược phân bổ thời gian 45 phút -->
+  <section class="sd-sec" id="s-prompt">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">00</span> Chiến lược 45 phút &amp; Đề bài mẫu xuyên suốt</h2>
+      <small>Phân bổ thời gian chuẩn cấp độ Mid/Senior</small>
+    </div>
+    <div class="sd-timeline" style="margin-bottom:16px">
+      <div class="sd-tstep" style="--sc:#0066cc"><span class="tm">0 – 7 phút</span><b>1. Clarification</b><small>Hỏi &amp; chốt FR, NFR, cắt Out-of-Scope.</small></div>
+      <div class="sd-tstep" style="--sc:#6d28d9"><span class="tm">7 – 12 phút</span><b>2. Estimation, API &amp; DB</b><small>Tính QPS, Storage, Core APIs &amp; Schema.</small></div>
+      <div class="sd-tstep" style="--sc:#047857"><span class="tm">12 – 25 phút</span><b>3. High-Level Design</b><small>Vẽ kiến trúc tổng thể Happy Path.</small></div>
+      <div class="sd-tstep" style="--sc:#b45309"><span class="tm">25 – 40 phút</span><b>4. Deep Dive</b><small>Xoáy sâu Bottlenecks &amp; Trade-offs.</small></div>
+      <div class="sd-tstep" style="--sc:#0e7490"><span class="tm">40 – 45 phút</span><b>5. Wrap-up</b><small>Crash Recovery, Monitor &amp; Scale.</small></div>
+    </div>
+
+    <div class="sd-prompt-box" style="margin-bottom:0">
+      <b>Đề bài mẫu (The Prompt — khác 8 đề luyện tập):</b> Hãy thiết kế một <b>Hệ thống Phát hành và Áp dụng Mã giảm giá (Voucher / Coupon System)</b> cho một sàn thương mại điện tử.
+      <p><b>Bối cảnh thực tế:</b> Sàn TMĐT chuẩn bị bước vào các đợt chiến dịch lớn (11.11, 12.12). Đội Marketing và Sellers tạo hàng loạt mã giảm giá với nhiều điều kiện. Người dùng vào trang sự kiện săn mã vào khung giờ vàng (0h00), sau đó áp dụng mã trong bước thanh toán (Checkout).</p>
+    </div>
+  </section>
+
+  <!-- BƯỚC 1: CLARIFICATION -->
+  <section class="sd-sec" id="s-step1">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2>
+      <small>Không bao giờ nhảy vào vẽ kiến trúc khi chưa chốt Scope</small>
+    </div>
+
+    <!-- Khung chuẩn 5 nhóm FR + 6 nhóm NFR -->
+    <div class="sd-grid-5" style="margin-bottom:14px">
+      <div class="sd-card"><h4>1. Actors</h4><p>Ai dùng hệ thống? (End-user, Seller, Admin hay hệ thống nội bộ?)</p></div>
+      <div class="sd-card"><h4>2. Core Flows</h4><p>2–3 tính năng cốt lõi nhất cần tập trung thiết kế hôm nay?</p></div>
+      <div class="sd-card"><h4>3. Business Rules</h4><p>Giới hạn số lượng, giới hạn/user, stacking hay thời gian hiệu lực?</p></div>
+      <div class="sd-card"><h4>4. Lifecycle &amp; Rollback</h4><p>Thất bại giữa chừng hoặc hủy đơn có cần hoàn tác (Rollback)?</p></div>
+      <div class="sd-card"><h4>5. Out of Scope</h4><p>Chủ động xin bỏ qua Auth, Payment Gateway thật, Analytics/Report.</p></div>
+    </div>
+
+    <div class="sd-table-wrap" style="margin-bottom:14px">
+      <table class="sd-table">
+        <thead><tr><th>6 Nhóm Keyword NFR</th><th>Câu hỏi mẫu cần đặt cho Interviewer</th><th>Ảnh hưởng trực tiếp đến thiết kế</th></tr></thead>
+        <tbody>
+          <tr><td>1. Scale &amp; Traffic</td><td>DAU/MAU bao nhiêu? Average QPS và Peak QPS cao điểm? Tỷ lệ Read/Write?</td><td>Quyết định dùng Cache, Read Replica, Sharding hay Message Queue.</td></tr>
+          <tr><td>2. Consistency (CAP)</td><td>Cần Strong Consistency (chính xác tuyệt đối) hay chấp nhận Eventual Consistency?</td><td>Chọn RDBMS + Lock/Transaction hay NoSQL + Async Event.</td></tr>
+          <tr><td>3. Latency</td><td>P95/P99 latency mong muốn cho API chính là bao nhiêu ms?</td><td>Quyết định Sync hay Async, CDN hay In-memory Cache.</td></tr>
+          <tr><td>4. Availability &amp; Durability</td><td>SLA cần 99.9% hay 99.99%? Có được phép mất dữ liệu (Data Loss) không?</td><td>Thiết kế Multi-AZ, Replication, Retry, Dead Letter Queue (DLQ).</td></tr>
+          <tr><td>5. Storage &amp; Retention</td><td>Dữ liệu text nhẹ hay media nặng? Cần lưu nóng bao lâu?</td><td>Chọn Object Storage (S3) + CDN, chính sách Archive/TTL.</td></tr>
+          <tr><td>6. Security &amp; Edge Cases</td><td>Có cần Idempotency (chống bấm 2 lần), Rate Limiting (chống bot/spam)?</td><td>Thêm Idempotency-Key, API Gateway Rate Limiter.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sd-quote" style="margin-bottom:14px">
+      <b>Mẫu câu cắt Out-of-Scope khéo léo</b>
+      <p>"Để tối ưu 45 phút tập trung vào phần lõi, mình xin phép giả định các module như Authentication, Payment thực tế và Dashboard thống kê đã có sẵn nhé?"</p>
+    </div>
+
+    <!-- Áp dụng vào bài mẫu Voucher -->
+    <div class="sd-example">
+      <div class="sd-ex-hd">
+        <span class="sd-ex-tag"><i data-lucide="sparkles" class="i"></i> Ví dụ thực chiến — Hệ thống Voucher (2.1)</span>
+        <small>Kết quả sau khi ứng viên trao đổi với Interviewer</small>
+      </div>
+      <div class="sd-grid-2">
+        <div class="sd-card">
+          <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+          <ul>
+            <li><b>1. Tạo mã (Create):</b> Seller/Admin tạo chiến dịch voucher (giảm % hoặc cố định, đơn tối thiểu, tổng quota, thời gian hiệu lực, tối đa 1 mã/user).</li>
+            <li><b>2. Săn mã (Claim):</b> User bấm lưu mã vào "Ví Voucher" cá nhân trước khi mua hàng.</li>
+            <li><b>3. Áp dụng mã (Redeem):</b> User chọn mã trong ví để giảm giá lúc Checkout.</li>
+            <li><b>4. Hoàn mã (Rollback):</b> Nếu hủy đơn hoặc thanh toán lỗi/quá hạn sau <b>15 phút</b>, trả mã về trạng thái sử dụng được.</li>
+          </ul>
+        </div>
+        <div class="sd-card">
+          <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+          <ul>
+            <li><b>1. Peak Traffic:</b> 0h00 ngày 11.11 đạt <b>50.000 QPS</b> cùng bấm săn một mã Hot.</li>
+            <li><b>2. Strong Consistency:</b> Tuyệt đối không cấp lố (overselling) và không cho 1 user săn quá giới hạn dù spam request.</li>
+            <li><b>3. Latency:</b> API săn mã <b>&lt; 200 ms</b>; API kiểm tra/áp mã lúc Checkout <b>&lt; 300 ms</b>.</li>
+            <li><b>4. Availability:</b> <b>99.95%</b>, không để sự cố luồng săn mã làm chết luồng Checkout chính.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 2: ESTIMATION, CORE APIS & DATABASE -->
+  <section class="sd-sec" id="s-step2">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Thiết kế Database</h2>
+      <small>Tính nhanh để định vị đúng nút thắt cổ chai trước khi vẽ</small>
+    </div>
+
+    <div class="sd-example" style="margin-top:0">
+      <div class="sd-ex-hd">
+        <span class="sd-ex-tag"><i data-lucide="sparkles" class="i"></i> Ví dụ thực chiến — Hệ thống Voucher (2.2 · 2.3 · 2.4)</span>
+        <small>Back-of-the-envelope · 4 Core APIs · RDBMS Schema</small>
+      </div>
+
+      <!-- 2.2 Estimation -->
+      <div class="sd-kpis" style="margin-bottom:14px">
+        <div class="sd-kpi"><small>Claim QPS</small><b>500 → 50.000</b><span>Write-heavy đỉnh 0h00</span></div>
+        <div class="sd-kpi"><small>Checkout QPS</small><b>2.000 QPS</b><span>Cao điểm áp mã</span></div>
+        <div class="sd-kpi"><small>Storage / tháng</small><b>~20 GB/tháng</b><span>100M × 200B (~240 GB/năm)</span></div>
+        <div class="sd-kpi"><small>Kết luận Bottleneck</small><b>High Concurrency</b><span>Hot Row Contention (không phải Disk)</span></div>
+      </div>
+
+      <!-- 2.3 Core APIs -->
+      <div class="sd-table-wrap" style="margin-bottom:14px">
+        <table class="sd-table">
+          <thead><tr><th>Luồng nghiệp vụ</th><th>Endpoint</th><th>Tham số chính &amp; Phản hồi</th></tr></thead>
+          <tbody>
+            <tr><td>1. Tạo Voucher (Seller/Admin)</td><td><code>POST /api/v1/vouchers</code></td><td>Body: <code>code, type, discount_value, max_discount, min_order_value, total_quota, per_user_limit, start_time, end_time</code>.</td></tr>
+            <tr><td>2. Săn / Lưu mã (User)</td><td><code>POST /api/v1/vouchers/{id}/claim</code></td><td>Header: <code>Idempotency-Key: &lt;uuid&gt;</code>, <code>Authorization</code>. Response: <code>202 Accepted</code> / <code>200 OK</code> (thành công hoặc hết mã).</td></tr>
+            <tr><td>3. Khóa mã (Checkout nội bộ)</td><td><code>POST /api/v1/vouchers/lock</code></td><td>Body: <code>user_id, user_voucher_id, order_id, cart_items, order_total</code>. Response: <code>{ valid: true, discount_amount: 50000 }</code>.</td></tr>
+            <tr><td>4. Xác nhận / Hoàn (Internal)</td><td><code>POST /api/v1/vouchers/confirm</code><br><code>POST /api/v1/vouchers/release</code></td><td>Xác nhận dùng mã khi thanh toán thành công (<code>USED</code>) hoặc giải phóng mã khi hủy đơn/quá hạn (<code>AVAILABLE</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2.4 Database -->
+      <div class="sd-grid-2">
+        <div class="sd-card">
+          <h4>1. Bảng <code>vouchers</code> (Thông tin chiến dịch mã — RDBMS)</h4>
+          <pre class="sd-code">id (BIGINT, PK), code (VARCHAR, UNIQUE)
+rules_json (JSON) -- giảm %, giảm tối đa, danh mục...
+total_quota (INT), remaining_quota (INT), per_user_limit (INT)
+start_time, end_time (TIMESTAMP)
+status (ENUM: ACTIVE, PAUSED, EXPIRED)</pre>
+        </div>
+        <div class="sd-card">
+          <h4>2. Bảng <code>user_vouchers</code> (Ví voucher của user — ACID)</h4>
+          <pre class="sd-code">id (BIGINT, PK), user_id (BIGINT), voucher_id (BIGINT)
+status (ENUM: AVAILABLE, LOCKED, USED, EXPIRED)
+order_id (BIGINT NULL), locked_at, claimed_at (TIMESTAMP)
+-- UNIQUE KEY uk_user_voucher (user_id, voucher_id)
+-- INDEX idx_user_status (user_id, status)</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 3: HIGH-LEVEL ARCHITECTURE -->
+  <section class="sd-sec" id="s-step3">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2>
+      <small>Vẽ Happy Path rõ ràng, tách biệt luồng chịu tải lớn khỏi luồng giao dịch chính</small>
+    </div>
+
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 390" role="img" aria-label="Kiến trúc tổng thể Hệ thống Voucher">
+        <defs>
+          <marker id="v-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <rect x="30" y="20" width="170" height="52" rx="10" class="dg-solid"/>
+        <text x="115" y="45" text-anchor="middle" class="dg-txt-inv">Client App / Web</text>
+        <text x="115" y="61" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">11.11 Flash Sale Users</text>
+
+        <rect x="270" y="20" width="380" height="52" rx="10" class="dg-accent"/>
+        <text x="460" y="43" text-anchor="middle" class="dg-txt">API Gateway</text>
+        <text x="460" y="59" text-anchor="middle" class="dg-sub">Auth · Rate Limit theo User/IP · Routing</text>
+        <path d="M200 46 H268" class="dg-line-accent" marker-end="url(#v-arr)"/>
+
+        <!-- Left Zone: Claim -->
+        <rect x="24" y="108" width="424" height="172" rx="14" class="dg-zone"/>
+        <text x="42" y="130" class="dg-mono">LUỒNG SĂN MÃ — 50.000 QPS (ASYNC WRITE-BEHIND)</text>
+        <rect x="122" y="144" width="228" height="44" rx="9" class="dg-box"/>
+        <text x="236" y="170" text-anchor="middle" class="dg-txt">Voucher Claim Service</text>
+        <rect x="44" y="216" width="176" height="50" rx="9" class="dg-danger"/>
+        <text x="132" y="238" text-anchor="middle" class="dg-txt">Redis Cluster</text>
+        <text x="132" y="254" text-anchor="middle" class="dg-sub">1. Lua Script (Stock &amp; User Set)</text>
+        <rect x="252" y="216" width="176" height="50" rx="9" class="dg-warn"/>
+        <text x="340" y="238" text-anchor="middle" class="dg-txt">Kafka + Worker</text>
+        <text x="340" y="254" text-anchor="middle" class="dg-sub">2. Batch Consume (500–1000)</text>
+
+        <path d="M360 72 V94 H236 V142" class="dg-line-accent" marker-end="url(#v-arr)"/>
+        <path d="M188 188 L148 214" class="dg-line-accent" marker-end="url(#v-arr)"/>
+        <path d="M284 188 L324 214" class="dg-line" marker-end="url(#v-arr)"/>
+
+        <!-- Right Zone: Checkout -->
+        <rect x="472" y="108" width="424" height="172" rx="14" class="dg-zone"/>
+        <text x="490" y="130" class="dg-mono">LUỒNG ÁP MÃ &amp; THANH TOÁN — 2.000 QPS</text>
+        <rect x="492" y="144" width="178" height="44" rx="9" class="dg-box"/>
+        <text x="581" y="170" text-anchor="middle" class="dg-txt">Order / Checkout</text>
+        <rect x="700" y="144" width="176" height="44" rx="9" class="dg-box"/>
+        <text x="788" y="170" text-anchor="middle" class="dg-txt">Payment Service</text>
+        <rect x="492" y="216" width="178" height="50" rx="9" class="dg-ok"/>
+        <text x="581" y="238" text-anchor="middle" class="dg-txt">Voucher Redeem</text>
+        <text x="581" y="254" text-anchor="middle" class="dg-sub">Lock / Confirm / Release</text>
+        <rect x="700" y="216" width="176" height="50" rx="9" class="dg-warn"/>
+        <text x="788" y="238" text-anchor="middle" class="dg-txt">Kafka Payment</text>
+        <text x="788" y="254" text-anchor="middle" class="dg-sub">Success / Failed Events</text>
+
+        <path d="M560 72 V94 H581 V142" class="dg-line" marker-end="url(#v-arr)"/>
+        <path d="M581 188 V214" class="dg-line-accent" marker-end="url(#v-arr)"/>
+        <path d="M788 188 V214" class="dg-line" marker-end="url(#v-arr)"/>
+        <path d="M700 241 H672" class="dg-line" marker-end="url(#v-arr)"/>
+
+        <!-- Bottom DB Layer -->
+        <rect x="240" y="314" width="220" height="54" rx="10" class="dg-solid"/>
+        <text x="350" y="338" text-anchor="middle" class="dg-txt-inv">MySQL Primary</text>
+        <text x="350" y="355" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">vouchers · user_vouchers (ACID)</text>
+        <rect x="540" y="314" width="220" height="54" rx="10" class="dg-box"/>
+        <text x="650" y="338" text-anchor="middle" class="dg-txt">MySQL Read Replicas</text>
+        <text x="650" y="355" text-anchor="middle" class="dg-sub">Read danh sách ví Voucher</text>
+
+        <path d="M340 266 V312" class="dg-line-accent" marker-end="url(#v-arr)"/>
+        <path d="M581 266 V294 H420 V312" class="dg-line" marker-end="url(#v-arr)"/>
+        <path d="M460 341 H538" class="dg-line-warn" marker-end="url(#v-arr)"/>
+        <text x="499" y="334" text-anchor="middle" class="dg-sub">Replication</text>
+      </svg>
+      <figcaption>Hình 1: Kiến trúc tổng thể tách biệt luồng Săn mã (High Concurrency 50.000 QPS) và luồng Checkout (2.000 QPS).</figcaption>
+    </figure>
+  </section>
+
+  <!-- BƯỚC 4: DEEP DIVE -->
+  <section class="sd-sec" id="s-step4">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive — Giải quyết 4 điểm "xoáy" &amp; Trade-offs</h2>
+      <small>Đây là phần phân biệt rõ ứng viên Mid và Senior</small>
+    </div>
+
+    <div class="sd-grid-2" style="margin-bottom:14px">
+      <div class="sd-quote">
+        <b>Mẫu câu dẫn dắt sang Deep Dive</b>
+        <p>"Kiến trúc tổng thể đã giải quyết được luồng cơ bản. Tuy nhiên mình thấy có 2 điểm nghẽn lớn nhất ở đây là [X] và [Y]. Bạn muốn mình đi sâu vào phần nào trước?"</p>
+      </div>
+      <div class="sd-quote">
+        <b>Mẫu câu nêu Trade-off (Điểm cộng Senior)</b>
+        <p>"Dùng DB Lock trực tiếp thì đơn giản, nhất quán tuyệt đối nhưng chịu tải thấp; còn Redis + Kafka chịu 50k QPS tốt nhưng phức tạp hơn khi Redis sập. Vì có Flash Sale lớn nên mình chọn phương án 2."</p>
+      </div>
+    </div>
+
+    <!-- 2 sơ đồ Deep Dive -->
+    <div class="sd-grid-2">
+      <figure class="sd-diagram">
+        <svg viewBox="0 0 540 290" role="img" aria-label="Luồng tuần tự săn mã Redis Lua và Kafka">
+          <rect x="10" y="12" width="76" height="30" rx="6" class="dg-solid"/><text x="48" y="31" text-anchor="middle" class="dg-txt-inv" style="font-size:11px">User</text>
+          <rect x="106" y="12" width="84" height="30" rx="6" class="dg-accent"/><text x="148" y="31" text-anchor="middle" class="dg-txt" style="font-size:11px">Claim API</text>
+          <rect x="210" y="12" width="94" height="30" rx="6" class="dg-danger"/><text x="257" y="31" text-anchor="middle" class="dg-txt" style="font-size:11px">Redis (Lua)</text>
+          <rect x="324" y="12" width="84" height="30" rx="6" class="dg-warn"/><text x="366" y="31" text-anchor="middle" class="dg-txt" style="font-size:11px">Kafka</text>
+          <rect x="428" y="12" width="98" height="30" rx="6" class="dg-ok"/><text x="477" y="31" text-anchor="middle" class="dg-txt" style="font-size:11px">Worker→DB</text>
+          <line x1="48" y1="42" x2="48" y2="274" class="dg-line" stroke-dasharray="4 4"/>
+          <line x1="148" y1="42" x2="148" y2="274" class="dg-line" stroke-dasharray="4 4"/>
+          <line x1="257" y1="42" x2="257" y2="274" class="dg-line" stroke-dasharray="4 4"/>
+          <line x1="366" y1="42" x2="366" y2="274" class="dg-line" stroke-dasharray="4 4"/>
+          <line x1="477" y1="42" x2="477" y2="274" class="dg-line" stroke-dasharray="4 4"/>
+          <line x1="48" y1="74" x2="146" y2="74" class="dg-line-accent"/><text x="97" y="68" text-anchor="middle" class="dg-sub">1. POST /claim</text>
+          <line x1="148" y1="104" x2="255" y2="104" class="dg-line-accent"/><text x="202" y="98" text-anchor="middle" class="dg-mono">2. Check+DECR+SADD</text>
+          <rect x="26" y="118" width="246" height="32" rx="6" class="dg-danger"/><text x="149" y="138" text-anchor="middle" class="dg-sub">Hết mã / Đã săn → 400 SOLD_OUT</text>
+          <line x1="257" y1="174" x2="150" y2="174" class="dg-line"/><text x="203" y="168" text-anchor="middle" class="dg-sub">3. OK (Atomic)</text>
+          <line x1="148" y1="204" x2="364" y2="204" class="dg-line-accent"/><text x="256" y="198" text-anchor="middle" class="dg-sub">4. Push Event {user_id, voucher_id}</text>
+          <line x1="148" y1="230" x2="50" y2="230" class="dg-line"/><text x="98" y="224" text-anchor="middle" class="dg-mono">5. 202 Accepted</text>
+          <line x1="366" y1="258" x2="475" y2="258" class="dg-line-accent"/><text x="420" y="252" text-anchor="middle" class="dg-sub">6. Batch INSERT</text>
+        </svg>
+        <figcaption>Hình 2: Săn mã 50.000 QPS không sập DB bằng Redis Lua Script + Kafka Batch Insert.</figcaption>
+      </figure>
+
+      <figure class="sd-diagram">
+        <svg viewBox="0 0 540 290" role="img" aria-label="Sơ đồ vòng đời trạng thái Voucher và Sharding Counter">
+          <circle cx="34" cy="90" r="10" class="dg-solid"/>
+          <rect x="86" y="66" width="114" height="48" rx="10" class="dg-accent"/><text x="143" y="94" text-anchor="middle" class="dg-txt">AVAILABLE</text>
+          <rect x="250" y="66" width="114" height="48" rx="10" class="dg-warn"/><text x="307" y="94" text-anchor="middle" class="dg-txt">LOCKED</text>
+          <rect x="414" y="66" width="104" height="48" rx="10" class="dg-ok"/><text x="466" y="94" text-anchor="middle" class="dg-txt">USED</text>
+          <rect x="86" y="204" width="114" height="44" rx="10" class="dg-box"/><text x="143" y="230" text-anchor="middle" class="dg-txt">EXPIRED</text>
+          <line x1="44" y1="90" x2="84" y2="90" class="dg-line-accent"/><text x="64" y="82" text-anchor="middle" class="dg-sub">Claim</text>
+          <line x1="200" y1="90" x2="248" y2="90" class="dg-line-accent"/><text x="224" y="80" text-anchor="middle" class="dg-sub">Lock</text>
+          <line x1="364" y1="90" x2="412" y2="90" class="dg-line-accent"/><text x="388" y="80" text-anchor="middle" class="dg-sub">Paid</text>
+          <line x1="143" y1="114" x2="143" y2="202" class="dg-line"/><text x="114" y="162" text-anchor="middle" class="dg-sub">Hết hạn</text>
+          <path d="M307 114 V172 H172 V116" class="dg-line-warn"/>
+          <text x="328" y="192" text-anchor="middle" class="dg-mono">Hủy đơn / Lỗi / Quá hạn 15 phút (Rollback)</text>
+          <rect x="236" y="216" width="284" height="58" rx="10" class="dg-zone"/>
+          <text x="378" y="236" text-anchor="middle" class="dg-mono">Hot Key Sharding Counter (10.000 mã)</text>
+          <text x="378" y="256" text-anchor="middle" class="dg-sub">voucher:stock:{id}:0..:9 (1k/bucket) + Local SOLD_OUT</text>
+        </svg>
+        <figcaption>Hình 3: Vòng đời trạng thái Voucher, cơ chế hoàn mã 15 phút &amp; Sharding Counter chống Hot Key.</figcaption>
+      </figure>
+    </div>
+
+    <div class="sd-grid-2" style="margin-top:12px">
+      <div class="sd-card">
+        <h4>1. Chống 1 user mở 2 tab áp cùng 1 mã (Optimistic Lock)</h4>
+        <p>Chỉ request nào trả về <code>affected_rows = 1</code> mới được đi tiếp:</p>
+        <pre class="sd-code">UPDATE user_vouchers
+SET status = 'LOCKED', order_id = ?, locked_at = NOW()
+WHERE id = ? AND user_id = ? AND status = 'AVAILABLE';</pre>
+      </div>
+      <div class="sd-card">
+        <h4>2. Hot Key, Hoàn mã 2 lớp &amp; Redis Crash Recovery</h4>
+        <ul>
+          <li><b>Hot Key (100k QPS):</b> Sharding Counter chia 10 bucket (<code>:0..:9</code>) + Local Cache <code>SOLD_OUT</code> 1–2s trên RAM API Server.</li>
+          <li><b>Hoàn mã 2 lớp:</b> Event-driven qua Kafka khi hủy/lỗi + Fallback Delayed Queue/Cronjob quét <code>LOCKED &gt; 15 phút</code>.</li>
+          <li><b>Redis Crash Recovery:</b> Bật AOF + Sentinel/Cluster; đối soát lại <code>remaining_quota</code> từ Kafka/MySQL.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 5: WRAP-UP & BẢNG TRA CỨU NHANH -->
+  <section class="sd-sec" id="s-step5">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up &amp; Bảng tra cứu nhanh cho mọi đề bài</h2>
+      <small>Gặp tình huống gì → Bật ngay đúng kỹ thuật tương ứng</small>
+    </div>
+    <div class="sd-table-wrap">
+      <table class="sd-table">
+        <thead><tr><th>Tình huống / Bài toán</th><th>Kỹ thuật &amp; Thành phần tương ứng</th></tr></thead>
+        <tbody>
+          <tr><td>Đọc cực nhiều (Read-heavy)</td><td>Cache (Redis/Memcached), CDN, MySQL Read Replicas.</td></tr>
+          <tr><td>Ghi cực nhiều / Tăng đột biến (Burst)</td><td>Message Queue (Kafka/RabbitMQ) làm bộ đệm (Write-behind), Batch Insert, NoSQL (Cassandra/DynamoDB).</td></tr>
+          <tr><td>Tranh chấp ghi cùng 1 dữ liệu (Flash Sale, Đặt vé, Ví tiền)</td><td>Redis Lua Script, Distributed Lock, Optimistic Locking (<code>version</code>), Sharding Counter (xử lý Hot Key).</td></tr>
+          <tr><td>Chống gửi trùng / Trừ tiền 2 lần</td><td><code>Idempotency-Key</code> kết hợp Unique Constraint trong DB.</td></tr>
+          <tr><td>Giao dịch phân tán nhiều Microservice</td><td>Saga Pattern (Choreography/Orchestration), Transactional Outbox Pattern.</td></tr>
+          <tr><td>Chống sập dây chuyền khi bên thứ 3 chậm/lỗi</td><td>Timeout, Exponential Backoff Retry, Circuit Breaker, Bulkhead (cô lập luồng).</td></tr>
+          <tr><td>Tác vụ hẹn giờ / Tự hủy đơn sau 15 phút</td><td>Delayed Queue (Kafka/RabbitMQ/Redis ZSET) kết hợp Cronjob đối soát.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="sd-case-nav">
+    <button type="button" class="btn" data-sd-back="ai-sdlc"><i data-lucide="arrow-left" class="i"></i> Quay lại AI - SDLC</button>
+    <a href="cases.html" class="btn primary" data-sd="cases.html">Thực hành ngay 8 bài toán thực tế <i data-lucide="arrow-right" class="i"></i></a>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đề 02: Ví điện tử &amp; Chuyển tiền — System Design</title>
+  <link rel="stylesheet" href="../../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../../assets/css/base.css">
+  <link rel="stylesheet" href="../../../assets/css/components.css">
+  <link rel="stylesheet" href="../../../assets/css/system-design.css">
+  <script src="../../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button><span>/</span>
+      <a href="../cases.html" data-sd="cases.html">8 Bài toán thực tế</a><span>/</span>
+      <span class="cur">Đề 02: Ví điện tử &amp; Chuyển tiền</span>
+    </nav>
+    <a href="../cases.html" class="btn" data-sd="cases.html"><i data-lucide="arrow-left" class="i"></i> Danh sách 8 đề</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow">Đề 02 / 08 · Double-Entry Ledger &amp; Zero Data Loss</span>
+      <h1>Hệ thống Ví điện tử &amp; Chuyển tiền (Digital Wallet)</h1>
+      <p><b>Đề bài (PDF):</b> Hãy thiết kế hệ thống ví điện tử và sổ cái giao dịch cho một ứng dụng tài chính: cho phép người dùng nạp tiền, chuyển tiền qua lại giữa các tài khoản trong hệ thống và thanh toán hóa đơn hàng ngày, đồng thời phục vụ đối soát tài chính cuối ngày.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
+    <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+  </nav>
+
+  <div class="sd-kpis">
+    <div class="sd-kpi"><small>Peak Traffic</small><b>5.000 TPS</b><span>Chuyển tiền &amp; thanh toán</span></div>
+    <div class="sd-kpi"><small>Consistency</small><b>Strict ACID</b><span>Zero Data Loss · RPO = 0</span></div>
+    <div class="sd-kpi"><small>Accounting</small><b>Double-Entry</b><span>Tổng Nợ + Có luôn = 0</span></div>
+    <div class="sd-kpi"><small>Core Bottleneck</small><b>Deadlock &amp; Hot Acc</b><span>Chuyển chéo &amp; ví Merchant</span></div>
+  </div>
+
+  <!-- BƯỚC 1 -->
+  <section class="sd-sec" id="s1">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Chốt phạm vi tài chính &amp; độ chính xác tuyệt đối</small></div>
+    <div class="sd-prompt-box">
+      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Hỗ trợ 1 loại tiền tệ (VND) hay đa tiền tệ? Giao dịch P2P có cho phép âm số dư không? Cần đối soát cuối ngày với ngân hàng ngoài không? <i>(Out of Scope: KYC, chấm điểm chống gian lận ML, cổng kết nối NAPAS chi tiết).</i>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Nạp tiền (Top-up):</b> Nạp từ ngân hàng vào ví qua trạng thái <code>PENDING → SUCCESS</code>.</li>
+          <li><b>2. Chuyển tiền nội bộ (P2P Transfer):</b> Trừ ví A, cộng ví B nguyên tử trong 1 giao dịch.</li>
+          <li><b>3. Thanh toán hóa đơn / Hoàn tiền:</b> Trừ ví user, cộng ví merchant; hoàn tiền tạo bút toán đảo.</li>
+          <li><b>4. Xem số dư &amp; Đối soát cuối ngày:</b> Truy vết mọi biến động trong sổ cái (Ledger).</li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Peak Traffic:</b> 5.000 TPS chuyển tiền cao điểm; 20.000 QPS xem số dư.</li>
+          <li><b>2. Strong Consistency:</b> Tuyệt đối không âm số dư, không mất tiền, không trừ tiền 2 lần.</li>
+          <li><b>3. Latency:</b> Chuyển tiền &lt; 300ms (P99); xem số dư &lt; 100ms.</li>
+          <li><b>4. Durability:</b> RPO = 0 (Sync Multi-AZ Replication), dữ liệu sổ cái bất biến (Append-Only).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 2 -->
+  <section class="sd-sec" id="s2">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Database</h2><small>Double-Entry Ledger Schema &amp; Idempotent APIs</small></div>
+    <div class="sd-card" style="margin-bottom:12px">
+      <h4>2.1. Back-of-the-envelope Estimation</h4>
+      <p>Trung bình 1.000 TPS (~86 triệu giao dịch/ngày) → mỗi giao dịch sinh 2 dòng sổ cái (~172 triệu dòng/ngày × 150B ≈ 25 GB/ngày ≈ 9 TB/năm). <b>Kết luận:</b> Cần phân vùng bảng Ledger theo tháng + lưu nóng 6 tháng, đẩy lịch sử cũ sang Cold Storage; nút thắt chính là <b>Deadlock &amp; Hot Account</b>.</p>
+    </div>
+    <div class="sd-table-wrap" style="margin-bottom:12px">
+      <table class="sd-table">
+        <thead><tr><th>Luồng nghiệp vụ</th><th>Endpoint</th><th>Tham số chính &amp; Phản hồi</th></tr></thead>
+        <tbody>
+          <tr><td>1. Chuyển tiền P2P</td><td><code>POST /api/v1/transfers</code></td><td>Header: <code>Idempotency-Key: &lt;uuid&gt;</code>. Body: <code>from_id, to_id, amount</code> (BIGINT).</td></tr>
+          <tr><td>2. Xem số dư</td><td><code>GET /api/v1/wallets/{id}/balance</code></td><td>Trả về <code>{balance, currency, updated_at}</code>.</td></tr>
+          <tr><td>3. Lịch sử giao dịch</td><td><code>GET /api/v1/wallets/{id}/ledger</code></td><td>Cursor pagination đọc từ Read Replica.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Bảng <code>accounts</code> &amp; <code>transactions</code></h4>
+        <pre class="sd-code">accounts(id PK, user_id, balance BIGINT CHECK(balance>=0))
+transactions(id PK, idempotency_key VARCHAR UNIQUE,
+  status ENUM('PENDING','SUCCESS','FAILED'), created_at)</pre>
+      </div>
+      <div class="sd-card">
+        <h4>Bảng <code>ledger_entries</code> (Hạch toán kép — Append-Only)</h4>
+        <pre class="sd-code">ledger_entries(id PK, tx_id, account_id,
+  direction ENUM('DEBIT','CREDIT'), amount BIGINT)
+-- Chuyển 100k A→B: ghi -100k(A) và +100k(B) → Tổng = 0</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 3 -->
+  <section class="sd-sec" id="s3">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Double-Entry Ledger + Transactional Outbox + Daily Reconciliation</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 300" role="img" aria-label="Kiến trúc Ví điện tử và Sổ cái">
+        <rect x="20" y="110" width="136" height="56" rx="10" class="dg-solid"/><text x="88" y="135" text-anchor="middle" class="dg-txt-inv">Mobile App</text><text x="88" y="151" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Idempotency-Key</text>
+        <rect x="198" y="110" width="166" height="56" rx="10" class="dg-accent"/><text x="281" y="134" text-anchor="middle" class="dg-txt">1. Transfer Service</text><text x="281" y="150" text-anchor="middle" class="dg-sub">Dedup · Ordered Lock</text>
+        <rect x="414" y="34" width="210" height="56" rx="10" class="dg-ok"/><text x="519" y="58" text-anchor="middle" class="dg-txt">2. Wallet DB (Primary)</text><text x="519" y="74" text-anchor="middle" class="dg-sub">accounts(balance) · CHECK &gt;= 0</text>
+        <rect x="414" y="120" width="210" height="56" rx="10" class="dg-solid"/><text x="519" y="144" text-anchor="middle" class="dg-txt-inv">3. Ledger + Outbox</text><text x="519" y="160" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Append-Only DEBIT / CREDIT</text>
+        <rect x="414" y="212" width="210" height="56" rx="10" class="dg-warn"/><text x="519" y="236" text-anchor="middle" class="dg-txt">4. Kafka (CDC)</text><text x="519" y="252" text-anchor="middle" class="dg-sub">Notify · Fraud · Analytics</text>
+        <rect x="676" y="120" width="220" height="56" rx="10" class="dg-purple"/><text x="786" y="144" text-anchor="middle" class="dg-txt">5. Reconciliation Job</text><text x="786" y="160" text-anchor="middle" class="dg-sub">Đối soát Σ(Ledger) == Balance</text>
+        <line x1="156" y1="138" x2="196" y2="138" class="dg-line-accent"/><path d="M364 128 L412 64" class="dg-line-accent"/><line x1="364" y1="146" x2="412" y2="146" class="dg-line-accent"/><line x1="519" y1="176" x2="519" y2="210" class="dg-line"/><line x1="624" y1="148" x2="674" y2="148" class="dg-line-warn"/><path d="M624 62 H786 V118" class="dg-line-warn"/>
+      </svg>
+      <figcaption>Hình 1: Kiến trúc Ví điện tử dùng Double-Entry Ledger bất biến, Transactional Outbox và đối soát cuối ngày.</figcaption>
+    </figure>
+  </section>
+
+  <!-- BƯỚC 4 -->
+  <section class="sd-sec" id="s4">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Chống Deadlock, Hot Account &amp; Trade-offs</h2><small>Ordered Locking &amp; Hạch toán kép</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 118" role="img" aria-label="Chống Deadlock bằng Ordered Locking">
+        <rect x="24" y="20" width="250" height="76" rx="10" class="dg-danger"/><text x="149" y="45" text-anchor="middle" class="dg-txt">Nguy cơ Deadlock</text><text x="149" y="64" text-anchor="middle" class="dg-sub">Tx1: Lock(A) → chờ Lock(B)</text><text x="149" y="80" text-anchor="middle" class="dg-sub">Tx2: Lock(B) → chờ Lock(A)</text>
+        <line x1="274" y1="58" x2="340" y2="58" class="dg-line-accent"/><text x="307" y="49" text-anchor="middle" class="dg-mono">FIX</text>
+        <rect x="342" y="20" width="554" height="76" rx="10" class="dg-ok"/><text x="619" y="45" text-anchor="middle" class="dg-txt">Ordered Locking (Luôn khóa theo account_id tăng dần)</text><text x="619" y="64" text-anchor="middle" class="dg-mono">SELECT * FROM accounts WHERE id IN (min(A,B), max(A,B)) ORDER BY id FOR UPDATE</text><text x="619" y="81" text-anchor="middle" class="dg-sub">Triệt tiêu hoàn toàn chu trình chờ vòng khi A và B chuyển tiền cho nhau cùng lúc</text>
+      </svg>
+      <figcaption>Hình 2: Kỹ thuật Ordered Locking chống Deadlock trong chuyển tiền P2P.</figcaption>
+    </figure>
+    <div class="sd-tradeoff">
+      <div class="sd-opt">
+        <div class="sd-opt-hd"><b>Phương án A: Chỉ cập nhật cột balance</b><span class="sd-opt-tag">Rủi ro</span></div>
+        <p>Đơn giản nhưng khi xảy ra tranh chấp hoặc lỗi mạng không thể truy vết tiền đi đâu, không đối soát được cuối ngày.</p>
+      </div>
+      <div class="sd-opt pick">
+        <div class="sd-opt-hd"><b>Phương án B: Balance Snapshot + Double-Entry Ledger</b><span class="sd-opt-tag">Chuẩn Fintech</span></div>
+        <p>Đọc số dư tức thì từ <code>accounts.balance</code> và ghi 2 dòng bất biến vào <code>ledger_entries</code> trong cùng ACID transaction.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 5 -->
+  <section class="sd-sec" id="s5">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Monitoring &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <ul class="sd-checklist">
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Kiểu dữ liệu tiền:</b> Dùng <code>BIGINT</code> (đơn vị nhỏ nhất), tuyệt đối cấm <code>FLOAT/DOUBLE</code>.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Hot Account (Merchant lớn):</b> Tách N sub-account hoặc ghi Ledger trước rồi Batch Settlement.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Hoàn tiền (Refund):</b> Không xóa dòng cũ — tạo cặp bút toán đảo ngược mới (Reversal Entry).</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Đối soát tự động:</b> Alert khẩn cấp (P0) ngay khi <code>SUM(ledger_entries) != accounts.balance</code>.</span></li>
+    </ul>
+  </section>
+
+  <div class="sd-case-nav">
+    <a href="case-01.html" class="btn" data-sd="cases/case-01.html"><i data-lucide="arrow-left" class="i"></i> Đề 01: Đặt vé / Flash Sale</a>
+    <a href="case-03.html" class="btn primary" data-sd="cases/case-03.html">Đề 03: Thông báo Đa kênh <i data-lucide="arrow-right" class="i"></i></a>
+  </div>
+</main>
+</body>
+</html>

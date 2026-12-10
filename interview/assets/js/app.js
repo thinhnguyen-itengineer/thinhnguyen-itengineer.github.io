@@ -1,0 +1,1557 @@
+(() => {
+  const D = window.HUB_DATA, $ = s => document.querySelector(s);
+  if (!D) { document.body.innerHTML = '<p style="padding:40px">Chưa có data.js — chạy <code>python3 agent-hub/build.py</code></p>'; return; }
+
+  const T = {
+    skipToMain:{vi:"Chuyển tới nội dung chính", en:"Skip to main content"},
+    navTools:{vi:"Công cụ", en:"Tools"},
+    navToolsSub:{vi:"AI agents & thư mục skill", en:"AI agents & skill folders"},
+    navProcess:{vi:"Quy trình", en:"Processes"},
+    navProcessSub:{vi:"Làm dự án theo từng đợt", en:"Step-by-step project batches"},
+    navSdlc:{vi:"SDLC", en:"SDLC"},
+    navSdlcSub:{vi:"Vòng đời 6 giai đoạn AI", en:"6-stage AI lifecycle"},
+    navLibrary:{vi:"Thư viện", en:"Library"},
+    navLibrarySub:{vi:"Tìm agent, skill, command", en:"Browse agents, skills & rules"},
+    navSdApproach:{vi:"Cách làm bài System Design", en:"How to Approach System Design"},
+    navSdApproachSub:{vi:"Khung 45 phút, NFR & bài mẫu Voucher", en:"45-min framework, NFR & Voucher sample"},
+    navSdCases:{vi:"Các bài toán thực tế", en:"Real-World Case Studies"},
+    navSdCasesSub:{vi:"8 đề ôn phỏng vấn kèm sơ đồ kiến trúc", en:"8 interview cases with architecture diagrams"},
+    sdLoading:{vi:"Đang tải nội dung…", en:"Loading content…"},
+    pagePrev:{vi:"Trước", en:"Previous"},
+    pageNext:{vi:"Sau", en:"Next"},
+    cardView:{vi:"Chi tiết", en:"Details"},
+    heroTitle:{vi:"Kho Agent, Skill & Quy trình AI", en:"Agents, Skills & AI Processes"},
+    heroLead:{vi:"Chuẩn mở SKILL.md — dùng ngay cho Claude Code, Codex, Cursor, Copilot, Antigravity & Gemini CLI.", en:"Open SKILL.md standard — ready for Claude Code, Codex, Cursor, Copilot, Antigravity & Gemini CLI."},
+    heroExplore:{vi:"Khám phá thư viện", en:"Browse library"},
+    heroStartProc:{vi:"Xem quy trình", en:"View processes"},
+    heroStatItems:{vi:"tài nguyên", en:"resources"},
+    heroStatSets:{vi:"bộ chuẩn", en:"sets"},
+    heroStatTools:{vi:"AI agents", en:"AI agents"},
+    intro:   {vi:"Giới thiệu", en:"About"},
+    aboutTitle:{vi:"Agent Hub là gì?", en:"What is Agent Hub?"},
+    aboutIntro:{vi:"Kho {n} agent, skill, command, rule và tài liệu gom từ {s} bộ, kèm quy trình làm dự án theo từng đợt. Viết bằng markdown theo chuẩn mở nên dùng được với mọi AI agent.", en:"A library of {n} agents, skills, commands, rules and docs from {s} sets, plus step-by-step project processes. Written in open-standard markdown for any AI agent."},
+    aboutStatItems:{vi:"mục trong kho", en:"items"},
+    aboutStatSets:{vi:"bộ", en:"sets"},
+    aboutStatAi:{vi:"AI agent dùng được", en:"supported AI agents"},
+    aboutAi:{vi:"Dùng được với", en:"Works with"},
+    aboutPath:{vi:"Bắt đầu theo 4 bước", en:"Get started in 4 steps"},
+    aboutGo1:{vi:"Chọn AI bạn dùng, xem thư mục đặt skill", en:"Pick your AI, see where skills go"},
+    aboutGo2:{vi:"Copy prompt từng đợt, làm dự án thật", en:"Copy each batch prompt, build a real project"},
+    aboutGo3:{vi:"6 giai đoạn từ ý tưởng tới vận hành", en:"6 stages from idea to operations"},
+    aboutGo4:{vi:"Agent, skill, rule... là gì, đặt ở đâu", en:"What agents, skills, rules are and where they live"},
+    aboutSets:{vi:"{s} bộ", en:"{s} sets"},
+    aboutTypes:{vi:"{nt} loại", en:"{nt} types"},
+    aboutHow:{vi:"Cách dùng", en:"How to use"},
+    aboutSteps:{vi:["Lọc theo bộ, loại hoặc chủ đề; hoặc gõ phím / để tìm.","Bấm một thẻ để xem: dùng để làm gì, cách dùng, danh sách file.","Bấm ‘Mở trên GitHub’ để đọc hoặc tải file gốc.","Đổi VI/EN và sáng/tối ở góc trên phải."], en:["Filter by set, type or topic; or press / to search.","Click a card to see: what it does, how to use, its files.","Click ‘Open on GitHub’ to read or get the source file.","Toggle VI/EN and light/dark at the top right."]},
+    footerNote:{vi:"bộ agent, skill & tài liệu chuẩn mở dùng lại cho mọi dự án.", en:"open-standard reusable agents, skills & docs for any project."},
+    viewGH:  {vi:"GitHub", en:"GitHub"},
+    course:  {vi:"Lộ trình", en:"Roadmap"},
+    filter:  {vi:"Lọc", en:"Filter"},
+    courseSoon:{vi:"Xem lộ trình học chi tiết!", en:"See the full learning roadmap!"},
+    allTypes:{vi:"Tất cả", en:"All"},
+    allColl: {vi:"Tất cả các bộ", en:"All sets"},
+    allTags: {vi:"Mọi chủ đề", en:"All topics"},
+    search:  {vi:"Tìm kiếm agent, skill, command, rule…", en:"Search agents, skills, commands, rules…"},
+    items:   {vi:"mục", en:"items"},
+    openRepo:{vi:"Mở repo bộ này", en:"Open this set on GitHub"},
+    empty:   {vi:"Không tìm thấy mục nào. Thử từ khoá khác.", en:"Nothing found. Try another keyword."},
+    use:     {vi:"Dùng để làm gì", en:"What it does"},
+    how:     {vi:"Cách dùng", en:"How to use"},
+    files:   {vi:"File", en:"Files"},
+    words:   {vi:"từ", en:"words"},
+    toc:     {vi:"Mục lục", en:"Contents"},
+    content: {vi:"Nội dung", en:"Content"},
+    openGH:  {vi:"Mở trên GitHub", en:"Open on GitHub"},
+    procGo:  {vi:"Làm theo từng đợt", en:"Follow batch by batch"},
+    copyL:   {vi:"Copy link", en:"Copy link"},
+    openFiles:{vi:"Mở file trên GitHub", en:"Open files on GitHub"},
+    openHint:{vi:"Bấm đường dẫn để đọc/tải nội dung đầy đủ trên GitHub.", en:"Click a path to read/get the full content on GitHub."},
+    flow:    {vi:"Luồng & giải thích", en:"Flow & explanation"},
+    metaT:   {vi:"Thông tin", en:"Details"},
+    flowTitle:{vi:"Luồng tổng quan", en:"Flow overview"},
+    flowNote:{vi:"Sơ đồ tổng quan quy trình — hướng dẫn chi tiết từng bước có trong lộ trình học.", en:"High-level process diagram — step-by-step guidance is in the learning roadmap."},
+    flowChip:{vi:"Có sơ đồ", en:"Diagram"},
+    outlineTitle:{vi:"Tổng quan nội dung", en:"What's inside"},
+    outlineNote:{vi:"Đây là các phần trong tài liệu — nội dung chi tiết từng phần có trong lộ trình học.", en:"These are the sections — full step-by-step detail is in the learning roadmap."},
+    sectionsU:{vi:"phần", en:"sections"},
+    diagramsU:{vi:"sơ đồ", en:"diagrams"},
+    setL:    {vi:"Bộ", en:"Set"},
+    author:  {vi:"Tác giả", en:"Author"},
+    version: {vi:"Phiên bản", en:"Version"},
+    read:    {vi:"Đọc khoảng", en:"Read time"},
+    minU:    {vi:"phút", en:"min"},
+    words:   {vi:"từ", en:"words"},
+    related: {vi:"Liên quan", en:"Related"},
+    access:  {vi:"Truy cập", en:"Access"},
+    accAll:  {vi:"Tất cả", en:"All"},
+    privateNote:{vi:"Repo riêng tư — chỉ lớp / người có quyền mới mở được link GitHub.", en:"Private repo — only the class / authorized users can open the GitHub links."},
+    sdlcTitle:{vi:"Vòng đời phát triển AI-native", en:"AI-native SDLC"},
+    procTitle:{vi:"Quy trình theo từng đợt", en:"Batch-by-batch processes"},
+    procSub:{vi:"Chọn quy trình, làm từng đợt với danh sách bước, skill đi kèm và prompt sẵn.", en:"Pick a process and execute one batch at a time with ready steps, skills, and prompts."},
+    procSteps:{vi:"bước", en:"steps"}, procBatch:{vi:"Đợt", en:"Batch"},
+    procStepsH:{vi:"Các bước trong đợt", en:"Steps in this batch"},
+    toolsTitle:{vi:"Tương thích mọi AI agent", en:"Works with any AI agent"},
+    toolsSub:{vi:"Chọn công cụ bạn dùng để xem cấu trúc thư mục và lệnh đồng bộ nhanh.", en:"Select your AI tool to inspect its folder layout and quick sync command."},
+    learnMaxT:{vi:"Phóng to toàn màn hình (chụp 1 lần là đủ)", en:"Full screen (fits one screenshot)"},
+    learnMin:{vi:"Thu nhỏ lại", en:"Exit full screen"},
+    drawPen:{vi:"Bút vẽ (vẽ, đánh dấu lên trang)", en:"Pen (draw and mark up the page)"},
+    drawPenT:{vi:"Bút", en:"Pen"}, drawEraser:{vi:"Tẩy", en:"Eraser"},
+    drawThin:{vi:"Nét mảnh", en:"Thin"}, drawThick:{vi:"Nét đậm", en:"Thick"},
+    drawUndo:{vi:"Hoàn tác (Ctrl+Z)", en:"Undo (Ctrl+Z)"}, drawClear:{vi:"Xoá hết nét vẽ", en:"Clear all"},
+    drawDone:{vi:"Xong", en:"Done"}, drawColor:{vi:"Màu", en:"Color"},
+    treeFull:{vi:"Phóng to cây thư mục (thuyết trình)", en:"Enlarge the folder tree (present)"}, treeFullX:{vi:"Thu nhỏ cây", en:"Shrink the tree"}, tfOther:{vi:"Chọn AI", en:"Pick an AI"}, tfOtherGo:{vi:"Xem cây của", en:"See the tree for"},
+    multiTab:{vi:"Dùng nhiều AI", en:"Several AIs"},
+    multiTitle:{vi:"1 dự án, dùng nhiều AI cùng lúc", en:"One project, several AIs at once"},
+    multiSub:{vi:"Mỗi AI đọc thư mục riêng nên để chung được trong 1 dự án. Sửa skill ở .claude/skills (bản gốc): Cursor, Copilot đọc thẳng; chép 1 bản sang .agents/skills là Codex, Antigravity, Gemini CLI cùng dùng.", en:"Each AI reads its own folder, so they can share one project. Edit skills in .claude/skills (the source): Cursor and Copilot read it directly; one copy in .agents/skills serves Codex, Antigravity and Gemini CLI."},
+    learnAiH:{vi:"Bạn dùng AI nào? Chọn để xem cấu trúc thư mục của AI đó", en:"Which AI do you use? Pick one to see its folder structure"},
+    stepWord:{vi:"Bước", en:"Step"},
+    step1:{vi:"Chuẩn bị công cụ", en:"Set up your tool"},
+    step2:{vi:"Bắt tay làm", en:"Start building"},
+    step3:{vi:"Hiểu vòng đời", en:"Understand the lifecycle"},
+    step4:{vi:"Tra cứu", en:"Reference"},
+    toolsTree:{vi:"Xem cấu trúc thư mục", en:"See folder structure"},
+    tpSub:{vi:"Dưới đây là cấu trúc thư mục mẫu và cách chuyển bộ skill của Hub sang công cụ này.", en:"Below is a sample folder structure and how to move the Hub kit into this tool."},
+    tpNativeSub:{vi:"Bộ Hub viết sẵn cho cấu trúc này: tải về, đặt .claude/ và CLAUDE.md vào gốc dự án là dùng được.", en:"The Hub kit is written for this layout: download it and put .claude/ and CLAUDE.md in your project root."},
+    tpTreeH:{vi:"Cấu trúc thư mục mẫu", en:"Sample folder structure"},
+    tpMapH:{vi:"Từ bộ Hub (.claude/) sang công cụ này", en:"From the Hub kit (.claude/) to this tool"},
+    tpCmdH:{vi:"Bước 1: chạy 1 lần ở thư mục dự án", en:"Step 1: run once in your project folder"},
+    tpCmdHint:{vi:"Terminal macOS, Linux; Windows dùng Git Bash hoặc WSL. Chạy lại không sao, không ghi đè .claude/.", en:"Terminal on macOS, Linux; on Windows use Git Bash or WSL. Safe to re-run, .claude/ is not touched."},
+    tpPromptH:{vi:"Bước 2: dán prompt này cho AI để chuyển nốt", en:"Step 2: paste this prompt into the AI to finish the move"},
+    copyPrompt:{vi:"Chép prompt", en:"Copy prompt"},
+    treeCollapse:{vi:"Thu gọn tất cả", en:"Collapse all"},
+    treeExpand:{vi:"Mở tất cả", en:"Expand all"},
+    tpNote:{vi:"Đối chiếu tài liệu chính chủ tháng 12/2026. Nội dung skill (SKILL.md) giữ nguyên; agent và rule mỗi công cụ có frontmatter riêng, sửa vài dòng đầu. Bấm vào thư mục để thu gọn hoặc mở ra.", en:"Checked against official docs, December 2026. Skill content (SKILL.md) stays the same; agents and rules use each tool's own frontmatter, so edit the first lines. Click a folder to collapse or expand it."},
+    toolsNative:{vi:"Gốc", en:"Native"},
+    toolsRule:{vi:"Luật", en:"Rules"},
+    toolsQuick:{vi:"Đồng bộ nhanh sang công cụ khác", en:"Quick sync for other tools"},
+    toolsQuickSub:{vi:"Chạy 1 lần ở gốc dự án", en:"Run once in project root"},
+    copyCmd:{vi:"Copy", en:"Copy"},
+    toolsCopied:{vi:"Đã copy lệnh", en:"Command copied"},
+    toolsNote:{vi:"Bấm từng công cụ để xem cây thư mục chi tiết.", en:"Click any tool to view its detailed folder tree."},
+    procMoreTab:{vi:"Còn {n} quy trình nữa, bấm để xem", en:"{n} more processes, click to see"},
+    procMoreBatch:{vi:"Còn {n} đợt nữa, bấm để xem", en:"{n} more batches, click to see"},
+    procViewing:{vi:"Đang xem", en:"Viewing"},
+    procTechH:{vi:"Công nghệ", en:"Tech"},
+    procKitH:{vi:"Skill đi kèm", en:"Included skills"},
+    procKitNone:{vi:"Đợt này chỉ cần chạy prompt của từng bước.", en:"This batch only needs each step's prompt."},
+    procCopy:{vi:"Copy prompt đợt này", en:"Copy batch prompt"},
+    procCopied:{vi:"Đã copy prompt đợt", en:"Batch prompt copied"},
+    procNext:{vi:"Đợt tiếp", en:"Next batch"},
+    procFile:{vi:"GitHub", en:"GitHub"},
+    procLms:{vi:"Xem trên LMS", en:"Open on LMS"},
+    procHint:{vi:"Dán prompt vào AI agent ở gốc dự án — tiến độ tự lưu tại docs/99-ghi-chu/tien-do-{key}.md.", en:"Paste into your AI agent at project root — progress is tracked in docs/99-ghi-chu/tien-do-{key}.md."},
+    sdlcSub:{vi:"6 giai đoạn khép kín — bấm vào từng chặng để mở agent phụ trách.", en:"6-stage closed loop — click any stage to open its lead agent."},
+    sdlcLoop:{vi:"Sự cố → intent.md mới → lặp lại chu trình", en:"Incident → new intent.md → restart loop"},
+    sdlcLeg1:{vi:"bàn giao artifact", en:"artifact handoff"},
+    sdlcLeg2:{vi:"phản hồi vòng lặp", en:"feedback loop"},
+    sdlcLeg3:{vi:"tự động chạy", en:"autonomous stage"},
+    typesTitle:{vi:"Phân loại nội dung", en:"Content types"},
+    explainBtn:{vi:"Giải thích", en:"Guide"},
+    explainAria:{vi:"Giải thích và xem cấu trúc thư mục", en:"Explain and view the folder structure"},
+    typesSub:{vi:"8 nhóm cấu trúc chính — bấm thẻ để xem sơ đồ thư mục tương ứng.", en:"8 core building blocks — click any tile to inspect its folder structure."},
+    codeNote:{vi:"— đoạn code, xem đầy đủ trên GitHub —", en:"— code block, see full source on GitHub —"},
+    copyCmd: {vi:"Copy lệnh", en:"Copy command"},
+    okOpen:  {vi:"Đang mở GitHub…", en:"Opening GitHub…"},    okL:     {vi:"Đã copy link", en:"Link copied"},
+    okCmd:   {vi:"Đã copy lệnh", en:"Command copied"},
+    install: {vi:"Bấm đường dẫn bên dưới để mở file gốc trên GitHub.", en:"Click a path below to open the source file on GitHub."},
+  };
+  const TYPES = {
+    all:      {icon:"layout-grid", color:"var(--accent)"},
+    process:  {icon:"list-ordered", color:"var(--c-process)", vi:"Quy trình", en:"Process", wv:"Làm từng bước", we:"Step by step", hv:"Hướng dẫn dựng trọn 1 hệ (Dự án / MCP / RAG) theo từng đợt, mỗi bước có prompt sẵn.", he:"Build a whole system (Project / MCP / RAG) batch by batch, each step with a ready prompt."},
+    start:    {icon:"rocket", color:"var(--c-start)",  vi:"Bắt đầu", en:"Start", wv:"Điểm vào", we:"Entry point", hv:"CLAUDE.md — Claude đọc đầu tiên, nạp mọi thứ luôn bật.", he:"CLAUDE.md — read first, loads the always-on set."},
+    agent:    {icon:"user-round", color:"var(--c-agent)", vi:"Agent", en:"Agent", wv:"Nhân vật vai trò", we:"Role persona", hv:"Một \"chuyên gia ảo\" (PM, Dev, QA…) để Claude đóng vai.", he:"A role persona (PM, Dev, QA…) for Claude to play."},
+    command:  {icon:"terminal", color:"var(--c-command)", vi:"Command", en:"Command", wv:"Lệnh gõ /tên", we:"Slash command", hv:"Quy trình chạy khi bạn gõ /tên, ví dụ /harden.", he:"A workflow you run by typing /name, e.g. /harden."},
+    skill:    {icon:"puzzle", color:"var(--c-skill)", vi:"Skill", en:"Skill", wv:"Kỹ năng tự kích hoạt", we:"Auto skill", hv:"Tự bật khi bạn mô tả đúng việc, hoặc gọi /tên.", he:"Auto-activates when you describe the task, or call /name."},
+    rule:     {icon:"ruler", color:"var(--c-rule)", vi:"Rule", en:"Rule", wv:"Luật luôn bật", we:"Always-on rule", hv:"Ràng buộc Claude luôn tuân thủ trong mọi phiên.", he:"A constraint Claude always follows every session."},
+    reference:{icon:"book-open", color:"var(--c-reference)", vi:"Reference", en:"Reference", wv:"Tài liệu tra cứu", we:"Reference doc", hv:"Kiến thức sâu, Claude tự đọc khi làm đúng mảng.", he:"Deep knowledge Claude reads when working in that area."},
+    "output-style":{icon:"mic-vocal", color:"var(--c-outputstyle)", vi:"Output Style", en:"Output Style", wv:"Cách trả lời", we:"Response style", hv:"Đổi cách Claude trình bày câu trả lời — gọn, dạy học, hay dễ hiểu.", he:"Changes how Claude presents answers — concise, teaching, or plain."},
+  };
+  const TAGS = {
+    infra:     {vi:"Hạ tầng & Deploy", en:"Infra & Deploy", icon:"server"},
+    security:  {vi:"Bảo mật", en:"Security", icon:"shield-check"},
+    cloud:     {vi:"Cloud", en:"Cloud", icon:"cloud"},
+    backend:   {vi:"Backend", en:"Backend", icon:"code-xml"},
+    frontend:  {vi:"Frontend & UI", en:"Frontend & UI", icon:"palette"},
+    ai:        {vi:"AI & LLM", en:"AI & LLM", icon:"bot"},
+    ops:       {vi:"Giám sát & Vận hành", en:"Monitoring & Ops", icon:"activity"},
+    data:      {vi:"Dữ liệu & Backup", en:"Data & Backup", icon:"hard-drive"},
+    compliance:{vi:"Tuân thủ", en:"Compliance", icon:"scale"},
+    product:   {vi:"Sản phẩm & Quy trình", en:"Product & Process", icon:"compass"},
+    quality:   {vi:"Chất lượng & Test", en:"Quality & Test", icon:"flask-conical"},
+    other:     {vi:"Khác", en:"Other", icon:"file-text"},
+  };
+  const GROUPS = {
+    Security:{vi:"Bảo mật",en:"Security"}, DevOps:{vi:"DevOps",en:"DevOps"},
+    Infrastructure:{vi:"Hạ tầng",en:"Infrastructure"}, Compliance:{vi:"Tuân thủ",en:"Compliance"}, MCP:{vi:"MCP",en:"MCP"}, "Quy trình":{vi:"Quy trình",en:"Process"},
+  };
+  const COLL = {
+    master: {vi:"Bộ Master", en:"Master", icon:"box"},
+    secops: {vi:"Bảo mật & DevOps", en:"Security & DevOps", icon:"shield"},
+    mcp:    {vi:"Xây MCP riêng", en:"MCP Starter Kit", icon:"plug"},
+  };
+
+  const ACC = {
+    public:  {vi:"Công khai", en:"Public",  icon:"globe", cls:"acc-public"},
+    private: {vi:"Nội bộ lớp", en:"Class-only", icon:"lock",  cls:"acc-private"},
+  };
+  const STAGES = [
+    {n:1,en:"Plan",vi:"Lập kế hoạch",ic:"clipboard-list",art:"intent.md",agent:"master-agent-project-manager",dvi:"Tổng hợp vấn đề từ nguồn thật, viết proto-spec.",den:"Gather real pain points, write a proto-spec."},
+    {n:2,en:"Design",vi:"Thiết kế",ic:"pen-tool",art:"spec.md",agent:"master-agent-ui-ux-designer",dvi:"Gộp yêu cầu + thiết kế vào một bản spec.",den:"Merge requirements + design into one spec."},
+    {n:3,en:"Build",vi:"Xây dựng",ic:"code-xml",art:"plan.md · code",agent:"master-agent-software-engineer",dvi:"Viết plan rồi mới code; duyệt trước khi làm.",den:"Plan first, then code; approve before building."},
+    {n:4,en:"Test",vi:"Kiểm thử",ic:"flask-conical",art:"evals · CI",agent:"master-agent-qa-test-engineer",dvi:"Kiểm thử + eval liên tục trong CI, tự sửa lỗi.",den:"Continuous tests + evals in CI, self-fix."},
+    {n:5,en:"Deploy",vi:"Triển khai",ic:"rocket",art:"PR review",agent:"master-agent-devops-engineer",dvi:"Deploy theo tag, review nhiều lớp, có rollback.",den:"Deploy by tag, layered review, with rollback."},
+    {n:6,en:"Maintain",vi:"Vận hành",ic:"wrench",art:"→ intent.md",agent:"master-agent-sre-ops-engineer",dvi:"Giám sát; sự cố tự sinh intent.md mới.",den:"Monitor; an incident spawns a new intent.md."},
+  ];
+  const TECH = {"cloudflare":["Cloudflare","#F38020","M16.5088 16.8447c.1475-.5068.0908-.9707-.1553-1.3154-.2246-.3164-.6045-.499-1.0615-.5205l-8.6592-.1123a.1559.1559 0 0 1-.1333-.0713c-.0283-.042-.0351-.0986-.021-.1553.0278-.084.1123-.1484.2036-.1562l8.7359-.1123c1.0351-.0489 2.1601-.8868 2.5537-1.9136l.499-1.3013c.0215-.0561.0293-.1128.0147-.168-.5625-2.5463-2.835-4.4453-5.5499-4.4453-2.5039 0-4.6284 1.6177-5.3876 3.8614-.4927-.3658-1.1187-.5625-1.794-.499-1.2026.119-2.1665 1.083-2.2861 2.2856-.0283.31-.0069.6128.0635.894C1.5683 13.171 0 14.7754 0 16.752c0 .1748.0142.3515.0352.5273.0141.083.0844.1475.1689.1475h15.9814c.0909 0 .1758-.0645.2032-.1553l.12-.4268zm2.7568-5.5634c-.0771 0-.1611 0-.2383.0112-.0566 0-.1054.0415-.127.0976l-.3378 1.1744c-.1475.5068-.0918.9707.1543 1.3164.2256.3164.6055.498 1.0625.5195l1.8437.1133c.0557 0 .1055.0263.1329.0703.0283.043.0351.1074.0214.1562-.0283.084-.1132.1485-.204.1553l-1.921.1123c-1.041.0488-2.1582.8867-2.5527 1.914l-.1406.3585c-.0283.0713.0215.1416.0986.1416h6.5977c.0771 0 .1474-.0489.169-.126.1122-.4082.1757-.837.1757-1.2803 0-2.6025-2.125-4.727-4.7344-4.727"],"nginx":["nginx","#009639","M12 0L1.605 6v12L12 24l10.395-6V6L12 0zm6 16.59c0 .705-.646 1.29-1.529 1.29-.631 0-1.351-.255-1.801-.81l-6-7.141v6.66c0 .721-.57 1.29-1.274 1.29H7.32c-.721 0-1.29-.6-1.29-1.29V7.41c0-.705.63-1.29 1.5-1.29.646 0 1.38.255 1.83.81l5.97 7.141V7.41c0-.721.6-1.29 1.29-1.29h.075c.72 0 1.29.6 1.29 1.29v9.18H18z"],"docker":["Docker","#6172FF","M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z"],"redis":["Redis","#FF4438","M22.71 13.145c-1.66 2.092-3.452 4.483-7.038 4.483-3.203 0-4.397-2.825-4.48-5.12.701 1.484 2.073 2.685 4.214 2.63 4.117-.133 6.94-3.852 6.94-7.239 0-4.05-3.022-6.972-8.268-6.972-3.752 0-8.4 1.428-11.455 3.685C2.59 6.937 3.885 9.958 4.35 9.626c2.648-1.904 4.748-3.13 6.784-3.744C8.12 9.244.886 17.05 0 18.425c.1 1.261 1.66 4.648 2.424 4.648.232 0 .431-.133.664-.365a100.49 100.49 0 0 0 5.54-6.765c.222 3.104 1.748 6.898 6.014 6.898 3.819 0 7.604-2.756 9.33-8.965.2-.764-.73-1.361-1.261-.73zm-4.349-5.013c0 1.959-1.926 2.922-3.685 2.922-.941 0-1.664-.247-2.235-.568 1.051-1.592 2.092-3.225 3.21-4.973 1.972.334 2.71 1.43 2.71 2.619z"],"postgresql":["PostgreSQL","#4169E1","M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z"],"go":["Go","#00ADD8","M1.811 10.231c-.047 0-.058-.023-.035-.059l.246-.315c.023-.035.081-.058.128-.058h4.172c.046 0 .058.035.035.07l-.199.303c-.023.036-.082.07-.117.07zM.047 11.306c-.047 0-.059-.023-.035-.058l.245-.316c.023-.035.082-.058.129-.058h5.328c.047 0 .07.035.058.07l-.093.28c-.012.047-.058.07-.105.07zm2.828 1.075c-.047 0-.059-.035-.035-.07l.163-.292c.023-.035.07-.07.117-.07h2.337c.047 0 .07.035.07.082l-.023.28c0 .047-.047.082-.082.082zm12.129-2.36c-.736.187-1.239.327-1.963.514-.176.046-.187.058-.34-.117-.174-.199-.303-.327-.548-.444-.737-.362-1.45-.257-2.115.175-.795.514-1.204 1.274-1.192 2.22.011.935.654 1.706 1.577 1.835.795.105 1.46-.175 1.987-.77.105-.13.198-.27.315-.434H10.47c-.245 0-.304-.152-.222-.35.152-.362.432-.97.596-1.274a.315.315 0 01.292-.187h4.253c-.023.316-.023.631-.07.947a4.983 4.983 0 01-.958 2.29c-.841 1.11-1.94 1.8-3.33 1.986-1.145.152-2.209-.07-3.143-.77-.865-.655-1.356-1.52-1.484-2.595-.152-1.274.222-2.419.993-3.424.83-1.086 1.928-1.776 3.272-2.02 1.098-.2 2.15-.07 3.096.571.62.41 1.063.97 1.356 1.648.07.105.023.164-.117.2m3.868 6.461c-1.064-.024-2.034-.328-2.852-1.029a3.665 3.665 0 01-1.262-2.255c-.21-1.32.152-2.489.947-3.529.853-1.122 1.881-1.706 3.272-1.95 1.192-.21 2.314-.095 3.33.595.923.63 1.496 1.484 1.648 2.605.198 1.578-.257 2.863-1.344 3.962-.771.783-1.718 1.273-2.805 1.495-.315.06-.63.07-.934.106zm2.78-4.72c-.011-.153-.011-.27-.034-.387-.21-1.157-1.274-1.81-2.384-1.554-1.087.245-1.788.935-2.045 2.033-.21.912.234 1.835 1.075 2.21.643.28 1.285.244 1.905-.07.923-.48 1.425-1.228 1.484-2.233z"],"claude":["Claude","#D97757","m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"],"grafana":["Grafana","#F46800","M23.02 10.59a8.578 8.578 0 0 0-.862-3.034 8.911 8.911 0 0 0-1.789-2.445c.337-1.342-.413-2.505-.413-2.505-1.292-.08-2.113.4-2.416.62-.052-.02-.102-.044-.154-.064-.22-.089-.446-.172-.677-.247-.231-.073-.47-.14-.711-.197a9.867 9.867 0 0 0-.875-.161C14.557.753 12.94 0 12.94 0c-1.804 1.145-2.147 2.744-2.147 2.744l-.018.093c-.098.029-.2.057-.298.088-.138.042-.275.094-.413.143-.138.055-.275.107-.41.166a8.869 8.869 0 0 0-1.557.87l-.063-.029c-2.497-.955-4.716.195-4.716.195-.203 2.658.996 4.33 1.235 4.636a11.608 11.608 0 0 0-.607 2.635C1.636 12.677.953 15.014.953 15.014c1.926 2.214 4.171 2.351 4.171 2.351.003-.002.006-.002.006-.005.285.509.615.994.986 1.446.156.19.32.371.488.548-.704 2.009.099 3.68.099 3.68 2.144.08 3.553-.937 3.849-1.173a9.784 9.784 0 0 0 3.164.501h.08l.055-.003.107-.002.103-.005.003.002c1.01 1.44 2.788 1.646 2.788 1.646 1.264-1.332 1.337-2.653 1.337-2.94v-.058c0-.02-.003-.039-.003-.06.265-.187.52-.387.758-.6a7.875 7.875 0 0 0 1.415-1.7c1.43.083 2.437-.885 2.437-.885-.236-1.49-1.085-2.216-1.264-2.354l-.018-.013-.016-.013a.217.217 0 0 1-.031-.02c.008-.092.016-.18.02-.27.011-.162.016-.323.016-.48v-.253l-.005-.098-.008-.135a1.891 1.891 0 0 0-.01-.13c-.003-.042-.008-.083-.013-.125l-.016-.124-.018-.122a6.215 6.215 0 0 0-2.032-3.73 6.015 6.015 0 0 0-3.222-1.46 6.292 6.292 0 0 0-.85-.048l-.107.002h-.063l-.044.003-.104.008a4.777 4.777 0 0 0-3.335 1.695c-.332.4-.592.84-.768 1.297a4.594 4.594 0 0 0-.312 1.817l.003.091c.005.055.007.11.013.164a3.615 3.615 0 0 0 .698 1.82 3.53 3.53 0 0 0 1.827 1.282c.33.098.66.14.971.137.039 0 .078 0 .114-.002l.063-.003c.02 0 .041-.003.062-.003.034-.002.065-.007.099-.01.007 0 .018-.003.028-.003l.031-.005.06-.008a1.18 1.18 0 0 0 .112-.02c.036-.008.072-.013.109-.024a2.634 2.634 0 0 0 .914-.415c.028-.02.056-.041.085-.065a.248.248 0 0 0 .039-.35.244.244 0 0 0-.309-.06l-.078.042c-.09.044-.184.083-.283.116a2.476 2.476 0 0 1-.475.096c-.028.003-.054.006-.083.006l-.083.002c-.026 0-.054 0-.08-.002l-.102-.006h-.012l-.024.006c-.016-.003-.031-.003-.044-.006-.031-.002-.06-.007-.091-.01a2.59 2.59 0 0 1-.724-.213 2.557 2.557 0 0 1-.667-.438 2.52 2.52 0 0 1-.805-1.475 2.306 2.306 0 0 1-.029-.444l.006-.122v-.023l.002-.031c.003-.021.003-.04.005-.06a3.163 3.163 0 0 1 1.352-2.29 3.12 3.12 0 0 1 .937-.43 2.946 2.946 0 0 1 .776-.101h.06l.07.002.045.003h.026l.07.005a4.041 4.041 0 0 1 1.635.49 3.94 3.94 0 0 1 1.602 1.662 3.77 3.77 0 0 1 .397 1.414l.005.076.003.075c.002.026.002.05.002.075 0 .024.003.052 0 .07v.065l-.002.073-.008.174a6.195 6.195 0 0 1-.08.639 5.1 5.1 0 0 1-.267.927 5.31 5.31 0 0 1-.624 1.13 5.052 5.052 0 0 1-3.237 2.014 4.82 4.82 0 0 1-.649.066l-.039.003h-.287a6.607 6.607 0 0 1-1.716-.265 6.776 6.776 0 0 1-3.4-2.274 6.75 6.75 0 0 1-.746-1.15 6.616 6.616 0 0 1-.714-2.596l-.005-.083-.002-.02v-.056l-.003-.073v-.096l-.003-.104v-.07l.003-.163c.008-.22.026-.45.054-.678a8.707 8.707 0 0 1 .28-1.355c.128-.444.286-.872.473-1.277a7.04 7.04 0 0 1 1.456-2.1 5.925 5.925 0 0 1 .953-.763c.169-.111.343-.213.524-.306.089-.05.182-.091.273-.135.047-.02.093-.042.138-.062a7.177 7.177 0 0 1 .714-.267l.145-.045c.049-.015.098-.026.148-.041.098-.029.197-.052.296-.076.049-.013.1-.02.15-.033l.15-.032.151-.028.076-.013.075-.01.153-.024c.057-.01.114-.013.171-.023l.169-.021c.036-.003.073-.008.106-.01l.073-.008.036-.003.042-.002c.057-.003.114-.008.171-.01l.086-.006h.023l.037-.003.145-.007a7.999 7.999 0 0 1 1.708.125 7.917 7.917 0 0 1 2.048.68 8.253 8.253 0 0 1 1.672 1.09l.09.077.089.078c.06.052.114.107.171.159.057.052.112.106.166.16.052.055.107.107.159.164a8.671 8.671 0 0 1 1.41 1.978c.012.026.028.052.04.078l.04.078.075.156c.023.051.05.1.07.153l.065.15a8.848 8.848 0 0 1 .45 1.34.19.19 0 0 0 .201.142.186.186 0 0 0 .172-.184c.01-.246.002-.532-.024-.856z"],"telegram":["Telegram","#26A5E4","M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"],"typescript":["TypeScript","#3178C6","M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0zm17.363 9.75c.612 0 1.154.037 1.627.111a6.38 6.38 0 0 1 1.306.34v2.458a3.95 3.95 0 0 0-.643-.361 5.093 5.093 0 0 0-.717-.26 5.453 5.453 0 0 0-1.426-.2c-.3 0-.573.028-.819.086a2.1 2.1 0 0 0-.623.242c-.17.104-.3.229-.393.374a.888.888 0 0 0-.14.49c0 .196.053.373.156.529.104.156.252.304.443.444s.423.276.696.41c.273.135.582.274.926.416.47.197.892.407 1.266.628.374.222.695.473.963.753.268.279.472.598.614.957.142.359.214.776.214 1.253 0 .657-.125 1.21-.373 1.656a3.033 3.033 0 0 1-1.012 1.085 4.38 4.38 0 0 1-1.487.596c-.566.12-1.163.18-1.79.18a9.916 9.916 0 0 1-1.84-.164 5.544 5.544 0 0 1-1.512-.493v-2.63a5.033 5.033 0 0 0 3.237 1.2c.333 0 .624-.03.872-.09.249-.06.456-.144.623-.25.166-.108.29-.234.373-.38a1.023 1.023 0 0 0-.074-1.089 2.12 2.12 0 0 0-.537-.5 5.597 5.597 0 0 0-.807-.444 27.72 27.72 0 0 0-1.007-.436c-.918-.383-1.602-.852-2.053-1.405-.45-.553-.676-1.222-.676-2.005 0-.614.123-1.141.369-1.582.246-.441.58-.804 1.004-1.089a4.494 4.494 0 0 1 1.47-.629 7.536 7.536 0 0 1 1.77-.201zm-15.113.188h9.563v2.166H9.506v9.646H6.789v-9.646H3.375z"],"nodejs":["Node.js","#5FA04E","M11.998,24c-0.321,0-0.641-0.084-0.922-0.247l-2.936-1.737c-0.438-0.245-0.224-0.332-0.08-0.383 c0.585-0.203,0.703-0.25,1.328-0.604c0.065-0.037,0.151-0.023,0.218,0.017l2.256,1.339c0.082,0.045,0.197,0.045,0.272,0l8.795-5.076 c0.082-0.047,0.134-0.141,0.134-0.238V6.921c0-0.099-0.053-0.192-0.137-0.242l-8.791-5.072c-0.081-0.047-0.189-0.047-0.271,0 L3.075,6.68C2.99,6.729,2.936,6.825,2.936,6.921v10.15c0,0.097,0.054,0.189,0.139,0.235l2.409,1.392 c1.307,0.654,2.108-0.116,2.108-0.89V7.787c0-0.142,0.114-0.253,0.256-0.253h1.115c0.139,0,0.255,0.112,0.255,0.253v10.021 c0,1.745-0.95,2.745-2.604,2.745c-0.508,0-0.909,0-2.026-0.551L2.28,18.675c-0.57-0.329-0.922-0.945-0.922-1.604V6.921 c0-0.659,0.353-1.275,0.922-1.603l8.795-5.082c0.557-0.315,1.296-0.315,1.848,0l8.794,5.082c0.57,0.329,0.924,0.944,0.924,1.603 v10.15c0,0.659-0.354,1.273-0.924,1.604l-8.794,5.078C12.643,23.916,12.324,24,11.998,24z M19.099,13.993 c0-1.9-1.284-2.406-3.987-2.763c-2.731-0.361-3.009-0.548-3.009-1.187c0-0.528,0.235-1.233,2.258-1.233 c1.807,0,2.473,0.389,2.747,1.607c0.024,0.115,0.129,0.199,0.247,0.199h1.141c0.071,0,0.138-0.031,0.186-0.081 c0.048-0.054,0.074-0.123,0.067-0.196c-0.177-2.098-1.571-3.076-4.388-3.076c-2.508,0-4.004,1.058-4.004,2.833 c0,1.925,1.488,2.457,3.895,2.695c2.88,0.282,3.103,0.703,3.103,1.269c0,0.983-0.789,1.402-2.642,1.402 c-2.327,0-2.839-0.584-3.011-1.742c-0.02-0.124-0.126-0.215-0.253-0.215h-1.137c-0.141,0-0.254,0.112-0.254,0.253 c0,1.482,0.806,3.248,4.655,3.248C17.501,17.007,19.099,15.91,19.099,13.993z"],"react":["React","#61DAFB","M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"],"deepseek":["DeepSeek","#5786FE","M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"],"zod":["zod","#408AFF","M2.584 3.582a2.247 2.247 0 0 1 2.112-1.479h14.617c.948 0 1.794.595 2.115 1.487l2.44 6.777a2.248 2.248 0 0 1-.624 2.443l-9.61 8.52a2.247 2.247 0 0 1-2.963.018L.776 12.773a2.248 2.248 0 0 1-.64-2.467Zm12.038 4.887-9.11 5.537 5.74 5.007c.456.399 1.139.396 1.593-.006l5.643-5.001H14.4l6.239-3.957c.488-.328.69-.947.491-1.5l-1.24-3.446a1.535 1.535 0 0 0-1.456-1.015H5.545a1.535 1.535 0 0 0-1.431 1.01l-1.228 3.37z"],"figma":["Figma","#F24E1E","M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z"],"github":["GitHub","#181717","M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"],"githubactions":["GitHub Actions","#2088FF","M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"],"vitest":["Vitest","#00FF74","M11.545 23.3a.613.613 0 0 1-.895.197L.252 15.936A.61.61 0 0 1 0 15.439V6.325c0-.502.569-.792.975-.497l6.358 4.624c.594.433 1.432.25 1.793-.39L14.393.7a.62.62 0 0 1 .535-.314h8.455a.613.613 0 0 1 .537.916z"],"python":["Python","#3776AB","M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"],"markdown":["Markdown","#000000","M22.27 19.385H1.73A1.73 1.73 0 010 17.655V6.345a1.73 1.73 0 011.73-1.73h20.54A1.73 1.73 0 0124 6.345v11.308a1.73 1.73 0 01-1.73 1.731zM5.769 15.923v-4.5l2.308 2.885 2.307-2.885v4.5h2.308V8.078h-2.308l-2.307 2.885-2.308-2.885H3.46v7.847zM21.232 12h-2.309V8.077h-2.307V12h-2.308l3.461 4.039z"]};
+  // Logo công nghệ (simple-icons, CC0) cho từng giai đoạn SDLC và từng đợt quy trình.
+  const STAGE_TECH = [["claude", "markdown"], ["figma", "claude"], ["react", "go", "docker"], ["vitest", "githubactions"], ["github", "docker", "cloudflare"], ["grafana", "telegram"]];
+  const PROC_TECH = {
+    project:[["claude","markdown"],["github","figma"],["react","go","postgresql"],["vitest","githubactions"],["docker","nginx","cloudflare","grafana"]],
+    mcp:[["claude","markdown"],["go","postgresql","redis"],["typescript","nodejs","zod"],["vitest","githubactions"],["docker","nginx","cloudflare"]],
+    rag:[["markdown","postgresql"],["postgresql","python"],["deepseek","claude"],["redis","cloudflare"],["grafana","python"]],
+  };
+  Object.assign(TECH, {"claudecode":["Claude Code","#D97757","m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"],"openai":["Codex","#0d0d0d","M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"],"cursor":["Cursor","#000000","M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23"],"copilot":["GitHub Copilot","#000000","M23.922 16.997C23.061 18.492 18.063 22.02 12 22.02 5.937 22.02.939 18.492.078 16.997A.641.641 0 0 1 0 16.741v-2.869a.883.883 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.098 10.098 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952C7.255 2.937 9.248 1.98 11.978 1.98c2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.841.841 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256Zm-11.75-5.992h-.344a4.359 4.359 0 0 1-.355.508c-.77.947-1.918 1.492-3.508 1.492-1.725 0-2.989-.359-3.782-1.259a2.137 2.137 0 0 1-.085-.104L4 11.746v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.359 4.359 0 0 1-.355-.508Zm2.328 3.25c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm-5 0c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm3.313-6.185c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z"],"google":["Antigravity","#4285F4","M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"],"gemini":["Gemini CLI","#8E75B2","M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"]});
+  // Bộ dùng chuẩn mở SKILL.md (Agent Skills) + markdown: chạy trên nhiều AI agent, chỉ khác thư mục đặt file.
+  const AGENT_TOOLS = [
+    {k:"claudecode", skill:".claude/skills/", rule:"CLAUDE.md", native:true, nvi:"Dùng nguyên bộ: agent, /lệnh, skill, rule.", nen:"Full kit: agents, /commands, skills, rules."},
+    {k:"openai", skill:".agents/skills/", rule:"AGENTS.md", nvi:"Codex CLI, app và IDE extension. Subagent ở .codex/agents/.", nen:"Codex CLI, app and IDE extension. Subagents in .codex/agents/."},
+    {k:"cursor", skill:".cursor/skills/", rule:"AGENTS.md", nvi:"Đọc thẳng .claude/skills/ và .claude/agents/, không cần chép.", nen:"Reads .claude/skills/ and .claude/agents/ directly, no copy."},
+    {k:"copilot", skill:".github/skills/", rule:"AGENTS.md", nvi:"VS Code, Copilot CLI, cloud agent. CLI và cloud agent đọc thẳng .claude/skills/; VS Code đọc .github/skills/.", nen:"VS Code, Copilot CLI, cloud agent. CLI and cloud agent read .claude/skills/; VS Code reads .github/skills/."},
+    {k:"google", skill:".agents/skills/", rule:"AGENTS.md", nvi:"IDE agent của Google, mọi cấu hình nằm trong .agents/.", nen:"Google's agent IDE, all config lives in .agents/."},
+    {k:"gemini", skill:".gemini/skills/", rule:"GEMINI.md", nvi:"Gemini trong terminal. Đọc cả .agents/skills/.", nen:"Gemini in the terminal. Also reads .agents/skills/."},
+  ];
+  const TOOL_TREE = {"claudecode": "my-project/\n├── CLAUDE.md  # luật + bản đồ dự án, đọc đầu mỗi phiên|project rules + map, read first\n├── CLAUDE.local.md  # luật riêng máy bạn, tự thêm vào .gitignore|machine-only rules, add to .gitignore yourself\n├── .mcp.json  # MCP server dùng chung cả nhóm|team-shared MCP servers\n└── .claude/\n    ├── settings.json  # quyền, hook, biến môi trường (commit)|permissions, hooks, env (committed)\n    ├── settings.local.json  # cấu hình riêng máy, không commit|machine-only settings, not committed\n    ├── skills/  # skill tự bật khi khớp việc, gọi được bằng /tên|skills, auto-loaded or run as /name\n    │   ├── mcp/  # skill dựng MCP server|MCP server skill\n    │   │   ├── SKILL.md  # mô tả + cách làm, AI đọc khi khớp việc|instructions, loaded when relevant\n    │   │   ├── references/  # tài liệu sâu đọc khi cần|deep docs loaded on demand\n    │   │   └── templates/  # code mẫu|code templates\n    │   ├── qa-testing/  # skill viết và chạy test|testing skill\n    │   │   └── SKILL.md\n    │   └── trufflehog/  # skill quét secret bị lộ|secret scanning skill\n    │       └── SKILL.md\n    ├── agents/  # subagent: file .md có name, description|subagents: .md with name, description\n    │   ├── project-manager.md\n    │   ├── qa-test-engineer.md\n    │   └── devops-engineer.md\n    ├── commands/  # lệnh /tên kiểu cũ, nay gộp vào skills (vẫn chạy)|legacy /commands, now merged into skills (still work)\n    │   ├── build.md  # gõ /build|type /build\n    │   └── harden.md  # gõ /harden|type /harden\n    ├── rules/  # luật theo chủ đề, giới hạn theo file bằng paths:|topic rules, scoped with paths:\n    │   ├── docs-placement.md\n    │   └── folder-structure.md\n    ├── output-styles/  # cách trả lời|answer styles\n    │   ├── de-hieu.md\n    │   └── kien-truc-su.md\n    ├── hooks/  # quy ước: script do hook trong settings.json gọi|convention: scripts called by hooks in settings.json\n    │   └── docs-placement-reminder.sh\n    ├── references/  # quy ước của bộ Hub: tài liệu tra cứu|Hub kit convention: reference docs\n    │   ├── auth-flow.md\n    │   └── docker.md\n    └── plans/  # quy ước của bộ Hub: sổ kế hoạch|Hub kit convention: plan notebook\n        └── feature-x.md", "openai": "my-project/\n├── AGENTS.md  # luật chung, Codex đọc đầu tiên (chép từ CLAUDE.md)|main rules, read first (copy of CLAUDE.md)\n├── .agents/\n│   └── skills/  # skill (chép từ .claude/skills)|skills (copy of .claude/skills)\n│       ├── mcp/  # skill dựng MCP server|MCP server skill\n│       │   ├── SKILL.md  # mô tả + cách làm, AI đọc khi khớp việc|instructions, loaded when relevant\n│       │   ├── references/  # tài liệu sâu đọc khi cần|deep docs loaded on demand\n│       │   ├── templates/  # code mẫu|code templates\n│       │   └── agents/openai.yaml  # tuỳ chọn: giao diện, chính sách cho Codex|optional: Codex UI and policy\n│       ├── qa-testing/  # skill viết và chạy test|testing skill\n│       │   └── SKILL.md\n│       └── trufflehog/  # skill quét secret bị lộ|secret scanning skill\n│           └── SKILL.md\n├── .codex/  # cấu hình riêng dự án|project config\n│   ├── config.toml  # model, MCP server ở mục [mcp_servers]|model, MCP servers in [mcp_servers]\n│   ├── agents/  # subagent tuỳ chỉnh, file .toml|custom subagents, .toml files\n│   │   └── qa-test-engineer.toml\n│   ├── hooks.json  # script tự chạy theo sự kiện|event hooks\n│   └── rules/  # quyền chạy lệnh shell|shell command permissions\n│       └── default.rules\n└── docs/\n    └── references/  # tài liệu tra cứu, ghi đường dẫn trong AGENTS.md|reference docs, linked from AGENTS.md\n        ├── auth-flow.md\n        └── docker.md", "cursor": "my-project/\n├── AGENTS.md  # luật chung, đọc cả AGENTS.md ở thư mục con|main rules, nested AGENTS.md also read\n├── .cursor/\n│   ├── rules/  # luật .mdc: description, globs, alwaysApply|.mdc rules: description, globs, alwaysApply\n│   │   ├── docs-placement.mdc\n│   │   └── folder-structure.mdc\n│   ├── skills/  # skill riêng Cursor (không bắt buộc)|Cursor skills (optional)\n│   │   └── my-skill/\n│   │       └── SKILL.md\n│   ├── agents/  # subagent .md: name, description, model, readonly|subagents .md: name, description, model, readonly\n│   │   └── reviewer.md\n│   ├── mcp.json  # MCP server của dự án|project MCP servers\n│   ├── hooks.json  # hook theo sự kiện|event hooks\n│   └── hooks/  # script cho hooks.json|scripts for hooks.json\n└── .claude/  # Cursor đọc thẳng, không cần chép|Cursor reads these directly, no copy\n    ├── skills/  # bộ skill của Hub|the Hub skills\n    │   ├── mcp/  # skill dựng MCP server|MCP server skill\n    │   │   ├── SKILL.md  # mô tả + cách làm, AI đọc khi khớp việc|instructions, loaded when relevant\n    │   │   ├── references/  # tài liệu sâu đọc khi cần|deep docs loaded on demand\n    │   │   └── templates/  # code mẫu|code templates\n    │   ├── qa-testing/  # skill viết và chạy test|testing skill\n    │   │   └── SKILL.md\n    │   └── trufflehog/  # skill quét secret bị lộ|secret scanning skill\n    │       └── SKILL.md\n    └── agents/  # subagent của Hub|the Hub subagents\n        └── qa-test-engineer.md", "copilot": "my-project/\n├── AGENTS.md  # luật chung, file gần nhất thắng (CLAUDE.md ở gốc cũng đọc)|main rules, nearest wins (root CLAUDE.md also read)\n├── .mcp.json  # MCP server (Copilot CLI, VS Code)|MCP servers (Copilot CLI, VS Code)\n└── .github/\n    ├── copilot-instructions.md  # luật chung cho Copilot|repo-wide Copilot instructions\n    ├── instructions/  # luật theo file, khai applyTo|path rules with applyTo\n    │   └── docs-placement.instructions.md\n    ├── skills/  # skill cho VS Code (CLI, cloud agent đọc cả .claude/skills)|skills for VS Code (CLI, cloud agent also read .claude/skills)\n    │   ├── mcp/  # skill dựng MCP server|MCP server skill\n    │   │   ├── SKILL.md  # mô tả + cách làm, AI đọc khi khớp việc|instructions, loaded when relevant\n    │   │   ├── references/  # tài liệu sâu đọc khi cần|deep docs loaded on demand\n    │   │   └── templates/  # code mẫu|code templates\n    │   ├── qa-testing/  # skill viết và chạy test|testing skill\n    │   │   └── SKILL.md\n    │   └── trufflehog/  # skill quét secret bị lộ|secret scanning skill\n    │       └── SKILL.md\n    ├── agents/  # agent tuỳ chỉnh|custom agents\n    │   └── qa-test-engineer.agent.md\n    ├── prompts/  # lệnh /tên kiểu cũ, nên chuyển sang skill|legacy /prompts, move to skills\n    │   └── build.prompt.md\n    └── hooks/  # hook .json cho CLI và cloud agent|.json hooks for CLI and cloud agent\n        └── hooks.json", "google": "my-project/\n├── AGENTS.md  # luật chung (hoặc GEMINI.md)|main rules (or GEMINI.md)\n└── .agents/  # mọi cấu hình Antigravity của dự án|all project Antigravity config\n    ├── rules/  # luật .md, frontmatter trigger chọn lúc áp dụng|.md rules, trigger frontmatter sets when\n    │   ├── docs-placement.md\n    │   └── folder-structure.md\n    ├── skills/  # skill, gọi bằng /tên (thay workflows cũ)|skills, run as /name (replaces old workflows)\n    │   ├── mcp/  # skill dựng MCP server|MCP server skill\n    │   │   ├── SKILL.md  # mô tả + cách làm, AI đọc khi khớp việc|instructions, loaded when relevant\n    │   │   ├── references/  # tài liệu sâu đọc khi cần|deep docs loaded on demand\n    │   │   └── templates/  # code mẫu|code templates\n    │   ├── qa-testing/  # skill viết và chạy test|testing skill\n    │   │   └── SKILL.md\n    │   └── trufflehog/  # skill quét secret bị lộ|secret scanning skill\n    │       └── SKILL.md\n    ├── agents/  # subagent, mỗi file 1 vai|subagents, one file per role\n    │   └── qa-test-engineer.md\n    ├── mcp_config.json  # MCP server của dự án|project MCP servers\n    └── hooks.json  # hook theo sự kiện|event hooks", "gemini": "my-project/\n├── GEMINI.md  # luật chung, Gemini CLI đọc đầu tiên|main rules, read first\n└── .gemini/\n    ├── settings.json  # mcpServers, hook, context|mcpServers, hooks, context\n    ├── skills/  # skill (hoặc .agents/skills, ưu tiên .agents)|skills (or .agents/skills, which wins)\n    │   ├── mcp/  # skill dựng MCP server|MCP server skill\n    │   │   ├── SKILL.md  # mô tả + cách làm, AI đọc khi khớp việc|instructions, loaded when relevant\n    │   │   ├── references/  # tài liệu sâu đọc khi cần|deep docs loaded on demand\n    │   │   └── templates/  # code mẫu|code templates\n    │   ├── qa-testing/  # skill viết và chạy test|testing skill\n    │   │   └── SKILL.md\n    │   └── trufflehog/  # skill quét secret bị lộ|secret scanning skill\n    │       └── SKILL.md\n    ├── agents/  # subagent .md|subagents .md\n    │   └── qa-test-engineer.md\n    └── commands/  # lệnh /tên dạng TOML|/commands in TOML\n        ├── build.toml  # gõ /build|type /build\n        └── git/  # thư mục con = tiền tố lệnh|subfolder = command prefix\n            └── commit.toml  # gõ /git:commit|type /git:commit", "multi": "my-project/\n├── CLAUDE.md  # Claude Code (Copilot cũng đọc)|Claude Code (Copilot reads it too)\n├── AGENTS.md  # Codex, Cursor, Copilot, Antigravity\n├── GEMINI.md  # Gemini CLI (Antigravity cũng đọc)|Gemini CLI (Antigravity reads it too)\n├── .mcp.json  # Claude Code, Copilot\n├── .claude/  # bản gốc, sửa ở đây|the source, edit here\n│   ├── skills/  # Claude Code; Cursor, Copilot CLI đọc thẳng|Claude Code; Cursor and Copilot CLI read it directly\n│   ├── agents/  # Claude Code; Cursor, Copilot CLI đọc thẳng|Claude Code; Cursor and Copilot CLI read it directly\n│   ├── commands/\n│   └── rules/\n├── .agents/\n│   ├── skills/  # 1 bản chép: Codex, Antigravity, Gemini CLI, Copilot (VS Code) đọc|one copy for Codex, Antigravity, Gemini CLI, Copilot (VS Code)\n│   ├── rules/  # Antigravity\n│   ├── agents/  # Antigravity\n│   └── mcp_config.json  # Antigravity\n├── .codex/  # Codex\n│   ├── config.toml\n│   └── agents/\n├── .cursor/  # Cursor\n│   ├── rules/\n│   └── mcp.json\n├── .github/  # GitHub Copilot\n│   ├── copilot-instructions.md\n│   ├── instructions/\n│   └── agents/\n└── .gemini/  # Gemini CLI\n    ├── settings.json\n    ├── agents/\n    └── commands/"};
+  const TOOL_MAP = {"claudecode": [], "openai": [[".claude/skills/", ".agents/skills/"], ["CLAUDE.md", "AGENTS.md"], [".claude/rules/", "~gộp vào AGENTS.md (Codex không có thư mục rule markdown)|merge into AGENTS.md (Codex has no markdown rules folder)"], [".claude/agents/<tên>.md", ".codex/agents/<tên>.toml"], [".claude/commands/", "~chuyển thành skill (prompts cũ đã bỏ)|turn into skills (old prompts are deprecated)"], [".mcp.json", "~.codex/config.toml, mục [mcp_servers]|.codex/config.toml, [mcp_servers] section"]], "cursor": [[".claude/skills/", "~đọc thẳng, không cần chép|read directly, no copy"], [".claude/agents/", "~đọc thẳng, không cần chép|read directly, no copy"], ["CLAUDE.md", "AGENTS.md"], [".claude/rules/<tên>.md", ".cursor/rules/<tên>.mdc"], [".claude/commands/", "~chuyển thành skill (/migrate-to-skills)|turn into skills (/migrate-to-skills)"], [".mcp.json", ".cursor/mcp.json"]], "copilot": [[".claude/skills/", ".github/skills/"], [".claude/agents/<tên>.md", ".github/agents/<tên>.agent.md"], ["CLAUDE.md", "AGENTS.md"], [".claude/rules/<tên>.md", ".github/instructions/<tên>.instructions.md"], [".claude/commands/", "~chuyển thành skill (.prompt.md sắp bỏ)|turn into skills (.prompt.md is being retired)"], [".mcp.json", "~dùng nguyên|use as is"]], "google": [[".claude/skills/", ".agents/skills/"], [".claude/agents/", ".agents/agents/"], [".claude/rules/", ".agents/rules/"], ["CLAUDE.md", "AGENTS.md"], [".claude/commands/", "~chuyển thành skill (workflows đã bỏ)|turn into skills (workflows are deprecated)"], [".mcp.json", ".agents/mcp_config.json"]], "gemini": [[".claude/skills/", ".gemini/skills/"], [".claude/agents/", ".gemini/agents/"], ["CLAUDE.md", "GEMINI.md"], [".claude/rules/", "~nhúng bằng @./.claude/rules/<tên>.md trong GEMINI.md|import with @./.claude/rules/<name>.md in GEMINI.md"], [".claude/commands/<tên>.md", ".gemini/commands/<tên>.toml"], [".mcp.json", "~mcpServers trong .gemini/settings.json|mcpServers in .gemini/settings.json"]]};
+  const TOOL_CMD = {"multi": "mkdir -p .agents/skills .github\ncp -R .claude/skills/. .agents/skills/\ncp CLAUDE.md AGENTS.md\ncp CLAUDE.md GEMINI.md\ncp CLAUDE.md .github/copilot-instructions.md", "claudecode": "", "openai": "mkdir -p .agents/skills .codex/agents\ncp -R .claude/skills/. .agents/skills/\ncp CLAUDE.md AGENTS.md", "cursor": "mkdir -p .cursor/rules\nfor f in .claude/rules/*.md; do cp \"$f\" \".cursor/rules/$(basename \"$f\" .md).mdc\"; done\ncp CLAUDE.md AGENTS.md\nif [ -f .mcp.json ]; then cp .mcp.json .cursor/mcp.json; fi", "copilot": "mkdir -p .github/skills .github/agents .github/instructions\ncp -R .claude/skills/. .github/skills/\nfor f in .claude/agents/*.md; do cp \"$f\" \".github/agents/$(basename \"$f\" .md).agent.md\"; done\nfor f in .claude/rules/*.md; do cp \"$f\" \".github/instructions/$(basename \"$f\" .md).instructions.md\"; done\ncp CLAUDE.md AGENTS.md\ncp CLAUDE.md .github/copilot-instructions.md", "google": "mkdir -p .agents/skills .agents/agents .agents/rules\ncp -R .claude/skills/. .agents/skills/\ncp -R .claude/agents/. .agents/agents/\ncp -R .claude/rules/. .agents/rules/\ncp CLAUDE.md AGENTS.md\nif [ -f .mcp.json ]; then cp .mcp.json .agents/mcp_config.json; fi", "gemini": "mkdir -p .gemini/skills .gemini/agents .gemini/commands\ncp -R .claude/skills/. .gemini/skills/\ncp -R .claude/agents/. .gemini/agents/\ncp CLAUDE.md GEMINI.md"};
+  // Bước 2: prompt cho AI chuyển nốt phần cần đổi định dạng (đồng bộ từ LMS agentTools.data.js).
+  const TOOL_PROMPT = {"claudecode":null,"openai":{"vi":"Dự án này đã có bộ .claude/ (bản gốc cho Claude Code) và tôi vừa chạy lệnh chép sang Codex. Hãy chuyển nốt phần còn lại sang đúng chuẩn Codex. Đọc tài liệu chính thức của Codex trước; chỗ nào tài liệu khác hướng dẫn dưới đây thì theo tài liệu.\n\n1. Rule: Codex không có thư mục rule markdown. Gộp từng .claude/rules/*.md vào AGENTS.md dưới mục \"## Quy tắc dự án\" (bỏ frontmatter; rule có paths: thì ghi \"chỉ áp dụng cho <paths>\").\n2. Agent: mỗi .claude/agents/<tên>.md tạo .codex/agents/<tên>.toml (name, description, developer_instructions = thân markdown).\n3. Lệnh: mỗi .claude/commands/<tên>.md thành skill .agents/skills/<tên>/SKILL.md (frontmatter name, description; thân giữ nguyên; $ARGUMENTS ghi thành mô tả đầu vào).\n4. MCP: nếu có .mcp.json, chép từng server sang .codex/config.toml dạng [mcp_servers.<tên>] (command, args, env hoặc url).\n\nQuy tắc:\n- Không sửa, không xoá gì trong .claude/ và CLAUDE.md (đó là bản gốc).\n- Không đổi phần thân của SKILL.md, agent, rule; chỉ sửa frontmatter và tên file.\n- Không bịa trường lạ. Chỗ không chắc thì để nguyên và ghi vào mục \"Cần kiểm tra\".\n- Xong thì in bảng: file đã tạo/sửa, việc đã làm, mục cần kiểm tra.","en":"This project already has the .claude/ kit (the Claude Code source) and I just ran the copy command for Codex. Convert the rest to the Codex standard. Read the official Codex docs first; where the docs differ from the steps below, follow the docs.\n\n1. Rules: Codex has no markdown rules folder. Merge each .claude/rules/*.md into AGENTS.md under \"## Project rules\" (drop frontmatter; for a rule with paths:, write \"applies only to <paths>\").\n2. Agents: for each .claude/agents/<name>.md create .codex/agents/<name>.toml (name, description, developer_instructions = the markdown body).\n3. Commands: turn each .claude/commands/<name>.md into the skill .agents/skills/<name>/SKILL.md (frontmatter name, description; keep the body; describe $ARGUMENTS as the input).\n4. MCP: if .mcp.json exists, copy each server into .codex/config.toml as [mcp_servers.<name>] (command, args, env or url).\n\nRules:\n- Do not edit or delete anything in .claude/ or CLAUDE.md (they are the source).\n- Do not change the body of SKILL.md, agents or rules; only edit frontmatter and file names.\n- Do not invent fields. If unsure, leave it and list it under \"Needs checking\".\n- When done, print a table: files created/edited, what was done, items that need checking."},"cursor":{"vi":"Dự án này đã có bộ .claude/ (bản gốc cho Claude Code) và tôi vừa chạy lệnh chép sang Cursor. Hãy chuyển nốt phần còn lại sang đúng chuẩn Cursor. Đọc tài liệu chính thức của Cursor trước; chỗ nào tài liệu khác hướng dẫn dưới đây thì theo tài liệu.\n\n1. Rule: trong .cursor/rules/*.mdc đổi frontmatter: có paths: thì thành globs: (glob cách nhau dấu phẩy) và alwaysApply: false; không có paths: thì alwaysApply: true. Thêm description 1 dòng.\n2. Skill và agent: Cursor đọc thẳng .claude/skills và .claude/agents, không chép.\n3. Lệnh: mỗi .claude/commands/<tên>.md thành skill .cursor/skills/<tên>/SKILL.md (frontmatter name, description; thân giữ nguyên; $ARGUMENTS ghi thành mô tả đầu vào).\n4. MCP: kiểm tra .cursor/mcp.json đúng dạng { \"mcpServers\": { ... } }.\n\nQuy tắc:\n- Không sửa, không xoá gì trong .claude/ và CLAUDE.md (đó là bản gốc).\n- Không đổi phần thân của SKILL.md, agent, rule; chỉ sửa frontmatter và tên file.\n- Không bịa trường lạ. Chỗ không chắc thì để nguyên và ghi vào mục \"Cần kiểm tra\".\n- Xong thì in bảng: file đã tạo/sửa, việc đã làm, mục cần kiểm tra.","en":"This project already has the .claude/ kit (the Claude Code source) and I just ran the copy command for Cursor. Convert the rest to the Cursor standard. Read the official Cursor docs first; where the docs differ from the steps below, follow the docs.\n\n1. Rules: in .cursor/rules/*.mdc change the frontmatter: paths: becomes globs: (comma-separated globs) with alwaysApply: false; no paths: means alwaysApply: true. Add a one-line description.\n2. Skills and agents: Cursor reads .claude/skills and .claude/agents directly, do not copy.\n3. Commands: turn each .claude/commands/<name>.md into the skill .cursor/skills/<name>/SKILL.md (frontmatter name, description; keep the body; describe $ARGUMENTS as the input).\n4. MCP: check that .cursor/mcp.json has the shape { \"mcpServers\": { ... } }.\n\nRules:\n- Do not edit or delete anything in .claude/ or CLAUDE.md (they are the source).\n- Do not change the body of SKILL.md, agents or rules; only edit frontmatter and file names.\n- Do not invent fields. If unsure, leave it and list it under \"Needs checking\".\n- When done, print a table: files created/edited, what was done, items that need checking."},"copilot":{"vi":"Dự án này đã có bộ .claude/ (bản gốc cho Claude Code) và tôi vừa chạy lệnh chép sang GitHub Copilot. Hãy chuyển nốt phần còn lại sang đúng chuẩn GitHub Copilot. Đọc tài liệu chính thức của GitHub Copilot trước; chỗ nào tài liệu khác hướng dẫn dưới đây thì theo tài liệu.\n\n0. Kiểm tra trước: phải có CLAUDE.md ở gốc dự án (tạo ở Bước 03 bằng /init). Chưa có thì DỪNG, nhắc tôi làm Bước 03 trước, không tự bịa nội dung.\n1. Luật chung .github/copilot-instructions.md: lệnh vừa chạy đã chép từ CLAUDE.md. Viết lại theo chuẩn Copilot: markdown thuần, KHÔNG frontmatter; giữ mô tả dự án, công nghệ, lệnh cài/chạy/build/test, quy ước code và cấu trúc thư mục; bỏ phần chỉ Claude Code hiểu (lệnh /init, /clear, dòng @đường-dẫn để nạp file, hook, output style); đổi đường dẫn .claude/rules, .claude/agents, .claude/skills thành .github/instructions, .github/agents, .github/skills. Cuối file thêm mục ngắn liệt kê các file trong .github/instructions/ và .github/agents/ kèm 1 dòng công dụng. Giữ gọn (khoảng 2 trang), luật chi tiết để ở instructions. Lệnh chưa tạo file này thì tự chép CLAUDE.md sang rồi làm như trên.\n2. Instructions: trong .github/instructions/*.instructions.md đổi frontmatter paths: thành applyTo: \"<glob1>,<glob2>\"; không có paths: thì applyTo: \"**\".\n3. Agent: trong .github/agents/*.agent.md giữ name, description; trường Copilot không hỗ trợ thì bỏ, tools đổi sang tên công cụ của Copilot.\n4. Lệnh: mỗi .claude/commands/<tên>.md thành skill .github/skills/<tên>/SKILL.md (frontmatter name, description; thân giữ nguyên; $ARGUMENTS ghi thành mô tả đầu vào).\n5. MCP: .mcp.json ở gốc giữ nguyên (Copilot CLI và VS Code đọc được).\n6. AGENTS.md giữ cho Copilot coding agent và các AI khác; nội dung không được mâu thuẫn với .github/copilot-instructions.md.\n7. Tự kiểm tra đủ file, thiếu thì tạo bù: .github/copilot-instructions.md, AGENTS.md, .github/instructions/ (mỗi rule 1 file .instructions.md), .github/agents/ (mỗi agent 1 file .agent.md), .github/skills/ (đủ skill + skill đổi từ lệnh). Báo số file từng thư mục so với .claude/.\n\nQuy tắc:\n- Không sửa, không xoá gì trong .claude/ và CLAUDE.md (đó là bản gốc).\n- Không đổi phần thân của SKILL.md, agent, rule; chỉ sửa frontmatter và tên file.\n- Không bịa trường lạ. Chỗ không chắc thì để nguyên và ghi vào mục \"Cần kiểm tra\".\n- Xong thì in bảng: file đã tạo/sửa, việc đã làm, mục cần kiểm tra.","en":"This project already has the .claude/ kit (the Claude Code source) and I just ran the copy command for GitHub Copilot. Convert the rest to the GitHub Copilot standard. Read the official GitHub Copilot docs first; where the docs differ from the steps below, follow the docs.\n\n0. Check first: CLAUDE.md must exist at the project root (made in Step 03 with /init). If it does not, STOP and remind me to do Step 03 first; do not invent its content.\n1. Repo-wide rules .github/copilot-instructions.md: the command just copied it from CLAUDE.md. Rewrite it to the Copilot standard: plain markdown, NO frontmatter; keep the project description, tech stack, install/run/build/test commands, coding conventions and folder layout; drop what only Claude Code understands (/init, /clear, @path import lines, hooks, output styles); change the paths .claude/rules, .claude/agents, .claude/skills to .github/instructions, .github/agents, .github/skills. At the end add a short section listing the files in .github/instructions/ and .github/agents/ with one line each on what they do. Keep it short (about 2 pages); detailed rules stay in the instructions files. If the command did not create the file, copy CLAUDE.md there yourself, then do the above.\n2. Instructions: in .github/instructions/*.instructions.md change paths: to applyTo: \"<glob1>,<glob2>\"; no paths: means applyTo: \"**\".\n3. Agents: in .github/agents/*.agent.md keep name, description; drop fields Copilot does not support, map tools to Copilot tool names.\n4. Commands: turn each .claude/commands/<name>.md into the skill .github/skills/<name>/SKILL.md (frontmatter name, description; keep the body; describe $ARGUMENTS as the input).\n5. MCP: keep .mcp.json at the root as is (Copilot CLI and VS Code read it).\n6. Keep AGENTS.md for the Copilot coding agent and other AIs; it must not contradict .github/copilot-instructions.md.\n7. Check every file is there and create any that are missing: .github/copilot-instructions.md, AGENTS.md, .github/instructions/ (one .instructions.md per rule), .github/agents/ (one .agent.md per agent), .github/skills/ (all skills plus the ones converted from commands). Report the file count per folder against .claude/.\n\nRules:\n- Do not edit or delete anything in .claude/ or CLAUDE.md (they are the source).\n- Do not change the body of SKILL.md, agents or rules; only edit frontmatter and file names.\n- Do not invent fields. If unsure, leave it and list it under \"Needs checking\".\n- When done, print a table: files created/edited, what was done, items that need checking."},"google":{"vi":"Dự án này đã có bộ .claude/ (bản gốc cho Claude Code) và tôi vừa chạy lệnh chép sang Antigravity. Hãy chuyển nốt phần còn lại sang đúng chuẩn Antigravity. Đọc tài liệu chính thức của Antigravity trước; chỗ nào tài liệu khác hướng dẫn dưới đây thì theo tài liệu.\n\n1. Rule: mỗi .agents/rules/*.md thêm frontmatter trigger: có paths: thì trigger: glob kèm globs:; không có paths: thì trigger: always_on.\n2. Agent: chỉnh frontmatter .agents/agents/*.md theo chuẩn agent của Antigravity.\n3. Lệnh: mỗi .claude/commands/<tên>.md thành skill .agents/skills/<tên>/SKILL.md (frontmatter name, description; thân giữ nguyên; $ARGUMENTS ghi thành mô tả đầu vào).\n4. MCP: kiểm tra .agents/mcp_config.json đúng dạng mcpServers của Antigravity (server HTTP đổi khoá url nếu tài liệu yêu cầu).\n\nQuy tắc:\n- Không sửa, không xoá gì trong .claude/ và CLAUDE.md (đó là bản gốc).\n- Không đổi phần thân của SKILL.md, agent, rule; chỉ sửa frontmatter và tên file.\n- Không bịa trường lạ. Chỗ không chắc thì để nguyên và ghi vào mục \"Cần kiểm tra\".\n- Xong thì in bảng: file đã tạo/sửa, việc đã làm, mục cần kiểm tra.","en":"This project already has the .claude/ kit (the Claude Code source) and I just ran the copy command for Antigravity. Convert the rest to the Antigravity standard. Read the official Antigravity docs first; where the docs differ from the steps below, follow the docs.\n\n1. Rules: add a trigger to each .agents/rules/*.md frontmatter: with paths:, trigger: glob plus globs:; without paths:, trigger: always_on.\n2. Agents: fix the frontmatter of .agents/agents/*.md to the Antigravity agent format.\n3. Commands: turn each .claude/commands/<name>.md into the skill .agents/skills/<name>/SKILL.md (frontmatter name, description; keep the body; describe $ARGUMENTS as the input).\n4. MCP: check .agents/mcp_config.json matches the Antigravity mcpServers shape (rename the url key for HTTP servers if the docs say so).\n\nRules:\n- Do not edit or delete anything in .claude/ or CLAUDE.md (they are the source).\n- Do not change the body of SKILL.md, agents or rules; only edit frontmatter and file names.\n- Do not invent fields. If unsure, leave it and list it under \"Needs checking\".\n- When done, print a table: files created/edited, what was done, items that need checking."},"gemini":{"vi":"Dự án này đã có bộ .claude/ (bản gốc cho Claude Code) và tôi vừa chạy lệnh chép sang Gemini CLI. Hãy chuyển nốt phần còn lại sang đúng chuẩn Gemini CLI. Đọc tài liệu chính thức của Gemini CLI trước; chỗ nào tài liệu khác hướng dẫn dưới đây thì theo tài liệu.\n\n1. Rule: thêm vào cuối GEMINI.md mỗi rule 1 dòng @./.claude/rules/<tên>.md (import).\n2. Lệnh: mỗi .claude/commands/<tên>.md tạo .gemini/commands/<tên>.toml với description và prompt = thân markdown; $ARGUMENTS đổi thành {{args}}.\n3. Agent: chỉnh frontmatter .gemini/agents/*.md theo chuẩn subagent của Gemini CLI (tools đổi sang tên công cụ của Gemini).\n4. MCP: nếu có .mcp.json, thêm mcpServers vào .gemini/settings.json (giữ các khoá đang có).\n\nQuy tắc:\n- Không sửa, không xoá gì trong .claude/ và CLAUDE.md (đó là bản gốc).\n- Không đổi phần thân của SKILL.md, agent, rule; chỉ sửa frontmatter và tên file.\n- Không bịa trường lạ. Chỗ không chắc thì để nguyên và ghi vào mục \"Cần kiểm tra\".\n- Xong thì in bảng: file đã tạo/sửa, việc đã làm, mục cần kiểm tra.","en":"This project already has the .claude/ kit (the Claude Code source) and I just ran the copy command for Gemini CLI. Convert the rest to the Gemini CLI standard. Read the official Gemini CLI docs first; where the docs differ from the steps below, follow the docs.\n\n1. Rules: at the end of GEMINI.md add one line per rule: @./.claude/rules/<name>.md (import).\n2. Commands: for each .claude/commands/<name>.md create .gemini/commands/<name>.toml with description and prompt = the markdown body; change $ARGUMENTS to {{args}}.\n3. Agents: fix the frontmatter of .gemini/agents/*.md to the Gemini CLI subagent format (map tools to Gemini tool names).\n4. MCP: if .mcp.json exists, add mcpServers to .gemini/settings.json (keep existing keys).\n\nRules:\n- Do not edit or delete anything in .claude/ or CLAUDE.md (they are the source).\n- Do not change the body of SKILL.md, agents or rules; only edit frontmatter and file names.\n- Do not invent fields. If unsure, leave it and list it under \"Needs checking\".\n- When done, print a table: files created/edited, what was done, items that need checking."},"multi":{"vi":"Dự án này đã có bộ .claude/ (bản gốc cho Claude Code) và tôi vừa chạy lệnh chép sang Claude Code, Codex, Cursor, Copilot, Antigravity, Gemini CLI. Hãy chuyển nốt phần còn lại sang đúng chuẩn Claude Code, Codex, Cursor, Copilot, Antigravity, Gemini CLI. Đọc tài liệu chính thức của Claude Code, Codex, Cursor, Copilot, Antigravity, Gemini CLI trước; chỗ nào tài liệu khác hướng dẫn dưới đây thì theo tài liệu.\n\n1. Giữ .claude/ là bản gốc. Claude Code, Cursor, Copilot CLI đọc thẳng .claude/skills; Codex, Antigravity, Gemini CLI đọc .agents/skills.\n2. Rule: gộp .claude/rules/*.md vào AGENTS.md dưới mục \"## Quy tắc dự án\"; trong GEMINI.md thêm 1 dòng @./.claude/rules/<tên>.md cho mỗi rule.\n3. Lệnh: mỗi .claude/commands/<tên>.md thành skill .claude/skills/<tên>/SKILL.md (frontmatter name, description; thân giữ nguyên; $ARGUMENTS ghi thành mô tả đầu vào). Chép skill mới sang .agents/skills/.\n4. MCP: giữ .mcp.json (Claude Code, Copilot); từ cùng danh sách server tạo .cursor/mcp.json, .codex/config.toml [mcp_servers], .gemini/settings.json mcpServers, .agents/mcp_config.json.\n5. Copilot: lệnh đã chép CLAUDE.md thành .github/copilot-instructions.md. Viết lại theo chuẩn Copilot: markdown thuần, không frontmatter, bỏ phần chỉ Claude Code hiểu (/init, /clear, dòng @đường-dẫn, hook), giữ gọn khoảng 2 trang; luật chi tiết đã có ở AGENTS.md.\n6. Cuối file AGENTS.md, GEMINI.md và .github/copilot-instructions.md ghi: \"Sửa CLAUDE.md thì chép lại sang file này\".\n\nQuy tắc:\n- Không sửa, không xoá gì trong .claude/ và CLAUDE.md (đó là bản gốc).\n- Không đổi phần thân của SKILL.md, agent, rule; chỉ sửa frontmatter và tên file.\n- Không bịa trường lạ. Chỗ không chắc thì để nguyên và ghi vào mục \"Cần kiểm tra\".\n- Xong thì in bảng: file đã tạo/sửa, việc đã làm, mục cần kiểm tra.","en":"This project already has the .claude/ kit (the Claude Code source) and I just ran the copy command for Claude Code, Codex, Cursor, Copilot, Antigravity, Gemini CLI. Convert the rest to the Claude Code, Codex, Cursor, Copilot, Antigravity, Gemini CLI standard. Read the official Claude Code, Codex, Cursor, Copilot, Antigravity, Gemini CLI docs first; where the docs differ from the steps below, follow the docs.\n\n1. Keep .claude/ as the source. Claude Code, Cursor and Copilot CLI read .claude/skills directly; Codex, Antigravity and Gemini CLI read .agents/skills.\n2. Rules: merge .claude/rules/*.md into AGENTS.md under \"## Project rules\"; in GEMINI.md add one line @./.claude/rules/<name>.md per rule.\n3. Commands: turn each .claude/commands/<name>.md into the skill .claude/skills/<name>/SKILL.md (frontmatter name, description; keep the body; describe $ARGUMENTS as the input). Copy new skills to .agents/skills/.\n4. MCP: keep .mcp.json (Claude Code, Copilot); from the same server list create .cursor/mcp.json, .codex/config.toml [mcp_servers], .gemini/settings.json mcpServers, .agents/mcp_config.json.\n5. Copilot: the command copied CLAUDE.md to .github/copilot-instructions.md. Rewrite it to the Copilot standard: plain markdown, no frontmatter, drop what only Claude Code understands (/init, /clear, @path lines, hooks), keep it to about 2 pages; detailed rules are already in AGENTS.md.\n6. At the end of AGENTS.md, GEMINI.md and .github/copilot-instructions.md note: \"When CLAUDE.md changes, copy it here again\".\n\nRules:\n- Do not edit or delete anything in .claude/ or CLAUDE.md (they are the source).\n- Do not change the body of SKILL.md, agents or rules; only edit frontmatter and file names.\n- Do not invent fields. If unsure, leave it and list it under \"Needs checking\".\n- When done, print a table: files created/edited, what was done, items that need checking."}};
+  const TOOLS_CMD = "mkdir%20-p%20.agents/skills.html\ncp -R .claude/skills/. .agents/skills/\ncp CLAUDE.md AGENTS.md";
+  const procTechAll = k => [...new Set((PROC_TECH[k]||[]).flat())];
+  const multiLogos = (sz, cls="ml-stack") => `<span class="${cls}" style="--s:${sz}px">${AGENT_TOOLS.map(t=>`<span class="ml-i">${logoSvg(t.k, Math.round(sz*.6))}</span>`).join("")}</span>`;
+  const logoSvg = (k, sz) => { const t = TECH[k]; return t ? `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${t[2]}" fill="${t[1]}"/></svg>` : ""; };
+  const logoDots = (keys, cls, more=0) => `<span class="${cls}">${keys.filter(k=>TECH[k]).map((k,i)=>`<span class="lg-dot" style="--d:${i}" title="${TECH[k][0]}">${logoSvg(k,13)}</span>`).join("")}${more>0?`<span class="lg-more">+${more}</span>`:""}<span class="sr">${keys.filter(k=>TECH[k]).map(k=>TECH[k][0]).join(", ")}</span></span>`;
+  const logoChips = keys => keys.filter(k=>TECH[k]).map(k=>`<span class="lg-chip"><span class="lg-dot">${logoSvg(k,12)}</span>${TECH[k][0]}</span>`).join("");
+  const accWord = a => a==="public" ? "Public" : "Private";
+  const accTip  = a => ACC[a][lang];
+  let lang = (() => { try { return localStorage.getItem("hub.lang") || "vi"; } catch { return "vi"; } })();
+  const tr = k => (T[k] || {})[lang] || k;
+  const items = D.items;
+  const state = {coll:"all", type:"all", tag:"", q:"", access:"all", page:1};
+  const PAGE_SIZE = 8;
+  const COURSE_URL = "https://lms-codewebkhongkho.com/pricing";   // Lộ trình học
+
+  const ic = (n, cls="i") => `<i data-lucide="${n}" class="${cls}"></i>`;
+  const paintAvatars = () => { if (!window.hubAvatar) return;
+    document.querySelectorAll(".av[data-seed]:not(.done)").forEach(el => {
+      el.innerHTML = `<img alt="" src="${window.hubAvatar(el.dataset.seed)}">`; el.classList.add("done"); }); };
+  const paintIcons = () => { if (window.lucide) lucide.createIcons({attrs:{"aria-hidden":"true"}}); paintAvatars(); };
+  window.addEventListener("hub-avatars-ready", paintAvatars);
+  const mdTheme = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark" ? "dark" : "default";
+  let _mmid=0;
+  function paintMermaid(el){
+    if (!window.mermaid || !el) return;
+    try {
+      const dark = mdTheme()==="dark";
+      const H = +(el.dataset.hue||210);
+      mermaid.initialize({ startOnLoad:false, securityLevel:"strict", theme:"base",
+        themeVariables:{
+          fontFamily:'"Be Vietnam Pro",system-ui,sans-serif', fontSize:"13px",
+          primaryColor: dark?`hsl(${H} 42% 22%)`:`hsl(${H} 78% 96%)`,
+          primaryBorderColor:`hsl(${H} 65% ${dark?"58%":"52%"})`,
+          primaryTextColor: dark?"#e8eaf0":"#1d2129",
+          lineColor:`hsl(${H} 55% ${dark?"60%":"52%"})`,
+          secondaryColor: dark?`hsl(${(H+40)%360} 42% 24%)`:`hsl(${(H+40)%360} 78% 95%)`,
+          tertiaryColor: dark?"#1e222b":"#f3f4f7",
+          clusterBkg: dark?"#1a1d25":"#f7f8fb", clusterBorder:`hsl(${H} 40% ${dark?"40%":"78%"})`
+        },
+        flowchart:{ useMaxWidth:true, curve:"basis", htmlLabels:true, padding:10 } });
+      const nodes=[...el.querySelectorAll(".mermaid:not([data-processed])")];
+      nodes.forEach(n=>{ if(!n.id) n.id="mmd"+(_mmid++); });
+      if (nodes.length) mermaid.run({nodes});
+    } catch(e){ console.warn("mermaid", e); }
+  }
+  const courseNote = (txt) => COURSE_URL
+    ? `<a class="note-lock note-cta" href="${COURSE_URL}" target="_blank" rel="noopener">${ic("graduation-cap")} <span>${txt}</span> ${ic("arrow-right")}</a>`
+    : `<p class="note-lock">${ic("graduation-cap")} ${txt}</p>`;
+  function renderFlows(flows){
+    return flows.map(f => f.type==="mermaid"
+      ? `<div class="mermaid">${f.code.replace(/</g,"&lt;")}</div>`
+      : `<pre class="ascii">${esc(f.code)}</pre>`).join("");
+  }
+  window.addEventListener("hub-mermaid-ready", ()=>{ const v=document.querySelector("#flowView"); if(v) paintMermaid(v); });
+  const hue = s => [...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0, 7);
+  const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const tagLabel = k => (TAGS[k]||TAGS.other)[lang];
+  const tagIcon = k => (TAGS[k]||TAGS.other).icon;
+  const typeLabel = t => TYPES[t][lang];
+  const groupLabel = g => (GROUPS[g]||{vi:g,en:g})[lang];
+  const iconFor = it => ic(it.type==="start" ? "rocket" : it.type==="process" ? "list-ordered" : tagIcon(it.tags[0]));
+  // bỏ dấu tiếng Việt để tìm không phân biệt dấu
+  const fold = s => (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"d").toLowerCase();
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  function hl(text){
+    const t = esc(text);
+    const q = (state.q||"").trim();
+    if (!q) return t;
+    const terms = q.split(/\s+/).filter(Boolean).map(reEsc);
+    if (!terms.length) return t;
+    // chỉ tô từ BẮT ĐẦU bằng từ khoá (đầu từ), không tô giữa từ như "sto[rag]e"
+    try {
+      const re = new RegExp("(^|[^A-Za-z0-9À-ỹ])((?:"+terms.join("|")+")[A-Za-zÀ-ỹ0-9]*)","gi");
+      return t.replace(re, (m,b,w)=> b+"<mark class=\"hl\">"+w+"</mark>");
+    } catch { return t; }
+  }
+  const descOf = it => (it.simple && it.simple[lang]) || it.desc;
+  // kho tìm kiếm: title + mô tả + slug + lệnh + tags + mục lục + nhóm + loại (đã bỏ dấu)
+  function hay(it){
+    if (it._hayLang !== lang){
+      // KHÔNG đưa mục lục (toc) vào tìm kiếm -> tránh nhiễu: 1 heading lạ làm match sai.
+      // CÓ đưa tên các file con (vd unit-tests-rules/mocking-fidelity) -> gõ "mocking"/"async" ra được.
+      const fileNames = (it.files||[]).map(f => (f.path.split("/").pop()||"").replace(/\.md$/,"").replace(/[-_]/g," ")).join(" ");
+      const parts = [it.title, descOf(it), it.slug, it.invoke, it.motto,
+        (it.tags||[]).map(tagLabel).join(" "), fileNames,
+        groupLabel(it.group||""), typeLabel(it.type)];
+      it._hay = fold(parts.filter(Boolean).join("  "));
+      it._hayTitle = fold(it.title||"");
+      it._hayLang = lang;
+    }
+    return it;
+  }
+  // điểm liên quan: khớp đầu-từ; tất cả từ khoá phải khớp (AND); ưu tiên tiêu đề
+  function searchScore(it){
+    const terms = (state.qFold||"").split(/\s+/).filter(Boolean);
+    if (!terms.length) return 0;
+    hay(it);
+    let score = 0;
+    for (const raw of terms){
+      const t = reEsc(raw);
+      const wb = new RegExp("(?:^|[^a-z0-9])"+t);                 // đầu một từ bất kỳ
+      if (!wb.test(it._hay)) return -1;                          // thiếu 1 từ -> loại
+      if (new RegExp("(?:^|[^a-z0-9])"+t+"(?:$|[^a-z0-9])").test(it._hayTitle)) score += 100; // trùng nguyên từ ở tiêu đề
+      else if (wb.test(it._hayTitle)) score += 60;              // đầu từ trong tiêu đề
+      else score += 20;                                         // khớp ở nơi khác
+      if (fold(it.slug||"") === raw || fold(it.invoke||"").replace(/^\//,"") === raw) score += 40; // trùng slug/lệnh
+    }
+    return score;
+  }
+
+  try { const th = localStorage.getItem("hub.theme"); if (th) document.documentElement.dataset.theme = th; } catch {}
+  $("#themeBtn").onclick = () => {
+    const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const nx = cur === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = nx;
+    try { localStorage.setItem("hub.theme", nx); } catch {}
+  };
+  $("#langBtn").onclick = () => { lang = lang === "vi" ? "en" : "vi"; try { localStorage.setItem("hub.lang", lang); } catch {}
+    document.documentElement.lang = lang; applyLang(); };
+
+  const repoOf = c => D.repos[c==="all"?"master":c];
+  const ghAll = $("#ghAll");
+  if (ghAll) ghAll.href = D.repos.master;
+  const cb = $("#courseBtn");
+  if (cb) {
+    if (COURSE_URL) { cb.href = COURSE_URL; cb.target = "_blank"; cb.rel = "noopener"; }
+    else { cb.onclick = (e)=>{ e.preventDefault(); toast(tr("courseSoon")); }; }
+  }
+  // FAB lên đầu & hiệu ứng scroll-edge cho Liquid Glass header
+  const fab = $("#toTop");
+  const topHeader = $("header.top");
+  addEventListener("scroll", () => {
+    fab.classList.toggle("show", scrollY > 560);
+    if (topHeader) topHeader.classList.toggle("scrolled", scrollY > 8);
+  }, {passive:true});
+  fab.onclick = () => scrollTo({top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+
+  const genDate = $("#genDate");
+  if (genDate) genDate.textContent = D.generated;
+
+  function updateHeroStats(){
+    const hc = $("#heroCount"), hs = $("#heroSets"), ht = $("#heroTools");
+    if (hc) hc.textContent = items.length;
+    if (hs) hs.textContent = Object.keys(COLL).filter(k => items.some(i => i.source === k)).length;
+    if (ht) ht.textContent = AGENT_TOOLS.length;
+  }
+
+  function applyLang(){
+    $("#langLbl").textContent = lang.toUpperCase();
+    const ghAllEl = $("#ghAll");
+    if (ghAllEl) ghAllEl.href = repoOf(state.coll);
+    document.querySelectorAll("[data-t]").forEach(el => el.textContent = tr(el.dataset.t));
+    $("#q").placeholder = tr("search");
+    updateHeroStats();
+    buildGuide(); buildTools(); buildSdlc(); buildProc(); buildColls(); buildTabs(); buildAcc(); buildTags(); render(); paintIcons();
+  }
+
+  function buildTools(){
+    const sec = $("#tools"); if (!sec) return;
+    const tiles = AGENT_TOOLS.map((t,i)=>`<div class="tl${t.native?" native":""}" style="--i:${i}" role="button" tabindex="0" data-tool="${t.k}" aria-label="${TECH[t.k][0]} · ${esc(tr("toolsTree"))}">
+        <div class="tl-hd">
+          <span class="tl-logo">${logoSvg(t.k,20)}</span>
+          <span class="tl-name"><b>${TECH[t.k][0]}</b>${t.native?`<em>${tr("toolsNative")}</em>`:""}</span>
+          <span class="tl-go" aria-hidden="true">${ic("arrow-up-right")}</span>
+        </div>
+        <div class="tl-paths"><code>${t.skill}</code></div>
+      </div>`).join("");
+    sec.innerHTML = foldHeader("blocks", tr("toolsTitle"), tr("toolsSub"), 1) + `
+      <div class="fold-b">
+        <div class="tl-grid">${tiles}</div>
+        <div class="tl-how">
+          <span class="tl-how-lbl">${ic("terminal")} <b>${tr("toolsQuick")}</b></span>
+          <pre class="tl-cmd"><code>${esc(TOOLS_CMD)}</code></pre>
+          <button class="btn" id="toolsCopy">${ic("copy")} ${tr("copyCmd")}</button>
+        </div>
+      </div>`;
+    $("#toolsCopy").onclick = () => copy(TOOLS_CMD, tr("toolsCopied"));
+    sec.querySelectorAll("[data-tool]").forEach(el => {
+      el.onclick = () => openTool(el.dataset.tool);
+      el.onkeydown = e => { if (e.key==="Enter"||e.key===" ") { e.preventDefault(); openTool(el.dataset.tool); } };
+    });
+    applyFold(sec, "tools_v2", false, false);
+  }
+  function toolTreeRows(k){
+    const pick = txt => { const [vi, en] = txt.split("|"); return lang==="en" && en ? en : vi; };
+    const rows = TOOL_TREE[k].split("\n").map(line => {
+      const m = line.match(/^([│├└─\s]*)(.*?)(?:\s+#\s*(.*))?$/);
+      return {con:m[1], name:m[2], note:m[3] ? pick(m[3]) : "", d:m[1].length/4};
+    });
+    let html = `<button type="button" class="lt-full" title="${tr("treeFull")}" aria-label="${tr("treeFull")}">${ic("maximize-2")}</button><button type="button" class="lt-all" title="${tr("treeCollapse")}" aria-label="${tr("treeCollapse")}">${ic("copy-minus","i lt-all-c")}${ic("copy-plus","i lt-all-e")}</button>`, open = [];
+    rows.forEach((r, i) => {
+      while (open.length && open[open.length-1] >= r.d) { html += "</div></div>"; open.pop(); }
+      const dir = /\/$/.test(r.name), home = r.name.startsWith("~");
+      let n = 0; if (dir) for (let j = i+1; j < rows.length && rows[j].d > r.d; j++) n++;
+      const kids = n > 0;
+      const icon = home ? ic("house") : dir ? (kids ? ic("folder","i lt-f-shut")+ic("folder-open","i lt-f-open") : ic("folder")) : ic("file-text");
+      html += `<div class="lt-row${dir?" dir":""}${kids?" tog":""}${kids&&r.d?" sub":""}"${kids?` role="button" tabindex="0" aria-expanded="true"`:""}>${r.con?`<span class="lt-con">${esc(r.con)}</span>`:""}<span class="lt-chev">${kids?ic("chevron-right"):""}</span>${icon}<b>${esc(r.name)}</b>${kids?`<span class="lt-more">+${n}</span>`:""}${r.note?`<span class="lt-note">${esc(r.note)}</span>`:""}</div>`;
+      if (kids) { html += `<div class="lt-grp"><div class="lt-kids">`; open.push(r.d); }
+    });
+    return html + "</div></div>".repeat(open.length);
+  }
+  // Bấm thư mục để thu gọn / mở ra như VS Code: chỉ đổi class, CSS lo hiệu ứng trượt.
+  function treeToggle(row){
+    const shut = row.classList.toggle("shut");
+    row.setAttribute("aria-expanded", String(!shut));
+    treeAllSync(row.closest(".tp-tree"));
+  }
+  // Nút góc phải cây: còn folder con nào mở thì thu gọn hết (giữ gốc), không thì mở hết.
+  function treeAllSync(tree){
+    const subs = [...tree.querySelectorAll(".lt-row.sub")], allShut = subs.length && subs.every(x => x.classList.contains("shut"));
+    tree.classList.toggle("all-shut", !!allShut);
+    const b = tree.querySelector(".lt-all"); if (b) { const t = tr(allShut ? "treeExpand" : "treeCollapse"); b.title = t; b.setAttribute("aria-label", t); }
+  }
+  function treeAll(tree){
+    const shut = !tree.classList.contains("all-shut");
+    tree.querySelectorAll(".lt-row.tog").forEach(x => { const s = shut && x.classList.contains("sub"); x.classList.toggle("shut", s); x.setAttribute("aria-expanded", String(!s)); });
+    treeAllSync(tree);
+  }
+  document.addEventListener("click", e => { const b = e.target.closest(".tp-tree .lt-all"); if (b) treeAll(b.closest(".tp-tree")); });
+  document.addEventListener("click", e => { const row = e.target.closest(".tp-tree .lt-row.tog"); if (row) treeToggle(row); });
+  document.addEventListener("keydown", e => { if (e.key!=="Enter"&&e.key!==" ") return; const row = e.target.closest && e.target.closest(".tp-tree .lt-row.tog"); if (row) { e.preventDefault(); treeToggle(row); } });
+  function toolPanelHtml(k){
+    const multi = k==="multi", t = AGENT_TOOLS.find(x=>x.k===k);
+    const pick = txt => { const [vi, en] = txt.split("|"); return lang==="en" && en ? en : vi; };
+    const map = (TOOL_MAP[k]||[]).map(([a,b])=>`<div class="tp-m"><code>${esc(a)}</code>${ic("arrow-right")}${b.startsWith("~")?`<span>${esc(pick(b.slice(1)))}</span>`:`<code>${esc(b)}</code>`}</div>`).join("");
+    const cmd = TOOL_CMD[k], prompt = TOOL_PROMPT[k] && (lang==="en" ? TOOL_PROMPT[k].en : TOOL_PROMPT[k].vi);
+    return `
+      <div class="l-hero tp-hero">${multi?multiLogos(30,"tp-logo-multi"):`<span class="tl-logo tp-logo">${logoSvg(k,28)}</span>`}
+        <div><h3 id="learnToolTitle">${multi?tr("multiTitle"):TECH[k][0]}</h3><p>${multi?tr("multiSub"):`${lang==="vi"?t.nvi:t.nen} ${tr("tpSub")}`}</p></div></div>
+      <div class="l-tree-wrap tp-tree-w"><div class="l-sub">${ic("folder-tree")} ${tr("tpTreeH")}</div><div class="l-tree tp-tree">${toolTreeRows(k)}</div></div>
+      ${map?`<div class="l-tree-wrap tp-map-w"><div class="l-sub">${ic("repeat")} ${tr("tpMapH")}</div><div class="tp-map">${map}</div></div>`:""}
+      ${cmd?`<div class="l-tree-wrap tp-cmd-w"><div class="l-sub">${ic("terminal")} ${tr("tpCmdH")}</div><div class="tp-cmd"><pre class="tl-cmd"><code>${esc(cmd)}</code></pre><button class="btn" id="tpCopy">${ic("copy")} ${tr("copyCmd")}</button></div><p class="tp-hint">${tr("tpCmdHint")}</p></div>`:""}
+      ${prompt?`<div class="l-tree-wrap tp-prompt-w"><div class="l-sub">${ic("wand-sparkles")} ${tr("tpPromptH")}</div><pre class="tp-prompt">${esc(prompt)}</pre><button class="btn" id="tpCopyP">${ic("copy")} ${tr("copyPrompt")}</button></div>`:""}
+      <p class="tl-note tp-note">${ic("info")} ${tr("tpNote")}</p>`;
+  }
+  let learnAi = (() => { try { return localStorage.getItem("hub.html") || "claudecode"; } catch { return "claudecode"; } })();
+  function setLearnAi(k, focusTab){
+    if (k!=="multi" && !AGENT_TOOLS.some(t=>t.k===k)) k = "claudecode";
+    learnAi = k; try { localStorage.setItem("hub.html", k); } catch {}
+    if (DW) { if (DW.on) setDraw(false); drawReset(); }
+    $("#learnAiH").textContent = tr("learnAiH");
+    $("#learnAi").innerHTML = AGENT_TOOLS.map(t=>`<button class="l-ai-b" role="tab" data-ai="${t.k}" aria-selected="${t.k===k}" tabindex="${t.k===k?0:-1}"><span class="l-ai-lg">${logoSvg(t.k,16)}</span>${TECH[t.k][0]}</button>`).join("")
+      + `<button class="l-ai-b" role="tab" data-ai="multi" aria-selected="${k==="multi"}" tabindex="${k==="multi"?0:-1}"><span class="l-ai-lg ml-wrap">${multiLogos(20)}</span>${tr("multiTab")}</button>`;
+    const claude = k==="claudecode", other = $("#learnOther");
+    const ct = $("#learnClaude .l-tree"); if (ct && !ct.dataset.full) { ct.dataset.full = "1"; ct.classList.add("tp-tree"); ct.setAttribute("aria-label", ".claude"); }
+    if (ct) ct.innerHTML = toolTreeRows("claudecode");
+    $("#learnClaude").hidden = !claude; other.hidden = claude;
+    $("#learn").setAttribute("aria-labelledby", claude ? "learnTitle" : "learnToolTitle");
+    if (!claude) { other.innerHTML = toolPanelHtml(k); const c = $("#tpCopy"); if (c) c.onclick = () => copy(TOOL_CMD[k], tr("toolsCopied")); const cp = $("#tpCopyP"); if (cp) cp.onclick = () => copy(lang==="en" ? TOOL_PROMPT[k].en : TOOL_PROMPT[k].vi, tr("toolsCopied")); }
+    $("#learnAi").querySelectorAll(".l-ai-b").forEach((b,i,all)=>{
+      b.onclick = () => { setLearnAi(b.dataset.ai, true); learnHash(); $("#learn").scrollTop = 0; };
+      b.onkeydown = e => { const d = e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0; if(!d) return; e.preventDefault(); setLearnAi(all[(i+d+all.length)%all.length].dataset.ai, true); learnHash(); };
+    });
+    paintIcons(); requestAnimationFrame(() => typeof fitLearn === "function" && fitLearn());
+    if (focusTab) { const b = $(`#learnAi [data-ai="${k}"]`); b?.focus(); b?.scrollIntoView?.({block:"nearest",inline:"nearest"}); }
+  }
+  function openTool(k){ openLearn(null, k); }
+  function buildSdlc(){
+    const cards = STAGES.map((st,idx)=>{
+      return `<button class="stage${st.n===6?" hl":""}" style="--i:${idx}" data-agent="${st.agent}" title="${st.vi}">
+        <span class="st-top"><span class="st-no">0${st.n}</span><span class="st-ic">${ic(st.ic)}</span></span>
+        <span class="st-head"><b>${st.en}</b><small>${st.vi}</small></span>
+        <span class="st-art">${esc(st.art)}</span>
+        <span class="st-desc">${lang==="vi"?st.dvi:st.den}</span>
+        ${logoDots(STAGE_TECH[idx]||[],"st-tech")}
+      </button>`;
+    }).join("");
+    $("#sdlc").innerHTML = foldHeader("git-branch-plus", tr("sdlcTitle"), tr("sdlcSub"), 3) + `
+      <div class="fold-b">
+        <div class="sdlc-flow">${cards}</div>
+        <div class="sdlc-loop-pill">${ic("refresh-cw")} <span>${tr("sdlcLoop")}</span></div>
+      </div>`;
+    $("#sdlc").querySelectorAll("[data-agent]").forEach(b=>b.onclick=()=>open(b.dataset.agent));
+    applyFold($("#sdlc"), "sdlc_v2", false, false);
+    if (sdlcSeen) $("#sdlc").classList.add("in");
+  }
+  // ===== Quy trình theo từng đợt: tab quy trình → đợt (chặng) → bước + bộ skill + prompt khởi động =====
+  const PROCS = window.HUB_PROCESSES || [];
+  const pstate = { key: (PROCS[0]||{}).key, ph: 0 };
+  const L = o => (o && (o[lang] || o.vi)) || "";
+  const itemName = it => it.type==="command" ? "/"+it.slug.split("/").pop().replace(/\.md$/,"") : it.slug.split("/").pop().replace(/\.md$/,"");
+  function batchPrompt(pr, ph, n){
+    // Prompt 1 đợt: checklist bước + file tiến độ + khối báo cáo cố định cuối đợt để học viên biết
+    // đợt đã ĐẠT chưa và đợt nào copy tiếp (không bỏ sót bước).
+    const total = pr.phases.length, next = pr.phases[n], en = lang==="en";
+    const progress = `docs/99-ghi-chu/tien-do-${pr.key}.md`;
+    const list = ph.steps.map(s=>`- [ ] ${L(s.badge)}: ${L(s.title)}`).join("\n");
+    const kit = ph.items.map(id=>items.find(i=>i.id===id)).filter(Boolean).map(it=>`${it.type} ${itemName(it)}`).join(", ");
+    const priv = pr.access==="private";
+    const steps = pr.phases.reduce((a,p)=>a+p.steps.length,0);
+    const tpl = `# Tiến độ dự án — <tên dự án>
+Cập nhật: YYYY-MM-DD
+ĐANG Ở: Bước NN — <tên bước> (đợt n/m nếu đang ở Bước 10)
+TIẾP THEO: <việc cụ thể> → copy prompt Bước NN trên trang Quy trình
+
+| Bước | Tên | Trạng thái | Bằng chứng |
+| --- | --- | --- | --- |`;
+    const nextLine = next
+      ? (en ? `NEXT: copy BATCH ${n+1}/${total} (${L(next.title)}) on Agent Hub` : `TIẾP THEO: copy ĐỢT ${n+1}/${total} (${L(next.title)}) trên Agent Hub`)
+      : (en ? `NEXT: process complete, run a final review of every step in ${progress}` : `TIẾP THEO: xong quy trình, rà lại toàn bộ bước trong ${progress}`);
+    const redo = en
+      ? `NEXT: redo <unfinished step> (${next ? `do NOT copy batch ${n+1} yet` : "the process is not complete yet"})`
+      : `TIẾP THEO: làm lại <bước chưa đạt> (${next ? `CHƯA copy đợt ${n+1}` : "chưa coi là xong quy trình"})`;
+    return en
+      ? `Do BATCH ${n}/${total} (${L(ph.eyebrow)} · ${L(ph.title)}, ${L(ph.hint)}) of the process "${L(pr.title)}".
+Guide: ${L(pr.file)}${priv?" (Private repo, needs access)":""}. Open the ${L(ph.eyebrow)} section. If you cannot open the link, ask me to paste that section; do not guess its content.
+
+BEFORE YOU START
+1. Read ${progress} if it exists. If an earlier batch is not PASSED, stop and tell me which step to finish first. If the file does not exist, scan the project for evidence and create it with one row per step (all ${steps} steps), using exactly this template (keep the Vietnamese labels, other tools read them):
+${tpl}
+Status: ⬜ not started · 🟡 in progress · ✅ done · ⏭ deferred.
+2. This batch's steps (set their rows to 🟡 when you start):
+${list}
+
+FOR EACH STEP (strictly in the order above, never skip or merge steps)
+- Read the step's detailed guide, run its "Practice prompt" with my project's details.
+- Decide for me: pick the best option yourself (technology, libraries, structure, config, anything a non-technical person would only guess at) and write one line "Chosen: X because Y (can change later)". Only ask when you need something only I have or only I may decide: API keys, passwords, accounts, money, irreversible actions (deleting real data, deploying for real, changing domains), business or legal rules the docs do not cover. Ask few questions at once, in plain words, recommended option first.
+- Check the result against the step's "Expected result" (if missing, against the step's goal) with real evidence: file paths, commands that were run and their output, test results, URLs.
+- Only set a row to ✅ in ${progress} when there is evidence (file path / command / URL in the Bằng chứng column), then update the Cập nhật, ĐANG Ở and TIẾP THEO lines. Unfinished, or waiting on me (account, key, decision) → keep 🟡 and write what is missing; deferred → ⏭ with the reason.
+- Report briefly, then ask me before moving to the next step.
+
+Use what is already in .claude/ (or the skills folder of the tool you use, e.g. .agents/skills/): ${kit||"(none needed)"}. If something is missing, tell me to get it from Agent Hub; do not invent it. Do not assume results; ask me when information is missing.
+
+WHEN THE BATCH ENDS (or when I ask "where are we?"), always end with exactly this block:
+=== BATCH ${n}/${total} REPORT ===
+Status: PASSED | NOT PASSED
+- [x] Step NN: <title> | evidence: <file / command / result>
+- [ ] Step NN: <title> | missing: <what is missing>
+Open items for me: <account, key, decision; or "none">
+ĐANG Ở: Step NN/${steps} — <title>
+${nextLine}
+(if NOT PASSED, the last line must be: ${redo})
+===
+Only report PASSED when every step of this batch is ✅ in ${progress} (⏭ only with a reason I agreed to).`
+      : `Làm ĐỢT ${n}/${total} (${L(ph.eyebrow)} · ${L(ph.title)}, ${L(ph.hint)}) của quy trình "${L(pr.title)}".
+Hướng dẫn: ${L(pr.file)}${priv?" (repo Private, cần quyền)":""}. Mở đúng phần ${L(ph.eyebrow)}. Không mở được link thì nhờ tôi dán nội dung phần đó, không tự đoán.
+
+TRƯỚC KHI LÀM
+1. Đọc ${progress} nếu đã có. Đợt trước chưa ĐẠT thì dừng lại, báo tôi bước nào cần làm xong trước. Chưa có file thì quét dự án tìm bằng chứng rồi tạo mới, mỗi bước của quy trình 1 dòng (đủ ${steps} bước), đúng khung này:
+${tpl}
+Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · ⏭ để sau.
+2. Các bước của đợt này (bắt đầu làm thì chuyển dòng tương ứng sang 🟡):
+${list}
+
+MỖI BƯỚC (đúng thứ tự trên, không bỏ, không gộp bước)
+- Đọc hướng dẫn chi tiết của bước, chạy "Prompt thực hành" của bước với thông tin dự án của tôi.
+- Đối chiếu kết quả với mục "Kết quả cần có" của bước (không có thì với mục tiêu của bước) bằng bằng chứng thật: đường dẫn file, lệnh đã chạy và output, kết quả test, URL.
+- Tự quyết giúp tôi: tự chọn phương án tối ưu (công nghệ, thư viện, cấu trúc, cấu hình, những gì người không rành kỹ thuật chỉ chọn theo cảm tính) và ghi 1 dòng "Đã chọn: X vì Y (đổi được sau)". Chỉ hỏi khi cần thứ chỉ tôi có hoặc chỉ tôi được quyết: API key, mật khẩu, tài khoản, chi phí, thao tác không đảo ngược (xoá dữ liệu thật, deploy thật, đổi domain), quy tắc nghiệp vụ hoặc pháp lý tài liệu chưa có. Hỏi ít, gom một lần, lời thường, phương án khuyên dùng đứng đầu.
+- Chỉ ghi ✅ cho dòng của bước trong ${progress} khi có bằng chứng (cột Bằng chứng ghi file / lệnh / URL), rồi cập nhật dòng Cập nhật, ĐANG Ở, TIẾP THEO. Chưa xong hoặc đang chờ tôi (tài khoản, key, quyết định) thì để 🟡 và ghi rõ thiếu gì; để sau thì ⏭ kèm lý do.
+- Báo kết quả ngắn gọn rồi hỏi tôi trước khi sang bước kế.
+
+Dùng các mục có sẵn trong .claude/ (hoặc thư mục skill của công cụ bạn dùng, vd .agents/skills/): ${kit||"(không cần)"}. Mục nào chưa có thì nhắc tôi tải từ Agent Hub, không tự bịa. Không giả định kết quả; thiếu thông tin thì hỏi lại.
+
+KHI HẾT ĐỢT (hoặc khi tôi hỏi "đang tới đâu?"), luôn kết thúc bằng đúng khối này:
+=== BÁO CÁO ĐỢT ${n}/${total} ===
+Trạng thái: ĐẠT | CHƯA ĐẠT
+- [x] Bước NN: <tên bước> | bằng chứng: <file / lệnh / kết quả>
+- [ ] Bước NN: <tên bước> | còn thiếu: <thiếu gì>
+Việc chờ tôi: <tài khoản, key, quyết định; hoặc "không có">
+ĐANG Ở: Bước NN/${steps} — <tên bước>
+${nextLine}
+(nếu CHƯA ĐẠT thì dòng cuối phải là: ${redo})
+===
+Chỉ báo ĐẠT khi mọi bước của đợt đều ✅ trong ${progress} (⏭ chỉ khi có lý do và tôi đã đồng ý).`;
+  }
+  function buildProc(){
+    const sec = $("#process"); if (!sec) return;
+    if (!PROCS.length) { sec.hidden = true; return; }
+    const pr = PROCS.find(p=>p.key===pstate.key) || PROCS[0];
+    if (pstate.ph >= pr.phases.length) pstate.ph = 0;
+    const ph = pr.phases[pstate.ph];
+    sec.style.setProperty("--pc", pr.color);
+    const burst = pstate.burst; pstate.burst = null;   // hiệu ứng chỉ chạy 1 lần ngay sau khi bấm
+    const tabs = PROCS.map(p=>{
+      const n = p.phases.reduce((a,x)=>a+x.steps.length,0);
+      const on = p.key===pr.key;
+      return `<button class="proc-tab" role="tab" data-proc="${p.key}" aria-selected="${on}" tabindex="${on?0:-1}" style="--tc:${p.color}">
+        <span class="pt-ic">${ic(p.icon)}</span>
+        <span class="pt-tx"><b>${esc(L(p.label))}</b><small>${n} ${tr("procSteps")} · ${p.phases.length} ${tr("procBatch").toLowerCase()}</small></span>
+        ${logoDots(procTechAll(p.key).slice(0,4),"pt-tech",procTechAll(p.key).length-4)}
+      </button>`;
+    }).join("");
+    const nav = pr.phases.map((x,i)=>`<button class="pn" role="tab" data-ph="${i}" aria-selected="${i===pstate.ph}" tabindex="${i===pstate.ph?0:-1}">
+        <span class="no">${i+1}</span><span class="pn-tx"><b>${esc(L(x.title))}</b><small>${esc(L(x.hint).split("·")[0].trim())}</small></span></button>`).join("");
+    const steps = ph.steps.map(s=>`<li><a href="${esc(L(pr.file))}#${esc(s.id)}" target="_blank" rel="noopener"><span class="bd">${esc(L(s.badge))}</span><span class="st-txt">${esc(L(s.title))}</span><span class="st-ext" aria-hidden="true">${ic("arrow-up-right")}</span></a></li>`).join("");
+    const kit = ph.items.map(id=>items.find(i=>i.id===id)).filter(Boolean).map(it=>{
+      const t=TYPES[it.type];
+      return `<button class="kit" data-item="${esc(it.id)}" style="--tc:${t.color}" title="${esc((it.simple&&L(it.simple))||it.desc||"")}">${ic(t.icon)}<span>${esc(itemName(it))}</span></button>`;
+    }).join("");
+    const last = pstate.ph >= pr.phases.length-1;
+    sec.innerHTML = foldHeader("list-checks", tr("procTitle"), tr("procSub"), 2) + `
+      <div class="fold-b">
+        <div class="sx-wrap" data-more="procMoreTab"><div class="proc-tabs" role="tablist" aria-label="${esc(tr("procTitle"))}">${tabs}</div><button type="button" class="sx-more l" hidden></button><button type="button" class="sx-more r" hidden></button></div>
+        <div class="proc-body${burst?" fx-in":""}">
+          <div class="sx-wrap" data-more="procMoreBatch"><div class="proc-nav" role="tablist" aria-label="${esc(tr("procBatch"))}">${nav}</div><button type="button" class="sx-more l" hidden></button><button type="button" class="sx-more r" hidden></button></div>
+          <div class="proc-panel" role="tabpanel">
+            <div class="pp-top">
+              <div>
+                <div class="pp-eb">${tr("procBatch")} ${pstate.ph+1}/${pr.phases.length} · ${esc(L(ph.eyebrow))}</div>
+                <h3 class="pp-t">${esc(L(ph.title))}</h3>
+              </div>
+              <div class="proc-links">
+                <a class="btn ghost" href="${esc(L(pr.file))}" target="_blank" rel="noopener">${ic("github")} ${tr("procFile")} <span class="acc-tag ${ACC[pr.access].cls}">${accWord(pr.access)}</span></a>
+              </div>
+            </div>
+            ${((PROC_TECH[pr.key]||[])[pstate.ph]||[]).length?`<div class="pp-tech">${logoChips(PROC_TECH[pr.key][pstate.ph])}</div>`:""}
+            <div class="pp-sec"><h4>${ic("list-ordered")} ${tr("procStepsH")}</h4><ol class="pp-steps">${steps}</ol></div>
+            ${kit?`<div class="pp-sec"><h4>${ic("puzzle")} ${tr("procKitH")}</h4><div class="pp-kit">${kit}</div></div>`:""}
+            <div class="pp-go">
+              <button class="btn primary" id="procCopy">${ic("copy")} ${tr("procCopy")}</button>
+              ${last?"":`<button class="btn" id="procNext">${tr("procNext")} ${ic("arrow-right")}</button>`}
+              <small>${esc(tr("procHint").replace("{key}", pr.key))}</small>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const tabKeys = (sel, onPick) => sec.querySelectorAll(sel).forEach((b,i,all)=>{
+      b.onclick = e => onPick(b, e);
+      b.onkeydown = e => { const d = e.key==="ArrowRight"||e.key==="ArrowDown"?1:e.key==="ArrowLeft"||e.key==="ArrowUp"?-1:0; if(!d) return; e.preventDefault(); const nb=all[(i+d+all.length)%all.length]; onPick(nb); };
+    });
+    tabKeys(".proc-tab", (b, e)=>{ const r=b.getBoundingClientRect();
+      pstate.burst = e && e.clientX ? {x:Math.round(e.clientX-r.left)+"px", y:Math.round(e.clientY-r.top)+"px"} : {x:"50%", y:"50%"};
+      pstate.key=b.dataset.proc; pstate.ph=0; history.replaceState(null,"","#process-"+pstate.key); buildProc(); paintIcons(); sec.querySelector(`[data-proc="${pstate.key}"]`)?.focus(); });
+    tabKeys(".pn", b=>{ pstate.ph=+b.dataset.ph; buildProc(); paintIcons(); sec.querySelector(`.pn[data-ph="${pstate.ph}"]`)?.focus(); });
+    sec.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>open(b.dataset.item));
+    $("#procCopy").onclick = () => copy(batchPrompt(pr, ph, pstate.ph+1), tr("procCopied"));
+    const nx=$("#procNext"); if (nx) nx.onclick = () => { pstate.ph++; buildProc(); paintIcons(); sec.querySelector(".proc-panel")?.scrollIntoView({block:"nearest",behavior:"smooth"}); };
+    sec.querySelector(".proc-tab[aria-selected=true]")?.scrollIntoView?.({block:"nearest",inline:"nearest"});
+    applyFold(sec, "process_v2", false, false);
+    sec.querySelectorAll(".sx-wrap").forEach(moreHint);
+  }
+  // Hàng cuộn ngang: hiện "… +N" ở mép để biết còn mục bị khuất; bấm để cuộn tới.
+  function moreHint(wrap){
+    const row = wrap.firstElementChild, [bl, br] = wrap.querySelectorAll(".sx-more");
+    const upd = () => {
+      const r = row.getBoundingClientRect(), kids = [...row.children];
+      const hidR = kids.filter(k=>k.getBoundingClientRect().right > r.right+4), hidL = kids.filter(k=>k.getBoundingClientRect().left < r.left-4);
+      const set = (b, list, dir) => { b.hidden = !list.length; wrap.classList.toggle("more-"+dir, !!list.length); if (!list.length) return;
+        const label = tr(wrap.dataset.more).replace("{n}", list.length);
+        b.innerHTML = dir==="r" ? `<span>… +${list.length}</span>${ic("chevron-right")}` : `${ic("chevron-left")}<span>+${list.length} …</span>`;
+        b.title = label; b.setAttribute("aria-label", label);
+        b.onclick = () => (dir==="r" ? list[0] : list[list.length-1]).scrollIntoView({block:"nearest", inline: dir==="r"?"start":"end", behavior:"smooth"}); };
+      set(br, hidR, "r"); set(bl, hidL, "l"); paintIcons();
+    };
+    row.addEventListener("scroll", () => { cancelAnimationFrame(row._raf); row._raf = requestAnimationFrame(upd); }, {passive:true});
+    if (!window._sxResize) { window._sxResize = true; addEventListener("resize", () => document.querySelectorAll(".sx-wrap").forEach(w=>w._upd&&w._upd()), {passive:true}); }
+    wrap._upd = upd; requestAnimationFrame(upd);
+  }
+  let sdlcSeen=false;
+  const mobileNow = () => matchMedia("(max-width:760px)").matches;
+  function foldHeader(icon, title, sub, step){
+    return `<button class="fold-h" aria-expanded="true">${step?`<span class="fold-no" aria-hidden="true">0${step}</span>`:""}<span class="fold-htx"><b>${title}</b><small>${sub}</small></span><i class="fold-chev" data-lucide="chevron-down" aria-hidden="true"></i></button>`;
+  }
+  function applyFold(sec, key, desktopOpen, mobileOpen=false){
+    let open;
+    const def = mobileNow() ? mobileOpen : desktopOpen;   // mặc định đóng toàn bộ bước, chỉ mở khi người dùng thao tác
+    try { const v=localStorage.getItem("hub.fold."+key); open = v===null ? def : v==="1"; } catch { open=def; }
+    sec.classList.toggle("folded", !open);
+    const h=sec.querySelector(".fold-h"); h.setAttribute("aria-expanded", String(open));
+    if (open && sec.id === "sdlc") { sdlcSeen = true; sec.classList.add("in"); }
+    h.onclick = () => {
+      const nowOpen = sec.classList.contains("folded");
+      sec.classList.toggle("folded", !nowOpen);
+      h.setAttribute("aria-expanded", String(nowOpen));
+      if (nowOpen && sec.id === "sdlc") { sdlcSeen = true; sec.classList.add("in"); }
+      if (nowOpen && sec.id === "process") { sec.querySelectorAll(".sx-wrap").forEach(w => w._upd && w._upd()); }
+      try{ localStorage.setItem("hub.fold."+key, nowOpen?"1":"0"); }catch{}
+    };
+  }
+  function buildGuide(){
+    const cards = Object.entries(TYPES).filter(([k])=>k!=="all").map(([k,t],idx) =>
+      `<div class="g" style="--i:${idx};--tc:${t.color}" data-learn="${k}" role="button" tabindex="0" aria-label="${t[lang]} · ${tr("explainAria")}">
+        <div class="g-top">
+          <div class="ic" style="background:color-mix(in srgb,${t.color} 13%,transparent);color:${t.color}">${ic(t.icon)}</div>
+          <span class="g-arrow" aria-hidden="true">${ic("arrow-up-right")}</span>
+        </div>
+        <div class="g-tx"><b>${t[lang]}</b><em class="g-role">${t["w"+lang[0]]}</em><span>${t["h"+lang[0]]}</span></div>
+      </div>`).join("");
+    $("#gwrap").innerHTML = foldHeader("layout-grid", tr("typesTitle"), tr("typesSub"), 4) +
+      `<div class="fold-b"><div class="guide in">${cards}</div></div>`;
+    applyFold($("#gwrap"), "guide_v2", false, false);
+    const g = $("#gwrap .guide");
+    const learnOrProc = k => k==="process" ? goProc() : openLearn(k);   // thẻ Quy trình → mở mục #process
+    g.onclick = e => { const el = e.target.closest("[data-learn]"); if (el) learnOrProc(el.dataset.learn); };
+    g.onkeydown = e => { if ((e.key==="Enter"||e.key===" ") && e.target.matches(".g[data-learn]")) { e.preventDefault(); learnOrProc(e.target.dataset.learn); } };
+  }
+  function buildColls(){
+    const c = items.reduce((a,i)=>(a[i.source]=(a[i.source]||0)+1,a),{});
+    $("#colls").innerHTML =
+      `<button class="pill" data-coll="all" aria-pressed="${state.coll==='all'}">${ic("layout-grid")} ${tr("allColl")} <span class="n">${items.length}</span></button>` +
+      Object.entries(COLL).filter(([k])=>c[k]).map(([k,v]) => {
+        const a = (items.find(i=>i.source===k)||{}).access || "private";
+        return `<button class="pill" data-coll="${k}" aria-pressed="${state.coll===k}">${ic(v.icon)} ${v[lang]} <span class="n">${c[k]}</span> <span class="acc-tag ${ACC[a].cls}" title="${accTip(a)}">${ic(ACC[a].icon)} ${accWord(a)}</span></button>`;
+      }).join("");
+  }
+  function scoped(){ return items.filter(i => state.coll==="all" || i.source===state.coll); }
+  function buildTabs(){
+    const pool = scoped();
+    const c = pool.reduce((a,i)=>(a[i.type]=(a[i.type]||0)+1,a),{});
+    $("#tabs").innerHTML =
+      `<button class="tab" role="tab" data-type="all" aria-selected="${state.type==='all'}">${ic("layout-grid")} ${tr("allTypes")}<span class="n">${pool.length}</span></button>` +
+      ["process","start","agent","command","skill","rule","reference","output-style"].filter(k=>c[k]).map(k =>
+        `<button class="tab" role="tab" data-type="${k}" aria-selected="${state.type===k}">${ic(TYPES[k].icon)} ${typeLabel(k)}<span class="n">${c[k]}</span></button>`).join("");
+  }
+  function buildAcc(){
+    const c = scoped().reduce((a,i)=>(a[i.access]=(a[i.access]||0)+1,a),{});
+    const opts = [["all", tr("accAll")], ["public","Public"], ["private","Private"]];
+    $("#accSeg").innerHTML = opts.map(([k,lab])=>{
+      const n = k==="all" ? scoped().length : (c[k]||0);
+      const icn = k==="all" ? ic("layout-list") : ic(ACC[k].icon);
+      return `<button data-acc="${k}" aria-pressed="${state.access===k}" title="${k==="all"?tr("accAll"):accTip(k)}">${icn} ${lab}${n?` <span class="n">${n}</span>`:""}</button>`;
+    }).join("");
+  }
+  function buildTags(){
+    const present = [...new Set(scoped().flatMap(i=>i.tags))];
+    const order = Object.keys(TAGS).filter(k=>present.includes(k));
+    $("#tagSel").innerHTML = `<option value="">${tr("allTags")}</option>` +
+      order.map(k=>`<option value="${k}"${state.tag===k?" selected":""}>${esc(tagLabel(k))}</option>`).join("");
+  }
+
+  let qTimer = null;
+  // bấm bất kỳ bộ lọc nào -> thoát chế độ tìm, trả về duyệt theo lọc (tránh "nhảy linh tinh")
+  function clearSearch(){ clearTimeout(qTimer); state.q=""; state.qFold=""; const q=$("#q"); if(q){ q.value=""; q.classList.remove("on"); } }
+  $("#colls").onclick = e => { const b=e.target.closest("[data-coll]"); if(!b) return;
+    clearSearch(); state.coll=b.dataset.coll; state.type="all"; state.tag=""; state.access="all"; state.page=1; buildColls(); buildTabs(); buildAcc(); buildTags(); render(); paintIcons(); };
+  $("#tabs").onclick = e => { const b=e.target.closest(".tab"); if(!b) return; clearSearch(); state.type=b.dataset.type; state.page=1; render(); paintIcons(); };
+  $("#filtBtn").onclick = () => { const mf=$("#moreFilters"); const open=mf.classList.toggle("open"); $("#filtBtn").setAttribute("aria-expanded",String(open)); };
+  $("#accSeg").onclick = e => { const b=e.target.closest("[data-acc]"); if(!b) return; clearSearch(); state.access=b.dataset.acc; state.page=1;
+    document.querySelectorAll("#accSeg button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.acc===state.access))); render(); paintIcons(); };
+  $("#tagSel").onchange = e => { clearSearch(); state.tag=e.target.value; state.page=1; render(); paintIcons(); };
+  function runSearch(v){ state.q=v; state.qFold=fold(v); state.page=1; render(); paintIcons(); }
+  $("#q").oninput = e => {
+    const v = e.target.value.trim().toLowerCase();
+    e.target.classList.toggle("on", !!v);
+    clearTimeout(qTimer);
+    if (!v) { runSearch(""); return; }          // xoá hết -> hiện lại ngay
+    qTimer = setTimeout(() => runSearch(v), 220); // gõ xong mới tìm, hết nhảy liên tục
+  };
+  $("#q").onkeydown = e => { if (e.key === "Enter") { clearTimeout(qTimer); runSearch(e.target.value.trim().toLowerCase()); } else if (e.key === "Escape" && e.target.value) { e.stopPropagation(); clearSearch(); render(); paintIcons(); } };
+  { const qc = $("#qClear"); if (qc) qc.onclick = () => { clearSearch(); render(); paintIcons(); const el = $("#q"); if (el) el.focus(); }; }
+
+  function filtered(){
+    // Có từ khoá -> tìm TOÀN BỘ (bỏ qua bộ/loại/chủ đề/access), khớp đầu-từ + xếp hạng
+    if (state.q){
+      const scored = [];
+      for (const i of items){ const s = searchScore(i); if (s >= 0) scored.push([s,i]); }
+      scored.sort((a,b)=> b[0]-a[0]);
+      return scored.map(x=>x[1]);
+    }
+    return scoped().filter(i =>
+      (state.type==="all" || i.type===state.type) &&
+      (state.access==="all" || i.access===state.access) &&
+      (!state.tag || i.tags.includes(state.tag)));
+  }
+
+  function render(scrollToLib=false){
+    document.querySelectorAll(".pill").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.coll===state.coll)));
+    document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.type===state.type)));
+    const list = filtered();
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+    const start = (state.page - 1) * PAGE_SIZE;
+    const slice = list.slice(start, start + PAGE_SIZE);
+    const rangeTxt = total ? `${start + 1}–${start + slice.length} / ${total}` : `0`;
+    $("#count").textContent = state.q
+      ? `${rangeTxt} ${tr("items")} · ${lang==="vi"?"tìm toàn bộ":"all sets"}`
+      : `${rangeTxt} ${tr("items")}` + (state.type!=="all" ? ` · ${typeLabel(state.type)}` : "");
+    const ghAllEl = $("#ghAll");
+    if (ghAllEl) ghAllEl.href = repoOf(state.coll);
+    const ds = $("#ghScope"), span = ds.querySelector("span");
+    if (state.coll !== "all") { ds.style.display=""; ds.href=repoOf(state.coll); span.textContent=`${tr("openRepo")}: ${COLL[state.coll][lang]}`; }
+    else ds.style.display="none";
+    const pager = $("#pager");
+    if (!total){
+      $("#grid").innerHTML = `<div class="empty">${ic("search-x")}${esc(tr("empty"))}</div>`;
+      if (pager) pager.innerHTML = "";
+      paintIcons();
+      return;
+    }
+    $("#grid").innerHTML = slice.map(cardHTML).join("");
+    paintIcons();
+    const fresh=[...$("#grid").querySelectorAll(".card:not(.in)")];
+    fresh.forEach((c,i)=>{ c.style.transitionDelay=(i*28)+"ms"; requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add("in"))); });
+    renderPager(totalPages, total);
+    if (scrollToLib) {
+      const lib = $("#library");
+      if (lib) lib.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+    }
+  }
+
+  function pageNumbers(curP, totalP){
+    if (totalP <= 7) return Array.from({length: totalP}, (_, i) => i + 1);
+    const out = [1];
+    if (curP > 3) out.push("…");
+    const lo = Math.max(2, curP - 1), hi = Math.min(totalP - 1, curP + 1);
+    for (let i = lo; i <= hi; i++) out.push(i);
+    if (curP < totalP - 2) out.push("…");
+    out.push(totalP);
+    return out;
+  }
+
+  function renderPager(totalPages, total){
+    const pager = $("#pager"); if (!pager) return;
+    if (totalPages <= 1) { pager.innerHTML = ""; return; }
+    const nums = pageNumbers(state.page, totalPages).map(p =>
+      p === "…"
+        ? `<span class="pg-dots" aria-hidden="true">…</span>`
+        : `<button type="button" class="pg-btn${p===state.page?" active":""}" data-page="${p}" aria-current="${p===state.page?"page":"false"}">${p}</button>`
+    ).join("");
+    pager.innerHTML = `
+      <button type="button" class="pg-btn pg-nav" data-page="${state.page - 1}" ${state.page<=1?"disabled":""} aria-label="${tr("pagePrev")}">${ic("chevron-left")} <span>${tr("pagePrev")}</span></button>
+      <div class="pg-nums">${nums}</div>
+      <button type="button" class="pg-btn pg-nav" data-page="${state.page + 1}" ${state.page>=totalPages?"disabled":""} aria-label="${tr("pageNext")}"><span>${tr("pageNext")}</span> ${ic("chevron-right")}</button>`;
+    paintIcons();
+    pager.onclick = e => {
+      const b = e.target.closest("[data-page]");
+      if (!b || b.disabled) return;
+      state.page = +b.dataset.page;
+      render(true);
+    };
+  }
+
+  function cardHTML(it){
+    const t = TYPES[it.type];
+    const badges = [];
+    badges.push(`<span class="chip ${ACC[it.access].cls}" title="${accTip(it.access)}">${ic(ACC[it.access].icon)} ${accWord(it.access)}</span>`);
+    if (it.invoke && it.invoke.startsWith("/")) badges.push(`<span class="chip cmd">${esc(it.invoke.split(" ")[0])}</span>`);
+    else if (it.group) badges.push(`<span class="chip src">${esc(groupLabel(it.group))}</span>`);
+    else if (it.tags[0]) badges.push(`<span class="chip">${ic(tagIcon(it.tags[0]))} ${esc(tagLabel(it.tags[0]))}</span>`);
+    if (it.flows && it.flows.length) badges.push(`<span class="chip flowc">${ic("git-branch-plus")} ${tr("flowChip")}</span>`);
+    const shortName = esc(it.slug.split("/").pop());
+    return `<article class="card" tabindex="0" role="button" data-id="${it.id}" style="--tc:${t.color}" aria-label="${esc(it.title)}">
+      <div class="card-top">
+        <div class="av" data-seed="${esc(it.source+'/'+it.slug)}">${iconFor(it)}</div>
+        <span class="chip type">${ic(t.icon)} ${typeLabel(it.type)}</span>
+        <a class="dl-mini" href="${it.url}" target="_blank" rel="noopener" title="${tr('openGH')}" aria-label="${shortName}">${ic("external-link")}</a>
+      </div>
+      <h3>${hl(it.title)}</h3>
+      <p>${hl(descOf(it))}</p>
+      <div class="card-ft">
+        <div class="meta">${badges.join("")}</div>
+        <span class="card-go" aria-hidden="true">${tr("cardView")} ${ic("arrow-right")}</span>
+      </div>
+    </article>`;
+  }
+
+  $("#grid").addEventListener("click", e => {
+    if (e.target.closest("a.dl-mini")) return;   // để link GitHub mở tab mới
+    const c = e.target.closest(".card"); if (c) open(c.dataset.id);
+  });
+  $("#grid").addEventListener("keydown", e => {
+    const c = e.target.closest(".card");
+    if (c && (e.key==="Enter"||e.key===" ") && e.target===c) { e.preventDefault(); open(c.dataset.id); }
+  });
+
+  let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),1800); }
+  async function copy(text,msg){ try{ await navigator.clipboard.writeText(text); toast(msg);}catch{ toast("Ctrl/Cmd+C"); } }
+
+
+  function relatedBox(it){
+    const rel = items.filter(x => x.id!==it.id && (x.tags[0]===it.tags[0] || (it.group && x.group===it.group))).slice(0,8);
+    if (!rel.length) return "";
+    return `<div class="box"><h4>${tr("related")}</h4><div class="rel">${rel.map(x=>
+      `<button data-rel="${x.id}" title="${esc(x.title)}">${ic(TYPES[x.type].icon)} ${esc((x.simple&&x.simple[lang]?x.title:x.title).slice(0,42))}</button>`).join("")}</div></div>`;
+  }
+  let lastFocus=null, cur=null;
+  function open(id, push=true){
+    const it = items.find(i=>i.id===id); if(!it) return;
+    cur=it; lastFocus=document.activeElement;
+    const t=TYPES[it.type];
+    $("#drawer").style.setProperty("--tc", t.color);
+    const groupChip = it.group ? `<span class="chip src">${esc(groupLabel(it.group))}</span>` : "";
+    $("#dHead").innerHTML = `<div class="av" data-seed="${esc(it.source+'/'+it.slug)}" style="--tc:${t.color}">${iconFor(it)}</div>
+      <div style="min-width:0"><h2 id="dTitle">${esc(it.title)}</h2>
+      <div class="meta" style="padding:0"><span class="chip type" style="--tc:${t.color}">${ic(t.icon)} ${typeLabel(it.type)} · ${t["w"+lang[0]]}</span>
+      <span class="chip src">${ic(COLL[it.source].icon)} ${COLL[it.source][lang]}</span><span class="chip ${ACC[it.access].cls}" title="${accTip(it.access)}">${ic(ACC[it.access].icon)} ${accWord(it.access)}</span>${groupChip}
+      ${it.tags.map(g=>`<span class="chip">${ic(tagIcon(g))} ${esc(tagLabel(g))}</span>`).join("")}</div></div>
+      <button class="d-close" id="dClose" aria-label="Đóng">${ic("x")}</button>`;
+    const multi = it.files.length>1;
+    $("#dBody").innerHTML = `
+      <div class="d-actions">
+        ${it.proc?`<a class="btn primary" id="aProc" href="#process-${esc(it.proc)}">${ic("list-ordered")} ${tr("procGo")}</a>`:""}
+        <a class="btn ${it.proc?"":"primary"}" href="${it.url}" target="_blank" rel="noopener">${ic("github")} ${tr("openGH")}</a>
+        <button class="btn" id="aLink">${ic("link")} ${tr("copyL")}</button>
+      </div>
+      <div class="box"><h4>${tr("use")}</h4><p>${esc(descOf(it))}</p>${it.motto?`<p class="motto">“${esc(it.motto)}”</p>`:""}</div>
+      ${it.flows&&it.flows.length?`<div class="box flowbox"><h4>${ic("git-branch-plus")} ${tr("flowTitle")}</h4><div id="flowView" data-hue="${hue(it.slug)%360}" style="--fh:${hue(it.slug)%360}">${renderFlows(it.flows)}</div>${courseNote(tr("flowNote"))}</div>`:""}
+      <div class="box"><h4>${tr("how")}</h4><div class="invoke"><code>${esc(it.invoke)}</code>${it.invoke.startsWith("/")?`<button class="btn" id="aCmd">${ic("copy")} ${tr("copyCmd")}</button>`:""}</div>
+        <p style="margin-top:8px;font-size:13px;color:var(--muted)">${t["h"+lang[0]]}</p></div>
+      <div class="box"><h4>${tr("metaT")}</h4><ul class="kv">
+        <li>${ic(COLL[it.source].icon)} <span><b>${tr("setL")}:</b> ${COLL[it.source][lang]}</span> <span class="chip ${ACC[it.access].cls}" title="${accTip(it.access)}">${ic(ACC[it.access].icon)} ${accWord(it.access)}</span></li>
+        ${it.group?`<li>${ic("folder-tree")} <span><b>${tr("access")==="Access"?"Group":"Nhóm"}:</b> ${esc(groupLabel(it.group))}</span></li>`:""}
+        <li>${ic("user-round")} <span><b>${tr("author")}:</b> Agent Hub</span></li>
+        <li>${ic("clock")} <span><b>${tr("read")}:</b> ~${it.readmin} ${tr("minU")} · ${it.words.toLocaleString(lang==="vi"?"vi":"en")} ${tr("words")}</span></li>
+      </ul></div>
+      ${relatedBox(it)}
+      ${it.toc&&it.toc.length?`<div class="box"><h4>${tr("outlineTitle")}</h4>
+        <div class="stat">${ic("list-tree")} ${it.toc.length} ${tr("sectionsU")}${it.flows&&it.flows.length?` · ${ic("git-branch-plus")} ${it.flows.length} ${tr("diagramsU")}`:""} · ${ic("clock")} ~${it.readmin} ${tr("minU")} · ${it.words.toLocaleString(lang==="vi"?"vi":"en")} ${tr("words")}</div>
+        <ul class="outline">${it.toc.map(h=>`<li>${ic("check")} <span>${esc(h)}</span></li>`).join("")}</ul>
+        ${courseNote(tr("outlineNote"))}</div>`:""}
+      <div class="box files"><h4>${tr("files")} (${it.files.length})</h4><ul>${it.files.map(f=>`<li class="mono"><a href="${f.url}" target="_blank" rel="noopener">${ic("file-code")} ${esc(f.path)}</a></li>`).join("")}</ul>
+        <p class="note-lock ${it.access==="private"?"lock":""}">${ic(it.access==="private"?"lock":"github")} ${it.access==="private"?tr("privateNote"):tr("openHint")}</p></div>`;
+    paintIcons();
+    paintMermaid($("#flowView"));
+    $("#dClose").onclick = close;
+    $("#aLink").onclick = () => copy(it.url, tr("okL"));
+    const ac=$("#aCmd"); if (ac) ac.onclick = () => copy(it.invoke, tr("okCmd"));
+    const ap=$("#aProc"); if (ap) ap.onclick = e => { e.preventDefault(); close(); goProc(it.proc); };
+    $("#dBody").querySelectorAll("[data-rel]").forEach(bn=>bn.onclick=()=>open(bn.dataset.rel));
+    $("#dBody").scrollTop = 0;
+    $("#drawer").classList.add("open"); $("#scrim").classList.add("open");
+    $("#drawer").setAttribute("aria-hidden","false"); document.body.style.overflow="hidden";
+    if (push) history.replaceState(null,"","#"+it.id);
+    setTimeout(()=>$("#dClose").focus(),50);
+  }
+  function close(){
+    $("#drawer").classList.remove("open"); $("#scrim").classList.remove("open");
+    $("#drawer").setAttribute("aria-hidden","true"); document.body.style.overflow="";
+    history.replaceState(null,"",location.pathname+location.search); cur=null; if (lastFocus) lastFocus.focus();
+  }
+  // ----- About modal -----
+  function openAbout(){
+    $("#aboutTitle").textContent = tr("aboutTitle");
+    const total = items.length;
+    const setEntries = Object.entries(COLL).map(([k,v])=>[v,items.filter(i=>i.source===k).length]).filter(([,n])=>n>0);
+    const s = setEntries.length;
+    const sets = setEntries.map(([v,n])=>`<li>${ic(v.icon)} <span><b>${v[lang]}</b> — ${n} ${tr("items")}</span></li>`).join("");
+    const typeEntries = Object.entries(TYPES).filter(([k])=>k!=="all");
+    const nt = typeEntries.length;
+    const types = typeEntries.map(([k,t])=>
+      `<li>${ic(t.icon)} <span><b>${t[lang]}</b> — ${t["h"+lang[0]]}</span></li>`).join("");
+    const steps = (tr("aboutSteps")||[]).map(x=>`<li>${ic("chevron-right")} <span>${x}</span></li>`).join("");
+    const rep = str => str.replace(/\{n\}/g,total).replace(/\{s\}/g,s).replace(/\{nt\}/g,nt);
+    const tools = AGENT_TOOLS.map(t=>`<span class="ab-ai" title="${TECH[t.k][0]}"><span class="l-ai-lg">${logoSvg(t.k,15)}</span>${TECH[t.k][0]}</span>`).join("");
+    const go = [["tools","blocks"],["process","list-checks"],["sdlc","git-branch-plus"],["gwrap","layout-grid"]].map(([id,icn],i)=>
+      `<button class="ab-step" data-go="${id}"><span class="fold-no">${i+1}</span><span><b>${ic(icn)} ${tr("step"+(i+1))}</b><small>${tr("aboutGo"+(i+1))}</small></span>${ic("arrow-right")}</button>`).join("");
+    $("#aboutBody").innerHTML = `<p>${rep(tr("aboutIntro"))}</p>
+      <div class="ab-stats"><div><b>${total}</b><small>${tr("aboutStatItems")}</small></div><div><b>${s}</b><small>${tr("aboutStatSets")}</small></div><div><b>${AGENT_TOOLS.length}</b><small>${tr("aboutStatAi")}</small></div></div>
+      <h4>${tr("aboutAi")}</h4><div class="ab-ais">${tools}</div>
+      <h4>${tr("aboutPath")}</h4><div class="ab-steps">${go}</div>
+      <h4>${rep(tr("aboutSets"))}</h4><ul class="ab-list">${sets}</ul>
+      <h4>${rep(tr("aboutTypes"))}</h4><ul class="ab-list ab-types">${types}</ul>
+      <h4>${tr("aboutHow")}</h4><ul class="ab-list">${steps}</ul>`;
+    $("#aboutBody").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
+      closeAbout(); const sec = document.getElementById(b.dataset.go); if (!sec) return;
+      if (sec.classList.contains("folded")) sec.querySelector(".fold-h")?.click();
+      sec.scrollIntoView({behavior:"smooth", block:"start"});
+    });
+    $("#aboutClose").innerHTML = ic("x");
+    paintIcons();
+    $("#about").classList.add("open"); $("#aScrim").classList.add("open"); $("#about").setAttribute("aria-hidden","false");
+  }
+  function closeAbout(){ $("#about").classList.remove("open"); $("#aScrim").classList.remove("open"); $("#about").setAttribute("aria-hidden","true"); }
+  $("#toggleGuide").onclick = openAbout;
+  $("#aboutClose").onclick = closeAbout;
+  $("#aScrim").onclick = closeAbout;
+  // Loại nội dung → mục tương ứng trong popup Giải thích (thẻ + dòng trong cây thư mục).
+  const LEARN_KEY = {start:"CLAUDE.md", agent:"agents/", command:"commands/", skill:"skills/", rule:"rules/", reference:"references/", "output-style":"output-styles/"};
+  let learnHlTimer;
+  function focusLearn(k){
+    const name = LEARN_KEY[k]; const box = $("#learn");
+    box.querySelectorAll(".hl").forEach(x => x.classList.remove("hl"));
+    if (!name) { box.scrollTop = 0; return; }
+    const card = [...box.querySelectorAll(".lcard")].find(c => (c.querySelector(".lc-top code")||{}).textContent === name);
+    const row = [...box.querySelectorAll(".l-tree .lt-row")].find(r => (r.querySelector("b")||{}).textContent === name);
+    [row, card].forEach(x => x && x.classList.add("hl"));
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (card) setTimeout(() => card.scrollIntoView({behavior: smooth ? "smooth" : "auto", block: "center"}), 140);
+    clearTimeout(learnHlTimer);
+    learnHlTimer = setTimeout(() => [row, card].forEach(x => x && x.classList.remove("hl")), 4000);
+  }
+  // Mỗi AI trong popup có link riêng (#ai-codex...), tải lại trang vẫn mở đúng AI đó.
+  const AI_SLUG = {claudecode:"claude-code", openai:"codex", cursor:"cursor", copilot:"copilot", google:"antigravity", gemini:"gemini-cli", multi:"nhieu-ai"};
+  const aiFromSlug = sl => Object.keys(AI_SLUG).find(k => AI_SLUG[k] === sl);
+  const learnHash = () => history.replaceState(null, "", "#ai-" + AI_SLUG[learnAi] + ($("#learn").classList.contains("max") ? "-full" : ""));
+  function openLearn(k, ai){
+    const typeKey = typeof k === "string" ? k : null;
+    setLearnAi(ai || (typeKey ? "claudecode" : learnAi));   // giải thích theo loại nội dung là cấu trúc .claude/
+    $("#learn").classList.add("open"); $("#lScrim").classList.add("open"); $("#learn").setAttribute("aria-hidden","false");
+    paintIcons(); if (learnAi==="claudecode") focusLearn(typeKey); else $("#learn").scrollTop = 0;
+    learnHash();
+  }
+  function closeLearn(){ treeFullClose(); if (DW.on) setDraw(false); drawReset(); [$("#learnClaude"), $("#learnOther")].forEach(x => { x.style.zoom = ""; x.style.width = ""; }); $("#learn").classList.remove("open","max"); $("#learnMax").setAttribute("aria-pressed","false"); $("#learnMax").innerHTML = ic("maximize-2"); paintIcons(); $("#lScrim").classList.remove("open"); $("#learn").setAttribute("aria-hidden","true"); if (location.hash.startsWith("#ai-")) history.replaceState(null,"",location.pathname+location.search); }
+  $("#learnBtn")?.addEventListener("click", () => openLearn());
+  $("#learnClose").onclick = closeLearn;
+  const setLearnMax = on => { const b=$("#learnMax"); $("#learn").classList.toggle("max", on); b.setAttribute("aria-pressed", String(on));
+    const lb = tr(on?"learnMin":"learnMaxT"); b.setAttribute("aria-label", lb); b.title = lb; b.innerHTML = ic(on?"minimize-2":"maximize-2"); paintIcons();
+    $("#learn").scrollTop = 0; requestAnimationFrame(fitLearn); if ($("#learn").classList.contains("open")) learnHash(); };
+  $("#learnMax").onclick = () => setLearnMax(!$("#learn").classList.contains("max"));
+  // Toàn màn hình: thu nhỏ nội dung cho vừa đúng 1 màn hình để chụp 1 lần là đủ.
+  function fitLearn(){
+    const box = $("#learn"), w = [$("#learnClaude"), $("#learnOther")];
+    w.forEach(x => { x.style.zoom = ""; x.style.width = ""; });
+    if (!box.classList.contains("max") || matchMedia("(max-width:900px)").matches) return;
+    const el = w.find(x => !x.hidden); if (!el) return;
+    const avail = box.clientHeight - el.offsetTop - 18;
+    if (el.getBoundingClientRect().height <= avail) return;
+    // Thu nhỏ làm bố cục rộng ra (thêm cột) nên chiều cao đổi theo: lặp vài lần cho vừa khít.
+    let lo = .5, hi = 1;
+    for (let i = 0; i < 7; i++) { const z = (lo + hi) / 2; el.style.zoom = z; if (el.getBoundingClientRect().height <= avail) lo = z; else hi = z; }
+    el.style.zoom = lo;
+    while (box.scrollHeight > box.clientHeight + 1 && lo > .5) { lo -= .02; el.style.zoom = lo; }
+  }
+  addEventListener("resize", () => { if ($("#learn").classList.contains("max")) fitLearn(); }, {passive:true});
+  // Mở thẳng chế độ phóng to từ link: đo lại khi font/ảnh tải xong (đo sớm sẽ sai, cây bị tràn).
+  const refitMax = () => { if ($("#learn").classList.contains("max")) fitLearn(); };
+  addEventListener("load", () => { refitMax(); setTimeout(refitMax, 400); }); document.fonts?.ready.then(refitMax);
+  $("#lScrim").onclick = closeLearn;
+
+  // Bút vẽ trên popup: vẽ/tẩy/hoàn tác, nét bám theo nội dung khi cuộn. Đổi AI hoặc đóng popup thì xoá nét.
+  var DW = { on:false, er:false, c:"#ef4444", w:3, strokes:[], cur:null };
+  const DW_COLORS = ["#ef4444","#f59e0b","#22c55e","#3b82f6","#a855f7"];
+  const dwCv = $("#drawCv"), dwCx = dwCv.getContext("2d");
+  const dwHost = () => $("#treeFull").hidden ? $("#learn") : $("#treeFull");
+  function dwSize(){
+    const b = dwHost(), d = devicePixelRatio || 1;
+    if (dwCv.parentNode !== b) b.prepend(dwCv);
+    dwCv.style.width = dwCv.style.height = "0px";
+    const w = b.scrollWidth, h = b.scrollHeight;
+    dwCv.style.width = w + "px"; dwCv.style.height = h + "px";
+    if (dwCv.width !== Math.round(w*d) || dwCv.height !== Math.round(h*d)) { dwCv.width = Math.round(w*d); dwCv.height = Math.round(h*d); dwRedraw(); }
+  }
+  function dwStroke(s, from){
+    dwCx.globalCompositeOperation = s.er ? "destination-out" : "source-over";
+    dwCx.strokeStyle = s.c; dwCx.lineWidth = s.w; dwCx.lineCap = dwCx.lineJoin = "round";
+    const p = s.p, i0 = Math.max(0, (from||0) - 1);
+    dwCx.beginPath(); dwCx.moveTo(p[i0][0], p[i0][1]);
+    for (let i = i0 + 1; i < p.length; i++) dwCx.lineTo(p[i][0], p[i][1]);
+    if (p.length === 1) dwCx.lineTo(p[0][0] + .01, p[0][1]);
+    dwCx.stroke();
+  }
+  function dwRedraw(){
+    const d = devicePixelRatio || 1;
+    dwCx.setTransform(d,0,0,d,0,0); dwCx.clearRect(0,0,dwCv.width,dwCv.height);
+    DW.strokes.forEach(s => dwStroke(s));
+  }
+  function dwBar(){
+    const pr = v => `aria-pressed="${v}"`;
+    $("#drawBar").setAttribute("aria-label", tr("drawPenT"));
+    $("#drawBar").innerHTML =
+      `<button data-dw="pen" title="${tr("drawPenT")}" aria-label="${tr("drawPenT")}" ${pr(!DW.er)}>${ic("pen-line")}</button>`
+      + `<button data-dw="er" title="${tr("drawEraser")}" aria-label="${tr("drawEraser")}" ${pr(DW.er)}>${ic("eraser")}</button><span class="dw-sep"></span>`
+      + DW_COLORS.map(c => `<button data-dw="c" data-v="${c}" title="${tr("drawColor")}" aria-label="${tr("drawColor")} ${c}" ${pr(!DW.er && DW.c===c)}><span class="dw-sw" style="background:${c}"></span></button>`).join("")
+      + `<span class="dw-sep"></span><button data-dw="w" data-v="3" title="${tr("drawThin")}" aria-label="${tr("drawThin")}" ${pr(DW.w===3)}><span class="dw-dot" style="width:5px;height:5px"></span></button>`
+      + `<button data-dw="w" data-v="7" title="${tr("drawThick")}" aria-label="${tr("drawThick")}" ${pr(DW.w===7)}><span class="dw-dot" style="width:10px;height:10px"></span></button><span class="dw-sep"></span>`
+      + `<button data-dw="undo" title="${tr("drawUndo")}" aria-label="${tr("drawUndo")}">${ic("undo-2")}</button>`
+      + `<button data-dw="clear" title="${tr("drawClear")}" aria-label="${tr("drawClear")}">${ic("trash-2")}</button>`
+      + `<button data-dw="done" class="dw-done">${tr("drawDone")}</button>`;
+    paintIcons();
+  }
+  function dwUndo(){ DW.strokes.pop(); dwRedraw(); }
+  function setDraw(on){
+    DW.on = on; const L = dwHost();
+    [$("#learn"), $("#treeFull")].forEach(x => x.classList.remove("drawing","erasing"));
+    L.classList.toggle("drawing", on); L.classList.toggle("erasing", on && DW.er);
+    ["#learnPen","#tfPen"].forEach(id => $(id).setAttribute("aria-pressed", String(on))); $("#drawBar").hidden = !on;
+    if (on) { dwSize(); dwBar(); }
+  }
+  function drawReset(){
+    DW.strokes = []; DW.cur = null; dwRedraw();
+    ["#learnPen","#tfPen"].forEach(id => { const b = $(id); b.title = tr("drawPen"); b.setAttribute("aria-label", tr("drawPen")); });
+  }
+  // Phóng to cây: chuyển nguyên khối cây (giữ trạng thái đóng/mở) sang lớp toàn màn hình, đóng thì trả về chỗ cũ.
+  let tfHome = null;
+  // Đầu khung phóng to: logo + tên AI + hàng chọn AI CỐ ĐỊNH (đủ 7, AI đang xem tô sáng) → bấm không làm nút nhảy chỗ.
+  function tfHead(tree){
+    const multi = learnAi === "multi", aiName = multi ? tr("multiTab") : TECH[learnAi][0];
+    $("#tfTitle").innerHTML = `<span class="tf-ai">${multi ? `<span class="tf-logo ml-wrap">${multiLogos(30)}</span>` : `<span class="tf-logo">${logoSvg(learnAi, 26)}</span>`}<b>${aiName}</b></span><span class="tf-what">${tree.parentNode.querySelector(".l-sub")?.innerHTML || ""}</span>`;
+    const sw = $("#tfSwitch"); sw.setAttribute("aria-label", tr("tfOther"));
+    sw.innerHTML = `<span class="tf-sw-h">${tr("tfOther")}</span>` + [...AGENT_TOOLS.map(t => t.k), "multi"].map(k => {
+      const nm = k === "multi" ? tr("multiTab") : TECH[k][0], on = k === learnAi;
+      return `<button class="tf-sw" role="tab" data-ai="${k}" aria-selected="${on}" tabindex="${on ? 0 : -1}" title="${esc(nm)}">${k === "multi" ? `<span class="tf-sw-lg ml-wrap">${multiLogos(18)}</span>` : `<span class="tf-sw-lg">${logoSvg(k, 16)}</span>`}<span class="tf-sw-n">${esc(nm)}</span></button>`;
+    }).join("");
+  }
+  function treeFullOpen(tree){
+    if (DW.on) setDraw(false); drawReset();
+    tfHome = { tree, parent: tree.parentNode, next: tree.nextSibling };
+    tfHead(tree);
+    const x = $("#tfClose"); x.title = tr("treeFullX"); x.setAttribute("aria-label", tr("treeFullX"));
+    $("#tfBody").appendChild(tree); $("#treeFull").hidden = false; $("#treeFull").scrollTop = 0; paintIcons(); x.focus();
+  }
+  // Đổi AI tại chỗ: lớp phóng to giữ nguyên (không đóng mở lại), chỉ thay cây + đầu khung.
+  function tfSwap(k){
+    if (!tfHome || k === learnAi) return;
+    if (DW.on) setDraw(false); drawReset();
+    tfHome.parent.insertBefore(tfHome.tree, tfHome.next);
+    setLearnAi(k); learnHash();
+    const tree = (k === "claudecode" ? $("#learnClaude") : $("#learnOther")).querySelector(".tp-tree");
+    if (!tree) return treeFullClose();
+    tfHome = { tree, parent: tree.parentNode, next: tree.nextSibling };
+    tfHead(tree); $("#tfBody").appendChild(tree); $("#treeFull").scrollTop = 0; paintIcons();
+    $(`#tfSwitch [data-ai="${k}"]`)?.focus({ preventScroll: true });
+  }
+  function treeFullClose(){
+    if (!tfHome) return; if (DW.on) setDraw(false); drawReset();
+    $("#treeFull").hidden = true; tfHome.parent.insertBefore(tfHome.tree, tfHome.next);
+    tfHome.tree.querySelector(".lt-full")?.focus(); tfHome = null;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest(".tp-tree .lt-full"); if (b) treeFullOpen(b.closest(".tp-tree")); });
+  $("#tfClose").onclick = treeFullClose;
+  $("#tfSwitch").onclick = e => { const b = e.target.closest(".tf-sw"); if (b) tfSwap(b.dataset.ai); };
+  $("#tfSwitch").onkeydown = e => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+    const all = [...$("#tfSwitch").querySelectorAll(".tf-sw")], i = all.findIndex(b => b.dataset.ai === learnAi);
+    e.preventDefault(); tfSwap(all[(i + d + all.length) % all.length].dataset.ai);
+  };
+  $("#tfPen").onclick = () => setDraw(!DW.on);
+  $("#learnPen").onclick = () => setDraw(!DW.on);
+  $("#drawBar").onclick = e => {
+    const t = e.target.closest("[data-dw]"); if (!t) return; const a = t.dataset.dw;
+    if (a==="pen") DW.er = false; else if (a==="er") DW.er = true;
+    else if (a==="c") { DW.c = t.dataset.v; DW.er = false; } else if (a==="w") DW.w = +t.dataset.v;
+    else if (a==="undo") return dwUndo(); else if (a==="clear") { DW.strokes = []; return dwRedraw(); }
+    else if (a==="done") return setDraw(false);
+    $("#learn").classList.toggle("erasing", DW.er); dwBar();
+  };
+  const dwPt = e => { const r = dwCv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  dwCv.addEventListener("pointerdown", e => {
+    if (!DW.on || e.button > 0) return; e.preventDefault(); dwSize();
+    dwCv.setPointerCapture(e.pointerId);
+    DW.cur = { c:DW.c, w: DW.er ? 26 : DW.w, er:DW.er, p:[dwPt(e)] }; dwStroke(DW.cur);
+  });
+  dwCv.addEventListener("pointermove", e => {
+    if (!DW.cur) return;
+    const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e], n = DW.cur.p.length;
+    (ev.length ? ev : [e]).forEach(x => DW.cur.p.push(dwPt(x))); dwStroke(DW.cur, n);
+  });
+  const dwEnd = () => { if (DW.cur) { DW.strokes.push(DW.cur); DW.cur = null; } };
+  dwCv.addEventListener("pointerup", dwEnd); dwCv.addEventListener("pointercancel", dwEnd);
+  addEventListener("resize", () => { if (DW.on || DW.strokes.length) dwSize(); }, {passive:true});
+  drawReset();
+
+  $("#scrim").onclick = close;
+  document.addEventListener("keydown", e => {
+    if (DW.on && e.key==="Escape") { e.preventDefault(); setDraw(false); }
+    else if (tfHome && e.key==="Escape") { e.preventDefault(); treeFullClose(); }
+    else if (DW.on && (e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z") { e.preventDefault(); dwUndo(); }
+    else if (e.key==="Escape" && $("#learn").classList.contains("open")) closeLearn();
+    else if (e.key==="Escape" && $("#about").classList.contains("open")) closeAbout();
+    else if (e.key==="Escape" && cur) close();
+    else if (e.key==="/" && !cur && document.activeElement!==$("#q")) { e.preventDefault(); $("#q").focus(); }
+    else if (e.key==="Tab" && cur) {
+      const f=[...$("#drawer").querySelectorAll("button,a[href],[tabindex]")].filter(x=>x.offsetParent); if(!f.length) return;
+      if (e.shiftKey && document.activeElement===f[0]) { e.preventDefault(); f[f.length-1].focus(); }
+      else if (!e.shiftKey && document.activeElement===f[f.length-1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+
+  // Header Navigation: AI - SDLC, System Design, Backend, Data & Broker, Frontend, Culture
+  const navDd = $("#navAiSdlc"), navAiBtn = $("#navAiBtn");
+  const navSysDd = $("#navSysDesign"), navSysBtn = $("#navSysBtn");
+  const navBeDd = $("#navBackend"), navBeBtn = $("#navBeBtn");
+  const navDataDd = $("#navDataBroker"), navDataBtn = $("#navDataBtn");
+  const navPerfBtn = $("#navPerfBtn");
+  const navCultureBtn = $("#navCultureBtn"), navFeBtn = $("#navFeBtn");
+  const aiView = $("#aiSdlcView"), sysView = $("#systemDesignView");
+  const sdCache = new Map();
+  let curSdPage = "approach.html";
+
+  const PAGE_ROUTES = {
+    "be/dotnet": { url: "pages/backend/dotnet.html", view: "backend" },
+    "be/restful": { url: "pages/backend/restful.html", view: "backend" },
+    "be/microservices": { url: "pages/backend/microservices.html", view: "backend" },
+    "be/security": { url: "pages/backend/security.html", view: "backend" },
+    "data/sql-server": { url: "pages/data/sql-server.html", view: "data-broker" },
+    "data/postgresql": { url: "pages/data/postgresql.html", view: "data-broker" },
+    "data/redis": { url: "pages/data/redis.html", view: "data-broker" },
+    "broker/kafka": { url: "pages/broker/kafka.html", view: "data-broker" },
+    "broker/rabbitmq": { url: "pages/broker/rabbitmq.html", view: "data-broker" },
+    "broker/azure-service-bus": { url: "pages/broker/azure-service-bus.html", view: "data-broker" },
+    "tools/git": { url: "pages/tools/git.html", view: "data-broker" },
+    "performance": { url: "pages/performance/index.html", view: "performance" },
+    "frontend": { url: "pages/frontend/index.html", view: "frontend" },
+    "culture": { url: "pages/culture/index.html", view: "culture" }
+  };
+
+  function closeAllDd(){
+    document.querySelectorAll(".nav-dd").forEach(d => {
+      d.classList.remove("open");
+      d.querySelector(".nav-item")?.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function setMainView(view){
+    const isAi = view === "ai-sdlc";
+    if (aiView) aiView.hidden = !isAi;
+    if (sysView) sysView.hidden = isAi;
+    navAiBtn?.classList.toggle("active", view === "ai-sdlc");
+    navSysBtn?.classList.toggle("active", view === "system-design");
+    navBeBtn?.classList.toggle("active", view === "backend");
+    navDataBtn?.classList.toggle("active", view === "data-broker");
+    navPerfBtn?.classList.toggle("active", view === "performance");
+    navFeBtn?.classList.toggle("active", view === "frontend");
+    navCultureBtn?.classList.toggle("active", view === "culture");
+    closeAllDd();
+  }
+
+  async function loadModularPage(url, view, hashSlug, pushHash=true){
+    setMainView(view);
+    if (pushHash && hashSlug) history.replaceState(null, "", "#" + hashSlug);
+    sysView.innerHTML = `<div class="sd-loading">${ic("loader-circle")} ${tr("sdLoading")}</div>`;
+    paintIcons();
+    try {
+      let html = sdCache.get(url);
+      if (!html) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const raw = await res.text();
+        const doc = new DOMParser().parseFromString(raw, "text/html");
+        const main = doc.querySelector("main.sd-doc") || doc.body;
+        html = main ? main.innerHTML : raw;
+        sdCache.set(url, html);
+      }
+      sysView.innerHTML = html;
+      buildPageToc(sysView);
+      paintIcons();
+      wireSdLinks();
+      scrollTo({top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    } catch (err) {
+      // Fallback an toàn nếu mở trực tiếp qua file:// (trình duyệt chặn fetch CORS)
+      sysView.innerHTML = `<div class="sd-frame-wrap">
+        <iframe class="sd-frame" src="${url}" title="${esc(view)}" scrolling="no"></iframe>
+      </div>`;
+      scrollTo({top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    }
+  }
+
+  function loadSdPage(page, pushHash=true){
+    curSdPage = page || "approach.html";
+    const slug = "sd/" + curSdPage.replace(/\.html$/, "").replace(/^cases\//, "");
+    return loadModularPage("pages/system-design/" + curSdPage, "system-design", slug, pushHash);
+  }
+
+  let tocObs = null;
+  function buildPageToc(root){
+    if (tocObs) { tocObs.disconnect(); tocObs = null; }
+    if (!root || root.querySelector(".sd-toc")) return;
+    const secs = [...root.querySelectorAll("section.sd-sec")];
+    let items = [];
+    if (secs.length >= 2) {
+      items = secs.map((el, i) => {
+        if (!el.id) el.id = "sec-" + (i + 1);
+        const h2 = el.querySelector(".sd-sec-hd h2, h2");
+        const numEl = h2?.querySelector(".sd-num");
+        const rawNum = numEl ? numEl.textContent.trim() : "";
+        const tag = rawNum ? rawNum.replace(/^Nhóm\s*/i, "").replace(/^Bước\s*/i, "B").replace(/^Phần\s*/i, "P") : String(i + 1).padStart(2, "0");
+        let title = h2 ? h2.textContent.trim() : "";
+        if (rawNum && title.startsWith(rawNum)) title = title.slice(rawNum.length).trim();
+        return { el, id: el.id, tag, title: title || ("Mục " + (i + 1)) };
+      });
+    } else {
+      const qas = [...root.querySelectorAll("details.qa-item")];
+      if (qas.length >= 3) {
+        items = qas.map((el, i) => {
+          if (!el.id) el.id = "qa-" + (i + 1);
+          const tag = el.querySelector(".qa-no")?.textContent.trim() || ("Q" + String(i + 1).padStart(2, "0"));
+          const title = el.querySelector(".qa-q")?.textContent.trim() || ("Câu " + (i + 1));
+          return { el, id: el.id, tag, title };
+        });
+      }
+    }
+    if (items.length < 2) return;
+
+    const anchor = root.querySelector(".sd-hero") || root.querySelector(".sd-bar");
+    const toMove = [];
+    let cur = anchor ? anchor.nextElementSibling : root.firstElementChild;
+    while (cur) { const nxt = cur.nextElementSibling; toMove.push(cur); cur = nxt; }
+    if (!toMove.length) return;
+
+    const layout = document.createElement("div");
+    layout.className = "sd-layout";
+    const aside = document.createElement("aside");
+    aside.className = "sd-toc";
+    aside.setAttribute("aria-label", "Mục lục trang");
+    aside.innerHTML = `<div class="sd-toc-hd"><span>Mục lục</span><span class="sd-toc-count">${items.length}</span></div>
+      <nav class="sd-toc-list">${items.map((it, i) =>
+        `<a class="sd-toc-link${i===0?" active":""}" href="#${esc(it.id)}" data-toc-id="${esc(it.id)}"><span class="sd-toc-tag">${esc(it.tag)}</span><span class="sd-toc-tx">${esc(it.title)}</span></a>`
+      ).join("")}</nav>`;
+    const mainCol = document.createElement("div");
+    mainCol.className = "sd-main";
+    toMove.forEach(n => mainCol.appendChild(n));
+    layout.append(aside, mainCol);
+    if (anchor) anchor.insertAdjacentElement("afterend", layout);
+    else root.prepend(layout);
+    root.classList.add("sd-has-toc");
+
+    const tocHd = aside.querySelector(".sd-toc-hd");
+    tocHd?.addEventListener("click", () => {
+      if (window.innerWidth <= 1024) aside.classList.toggle("mob-open");
+    });
+
+    const links = [...aside.querySelectorAll(".sd-toc-link")];
+    const setActive = id => links.forEach(a => a.classList.toggle("active", a.dataset.tocId === id));
+    links.forEach(a => {
+      a.addEventListener("click", e => {
+        e.preventDefault();
+        const target = document.getElementById(a.dataset.tocId);
+        if (!target) return;
+        if (target.tagName === "DETAILS") target.open = true;
+        aside.classList.remove("mob-open");
+        setActive(a.dataset.tocId);
+        target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      });
+    });
+    if (window.IntersectionObserver) {
+      tocObs = new IntersectionObserver(entries => {
+        const vis = entries.filter(en => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (vis.length) setActive(vis[0].target.id);
+      }, { rootMargin: "-88px 0px -65% 0px", threshold: 0 });
+      items.forEach(it => tocObs.observe(it.el));
+    }
+  }
+
+  function wireSdLinks(){
+    sysView.querySelectorAll("[data-sd]").forEach(el => {
+      el.onclick = e => { e.preventDefault(); loadSdPage(el.dataset.sd); };
+      el.onkeydown = e => { if (e.key==="Enter"||e.key===" ") { e.preventDefault(); loadSdPage(el.dataset.sd); } };
+    });
+    sysView.querySelectorAll("[data-page]").forEach(el => {
+      el.onclick = e => { e.preventDefault(); const v = el.dataset.view || "system-design"; loadModularPage(el.dataset.page, v, v); };
+    });
+    sysView.querySelectorAll("[data-sd-back]").forEach(el => {
+      el.onclick = e => { e.preventDefault(); setMainView("ai-sdlc"); history.replaceState(null, "", location.pathname + location.search); };
+    });
+  }
+
+  // Sync parent scroll position into iframe so Left Sidebar TOC stays pinned in file:// mode
+  let tocRaf = 0;
+  function syncIframeToc(){
+    tocRaf = 0;
+    const fr = sysView && !sysView.hidden ? sysView.querySelector(".sd-frame") : null;
+    if (!fr || !fr.contentWindow) return;
+    const frTop = fr.getBoundingClientRect().top;
+    const pinY = Math.max(0, 82 - frTop);
+    try { fr.contentWindow.postMessage({ type: "sd-parent-scroll", pinY, viewH: window.innerHeight }, "*"); } catch {}
+  }
+  const reqTocSync = () => { if (!tocRaf) tocRaf = requestAnimationFrame(syncIframeToc); };
+  window.addEventListener("scroll", reqTocSync, { passive: true });
+  window.addEventListener("resize", reqTocSync, { passive: true });
+
+  // Listen for navigation & auto-resize messages from iframe fallback (file:// mode)
+  window.addEventListener("message", e => {
+    const d = e.data; if (!d || typeof d !== "object") return;
+    if (d.type === "sd-nav" && d.page) loadSdPage(d.page);
+    else if (d.type === "page-nav" && d.url) loadModularPage(d.url, d.view || "system-design", d.view || "system-design");
+    else if (d.type === "sd-back") { setMainView("ai-sdlc"); history.replaceState(null, "", location.pathname + location.search); }
+    else if (d.type === "sd-resize" && d.height) {
+      const fr = sysView?.querySelector(".sd-frame");
+      const nextH = Math.max(680, Math.ceil(+d.height));
+      if (fr && fr.style.height !== nextH + "px") fr.style.height = nextH + "px";
+      reqTocSync();
+    }
+    else if (d.type === "sd-scroll" && typeof d.offsetTop === "number") {
+      const fr = sysView?.querySelector(".sd-frame");
+      if (fr) {
+        const top = fr.getBoundingClientRect().top + window.scrollY + d.offsetTop - 86;
+        scrollTo({ top: Math.max(0, top), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+    }
+  });
+
+  if (navPerfBtn) navPerfBtn.onclick = () => loadModularPage("pages/performance/index.html", "performance", "performance");
+  if (navCultureBtn) navCultureBtn.onclick = () => loadModularPage("pages/culture/index.html", "culture", "culture");
+  if (navFeBtn) navFeBtn.onclick = () => loadModularPage("pages/frontend/index.html", "frontend", "frontend");
+
+  function bindDdToggle(dd, btn, backToAi=false){
+    if (!dd || !btn) return;
+    btn.onclick = e => {
+      e.stopPropagation();
+      const wasOpen = dd.classList.contains("open");
+      closeAllDd();
+      if (backToAi && sysView && !sysView.hidden) { setMainView("ai-sdlc"); history.replaceState(null, "", location.pathname + location.search); return; }
+      dd.classList.toggle("open", !wasOpen);
+      btn.setAttribute("aria-expanded", String(!wasOpen));
+    };
+  }
+  bindDdToggle(navDd, navAiBtn, true);
+  bindDdToggle(navSysDd, navSysBtn, false);
+  bindDdToggle(navBeDd, navBeBtn, false);
+  bindDdToggle(navDataDd, navDataBtn, false);
+
+  document.querySelectorAll("header.top [data-sd]").forEach(a => {
+    a.addEventListener("click", e => { e.preventDefault(); loadSdPage(a.dataset.sd); });
+  });
+  document.querySelectorAll("header.top a[data-page]").forEach(a => {
+    a.addEventListener("click", e => {
+      e.preventDefault();
+      loadModularPage(a.dataset.page, a.dataset.view || "backend", a.dataset.slug || a.dataset.view);
+    });
+  });
+  $("#brandHome")?.addEventListener("click", e => {
+    e.preventDefault();
+    setMainView("ai-sdlc");
+    history.replaceState(null, "", location.pathname + location.search);
+    scrollTo({top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".nav-dd")) closeAllDd();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { closeAllDd(); closeMobNav(); }
+  });
+
+  // Mobile Slide-Over Drawer Navigation (auto-built from .top-nav)
+  const mobBtn = $("#mobMenuBtn"), mobNav = $("#mobNav"), mobScrim = $("#mobScrim"), mobBody = $("#mobNavBody"), mobClose = $("#mobNavClose");
+  function openMobNav(){
+    if (!mobNav) return;
+    mobNav.classList.add("open");
+    mobScrim?.classList.add("open");
+    mobNav.setAttribute("aria-hidden", "false");
+    mobBtn?.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+  }
+  function closeMobNav(){
+    if (!mobNav) return;
+    mobNav.classList.remove("open");
+    mobScrim?.classList.remove("open");
+    mobNav.setAttribute("aria-hidden", "true");
+    mobBtn?.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+  }
+  function buildMobNav(){
+    if (!mobBody) return;
+    const topNav = document.querySelector("header.top .top-nav");
+    if (!topNav) return;
+    mobBody.innerHTML = "";
+    [...topNav.children].forEach(node => {
+      if (node.classList.contains("nav-dd")) {
+        const label = node.querySelector(".nav-item span")?.textContent.trim() || "";
+        const det = document.createElement("details");
+        det.className = "mob-grp";
+        const sum = document.createElement("summary");
+        sum.innerHTML = `<span>${esc(label)}</span><i data-lucide="chevron-down" class="i"></i>`;
+        const list = document.createElement("div");
+        list.className = "mob-grp-list";
+        const cols = node.querySelectorAll(".nav-col");
+        const containers = cols.length ? [...cols] : [node.querySelector(".nav-menu")];
+        containers.forEach(c => {
+          if (!c) return;
+          const gl = c.querySelector(".nav-group-label");
+          if (gl) {
+            const hd = document.createElement("div");
+            hd.className = "mob-sub-hd";
+            hd.textContent = gl.textContent.trim();
+            list.appendChild(hd);
+          }
+          c.querySelectorAll("a.nav-sub").forEach(a => {
+            const m = document.createElement("a");
+            m.className = "mob-link";
+            m.href = a.getAttribute("href") || "#";
+            const b = a.querySelector("b")?.textContent.trim() || a.textContent.trim();
+            const sm = a.querySelector("small")?.textContent.trim() || "";
+            m.innerHTML = `<b>${esc(b)}</b>${sm ? `<small>${esc(sm)}</small>` : ""}`;
+            m.addEventListener("click", e => {
+              e.preventDefault();
+              closeMobNav();
+              if (a.dataset.jump) a.click();
+              else if (a.dataset.sd) loadSdPage(a.dataset.sd);
+              else if (a.dataset.page) loadModularPage(a.dataset.page, a.dataset.view || "backend", a.dataset.slug || a.dataset.view);
+            });
+            list.appendChild(m);
+          });
+        });
+        det.append(sum, list);
+        mobBody.appendChild(det);
+      } else if (node.matches("button[data-page]")) {
+        const label = node.querySelector("span")?.textContent.trim() || node.textContent.trim();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mob-direct";
+        btn.innerHTML = `<span>${esc(label)}</span><i data-lucide="chevron-right" class="i"></i>`;
+        btn.addEventListener("click", () => {
+          closeMobNav();
+          loadModularPage(node.dataset.page, node.dataset.view || "frontend", node.dataset.slug || node.dataset.view);
+        });
+        mobBody.appendChild(btn);
+      }
+    });
+    paintIcons();
+  }
+  buildMobNav();
+  mobBtn?.addEventListener("click", openMobNav);
+  mobClose?.addEventListener("click", closeMobNav);
+  mobScrim?.addEventListener("click", closeMobNav);
+
+  // Submenu & quick-jump: tự chuyển về AI - SDLC, mở bước đang đóng và cuộn tới
+  document.querySelectorAll("[data-jump]").forEach(a => {
+    a.addEventListener("click", e => {
+      const id = a.dataset.jump;
+      const target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      setMainView("ai-sdlc");
+      if (target.classList.contains("fold") && target.classList.contains("folded")) {
+        target.querySelector(".fold-h")?.click();
+      }
+      setTimeout(() => target.scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}), 40);
+    });
+  });
+
+  document.documentElement.lang = lang;
+  applyLang();
+  function goProc(k){
+    if (k && PROCS.some(p=>p.key===k)) { pstate.key=k; pstate.ph=0; buildProc(); paintIcons(); history.replaceState(null,"","#process-"+k); }
+    const sec=$("#process"); sec.classList.remove("folded"); sec.querySelector(".fold-h")?.setAttribute("aria-expanded","true");
+    setTimeout(()=>sec.scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}), 50);
+  }
+  const h = location.hash.slice(1);
+  if (PAGE_ROUTES[h]) loadModularPage(PAGE_ROUTES[h].url, PAGE_ROUTES[h].view, h, false);
+  else if (/^sd\//.test(h)) {
+    const slug = h.slice(3);
+    if (slug === "approach") loadSdPage("approach.html", false);
+    else if (slug === "cases") loadSdPage("cases.html", false);
+    else if (/^case-0[1-8]$/.test(slug)) loadSdPage("cases/" + slug + ".html", false);
+    else loadSdPage("approach.html", false);
+  }
+  else if (/^process(-|$)/.test(h)) goProc(h.split("-")[1]);
+  else if (/^ai-/.test(h)) { const full = h.endsWith("-full"), k = aiFromSlug(h.slice(3, full ? -5 : undefined)); if (k) {
+      // Mở thẳng từ link: ẩn popup tới khi font + trang tải xong và đo zoom lần cuối, rồi hiện 1 lần (không giật).
+      if (full) { $("#learn").classList.add("boot", "max"); }
+      openLearn(null, k); if (full) setLearnMax(true);
+      if (full) {
+        const loaded = document.readyState === "complete" ? Promise.resolve() : new Promise(r => addEventListener("load", r, {once:true}));
+        Promise.all([loaded, document.fonts ? document.fonts.ready : null]).then(() => new Promise(r => setTimeout(r, 450)))
+          .then(() => { fitLearn(); requestAnimationFrame(() => { fitLearn(); $("#learn").classList.remove("boot"); }); });
+      }
+    } }
+  else if (h) open(h, false);
+})();

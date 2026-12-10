@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đề 06: Hệ thống Nhắn tin Thời gian thực — System Design</title>
+  <link rel="stylesheet" href="../../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../../assets/css/base.css">
+  <link rel="stylesheet" href="../../../assets/css/components.css">
+  <link rel="stylesheet" href="../../../assets/css/system-design.css">
+  <script src="../../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button><span>/</span>
+      <a href="../cases.html" data-sd="cases.html">8 Bài toán thực tế</a><span>/</span>
+      <span class="cur">Đề 06: Nhắn tin Thời gian thực (Chat)</span>
+    </nav>
+    <a href="../cases.html" class="btn" data-sd="cases.html"><i data-lucide="arrow-left" class="i"></i> Danh sách 8 đề</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow">Đề 06 / 08 · WebSocket, Ordering &amp; Multi-Device Sync</span>
+      <h1>Hệ thống Nhắn tin Thời gian thực (Chat 1-1 &amp; Nhóm)</h1>
+      <p><b>Đề bài (PDF):</b> Hãy thiết kế một hệ thống nhắn tin thời gian thực hỗ trợ trò chuyện cá nhân và trò chuyện nhóm (tương tự Zalo hoặc Slack) trên nhiều thiết bị cùng lúc, kèm hiển thị trạng thái trực tuyến và tra cứu lịch sử hội thoại.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
+    <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+  </nav>
+
+  <div class="sd-kpis">
+    <div class="sd-kpi"><small>Delivery SLA</small><b>&lt; 100 ms</b><span>Đẩy tin 2 chiều qua WebSocket</span></div>
+    <div class="sd-kpi"><small>Message ID</small><b>Snowflake ID</b><span>Tăng dần theo thời gian</span></div>
+    <div class="sd-kpi"><small>Storage</small><b>Cassandra / Scylla</b><span>Partition theo channel_id</span></div>
+    <div class="sd-kpi"><small>Core Challenge</small><b>Routing &amp; Sync</b><span>Đa thiết bị &amp; Presence</span></div>
+  </div>
+
+  <!-- BƯỚC 1 -->
+  <section class="sd-sec" id="s1">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Tách kết nối Stateful khỏi tầng lưu trữ Write-Heavy</small></div>
+    <div class="sd-prompt-box">
+      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Số thành viên tối đa trong 1 nhóm chat là bao nhiêu (500 hay 10.000)? Có cần đồng bộ nhiều thiết bị (Mobile + Web) cùng lúc không? Tin nhắn chỉ gồm text hay cả ảnh/file? Có cần mã hóa đầu cuối (E2EE) không? <i>(Out of Scope: Gọi Video/Audio WebRTC, tìm kiếm Full-text phức tạp).</i>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Chat 1-1 &amp; Chat Nhóm:</b> Gửi/nhận tin nhắn tức thì, hỗ trợ gửi ảnh/file đính kèm.</li>
+          <li><b>2. Đồng bộ đa thiết bị:</b> Đăng nhập song song Điện thoại + Web đều thấy tin nhất quán.</li>
+          <li><b>3. Trạng thái Online (Presence):</b> Hiển thị đang hoạt động / truy cập lần cuối.</li>
+          <li><b>4. Lịch sử &amp; Offline Push:</b> Lưu lịch sử lâu dài và gửi Push Notification khi người nhận offline.</li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Scale:</b> 50 triệu DAU, 10 triệu kết nối WebSocket đồng thời, 500.000 tin nhắn/giây.</li>
+          <li><b>2. Latency:</b> Giao tin nhắn giữa 2 user online <b>&lt; 100 ms</b>.</li>
+          <li><b>3. Ordering &amp; Durability:</b> Thứ tự tin nhắn nhất quán trong từng hội thoại; không mất tin.</li>
+          <li><b>4. Availability:</b> 99.99%, tự reconnect mượt khi chuyển mạng 4G/WiFi.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 2 -->
+  <section class="sd-sec" id="s2">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Giao thức &amp; Database</h2><small>Estimation → WebSocket Protocol → Wide-Column NoSQL</small></div>
+    <div class="sd-card" style="margin-bottom:12px">
+      <h4>2.1. Back-of-the-envelope Estimation</h4>
+      <p>50M DAU × 40 tin/ngày = 2 tỷ tin/ngày (~23.000 QPS trung bình, đỉnh 500k QPS). Mỗi tin ~200 bytes → 400 GB/ngày (~146 TB/năm). 10M kết nối WebSocket (mỗi server giữ ~50k–100k kết nối) → cần <b>~150–200 Chat Gateway nodes</b>. <b>Kết luận:</b> Write-heavy cực lớn + cần định tuyến giữa hàng trăm Stateful Gateway.</p>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>2.2. WebSocket Events &amp; Sync API</h4>
+        <pre class="sd-code">WS  send_msg { client_msg_id, channel_id, text, media_url }
+WS  ack_msg  { client_msg_id, message_id, status: "SENT" }
+GET /api/v1/channels/{id}/messages?after_id=901&amp;limit=50
+POST /api/v1/media/presign  -- Trả Pre-signed S3 URL</pre>
+      </div>
+      <div class="sd-card">
+        <h4>2.3. Data Model (Cassandra / ScyllaDB)</h4>
+        <pre class="sd-code">messages(
+  channel_id BIGINT,   -- Partition Key
+  message_id BIGINT,   -- Clustering Key (Snowflake ID)
+  sender_id BIGINT, content TEXT, media_url TEXT,
+  PRIMARY KEY ((channel_id), message_id)
+) WITH CLUSTERING ORDER BY (message_id DESC);</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 3 -->
+  <section class="sd-sec" id="s3">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>WebSocket Gateways + Redis Pub/Sub Routing + Cassandra + Push Fallback</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 300" role="img" aria-label="Kiến trúc hệ thống Chat thời gian thực">
+        <rect x="20" y="34" width="124" height="50" rx="9" class="dg-solid"/><text x="82" y="63" text-anchor="middle" class="dg-txt-inv">User A (WS)</text>
+        <rect x="20" y="210" width="124" height="50" rx="9" class="dg-solid"/><text x="82" y="239" text-anchor="middle" class="dg-txt-inv">User B (WS)</text>
+        <rect x="190" y="34" width="154" height="50" rx="9" class="dg-accent"/><text x="267" y="56" text-anchor="middle" class="dg-txt">1. Gateway #1</text><text x="267" y="72" text-anchor="middle" class="dg-sub">Stateful WebSocket</text>
+        <rect x="190" y="210" width="154" height="50" rx="9" class="dg-accent"/><text x="267" y="232" text-anchor="middle" class="dg-txt">4. Gateway #2</text><text x="267" y="248" text-anchor="middle" class="dg-sub">Stateful WebSocket</text>
+        <rect x="396" y="114" width="166" height="64" rx="10" class="dg-warn"/><text x="479" y="140" text-anchor="middle" class="dg-txt">2. Message Broker</text><text x="479" y="158" text-anchor="middle" class="dg-sub">Redis Pub/Sub · Kafka</text>
+        <rect x="614" y="24" width="144" height="54" rx="9" class="dg-ok"/><text x="686" y="48" text-anchor="middle" class="dg-txt">3. Message Store</text><text x="686" y="64" text-anchor="middle" class="dg-sub">Cassandra / ScyllaDB</text>
+        <rect x="614" y="118" width="144" height="54" rx="9" class="dg-purple"/><text x="686" y="142" text-anchor="middle" class="dg-txt">Session / Presence</text><text x="686" y="158" text-anchor="middle" class="dg-sub">Redis Heartbeat TTL</text>
+        <rect x="614" y="212" width="144" height="54" rx="9" class="dg-box"/><text x="686" y="236" text-anchor="middle" class="dg-txt">Push Service</text><text x="686" y="252" text-anchor="middle" class="dg-sub">Khi User B Offline</text>
+        <rect x="790" y="118" width="114" height="54" rx="9" class="dg-box"/><text x="847" y="142" text-anchor="middle" class="dg-txt">S3 + CDN</text><text x="847" y="158" text-anchor="middle" class="dg-sub">Pre-signed URL</text>
+        <line x1="144" y1="59" x2="188" y2="59" class="dg-line-accent"/><line x1="144" y1="235" x2="188" y2="235" class="dg-line-accent"/><path d="M344 59 L394 134" class="dg-line-accent"/><path d="M394 156 L344 235" class="dg-line-accent"/><path d="M562 132 L612 56" class="dg-line"/><line x1="562" y1="146" x2="612" y2="146" class="dg-line"/><path d="M562 160 L612 236" class="dg-line-warn"/>
+      </svg>
+      <figcaption>Hình 1: Kiến trúc Chat thời gian thực định tuyến qua Redis Pub/Sub, lưu Cassandra và fallback Push Notification khi offline.</figcaption>
+    </figure>
+  </section>
+
+  <!-- BƯỚC 4 -->
+  <section class="sd-sec" id="s4">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Đồng bộ đa thiết bị &amp; Fan-out Trade-off</h2><small>Cursor Sync + Nhóm nhỏ vs Nhóm lớn</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 110" role="img" aria-label="Đồng bộ đa thiết bị bằng Cursor">
+        <rect x="24" y="24" width="210" height="60" rx="10" class="dg-accent"/><text x="129" y="50" text-anchor="middle" class="dg-txt">Phone (cursor = #905)</text><text x="129" y="67" text-anchor="middle" class="dg-sub">Đang online nhận tin tức thì</text>
+        <rect x="284" y="24" width="240" height="60" rx="10" class="dg-ok"/><text x="404" y="50" text-anchor="middle" class="dg-txt">Channel Store (#901..#905)</text><text x="404" y="67" text-anchor="middle" class="dg-mono">WHERE message_id &gt; cursor</text>
+        <rect x="576" y="24" width="320" height="60" rx="10" class="dg-warn"/><text x="736" y="50" text-anchor="middle" class="dg-txt">Laptop vừa mở (cursor = #901)</text><text x="736" y="67" text-anchor="middle" class="dg-sub">Gọi Sync API kéo đúng #902..#905 → cập nhật #905</text>
+        <line x1="234" y1="54" x2="282" y2="54" class="dg-line-accent"/><line x1="524" y1="54" x2="574" y2="54" class="dg-line-accent"/>
+      </svg>
+      <figcaption>Hình 2: Cơ chế đồng bộ đa thiết bị dựa trên con trỏ <code>cur_max_message_id</code> (Cursor-based Sync).</figcaption>
+    </figure>
+    <div class="sd-tradeoff">
+      <div class="sd-opt pick">
+        <div class="sd-opt-hd"><b>Nhóm nhỏ (&lt; 500): Fan-out on Write</b><span class="sd-opt-tag">Độ trễ thấp</span></div>
+        <p>Đẩy tin trực tiếp tới Gateway của từng thành viên online → hiển thị tức thì.</p>
+      </div>
+      <div class="sd-opt">
+        <div class="sd-opt-hd"><b>Nhóm cực lớn (&gt; 5.000): Fan-out on Read</b><span class="sd-opt-tag">Tiết kiệm ghi</span></div>
+        <p>Chỉ lưu 1 bản ghi vào <code>channel_id</code>, thành viên tự pull khi mở nhóm để tránh bão ghi.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 5 -->
+  <section class="sd-sec" id="s5">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Monitoring &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <ul class="sd-checklist">
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Heartbeat Presence:</b> Client ping mỗi 20s → Redis <code>SET presence:{uid} 1 EX 45</code>; chỉ gửi trạng thái cho bạn đang mở chat.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống gửi trùng khi rớt mạng:</b> Client gắn <code>client_msg_id</code> (UUID) để server dedup khi retry.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Service Discovery:</b> Redis lưu map <code>user:{id} → gateway_node_ip</code> để định tuyến liên node.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Media Upload:</b> Upload thẳng lên S3 bằng Pre-signed URL, không đi qua WebSocket Gateway.</span></li>
+    </ul>
+  </section>
+
+  <div class="sd-case-nav">
+    <a href="case-05.html" class="btn" data-sd="cases/case-05.html"><i data-lucide="arrow-left" class="i"></i> Đề 05: Distributed Rate Limiter</a>
+    <a href="case-07.html" class="btn primary" data-sd="cases/case-07.html">Đề 07: Distributed Job Scheduler <i data-lucide="arrow-right" class="i"></i></a>
+  </div>
+</main>
+</body>
+</html>

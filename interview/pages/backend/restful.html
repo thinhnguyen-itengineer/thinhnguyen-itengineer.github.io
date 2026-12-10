@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RESTful API Design &amp; Performance — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>Backend</span>
+      <span>/</span>
+      <span class="cur">RESTful API</span>
+    </nav>
+    <a href="microservices.html" class="btn" data-page="pages/backend/microservices.html" data-view="backend"><i data-lucide="boxes" class="i"></i> Sang Microservices</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="webhook" class="i"></i> Backend · RESTful API Playbook</span>
+      <h1>Thiết kế RESTful API chuẩn &amp; Tối ưu hiệu năng API</h1>
+      <p>Bộ 8 câu hỏi trọng tâm nhất về RESTful API (từ nguyên lý thiết kế, Idempotency, Status Codes, Versioning cho đến 8 kỹ thuật tối ưu tốc độ API thực chiến từ bài toán Backend chịu tải cao).</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh nhóm câu hỏi">
+    <a href="#r1" class="sd-step-pill"><b>01</b> Chuẩn thiết kế REST (4)</a>
+    <a href="#r2" class="sd-step-pill"><b>02</b> Độ tin cậy &amp; Tối ưu API (4)</a>
+  </nav>
+
+  <section class="sd-sec" id="r1">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 01</span> Nguyên lý RESTful, HTTP Methods &amp; Chuẩn hóa API</h2>
+      <small>Nền tảng bắt buộc cho mọi Backend / Fullstack Engineer</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">REST và RESTful API là gì? 6 ràng buộc kiến trúc cốt lõi của REST?</span><span class="qa-tags"><span class="chip">REST Core</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>REST (Representational State Transfer)</b> là phong cách kiến trúc thiết kế API xoay quanh <b>Tài nguyên (Resources)</b> — mỗi tài nguyên có URI định danh (danh từ số nhiều: <code>/api/v1/orders/123</code>) và được thao tác bằng các HTTP Verb chuẩn.</p>
+          <ul>
+            <li><b>1. Client–Server:</b> Tách biệt giao diện và lưu trữ/xử lý dữ liệu để tiến hóa độc lập.</li>
+            <li><b>2. Stateless (Phi trạng thái — Quan trọng nhất!):</b> Server <b>không lưu session của client</b>; mỗi request phải tự mang đủ thông tin xác thực (JWT/API Key) → dễ dàng scale ngang thêm server.</li>
+            <li><b>3. Cacheable:</b> Response phải khai báo rõ có được cache hay không (<code>Cache-Control</code>, <code>ETag</code>).</li>
+            <li><b>4. Uniform Interface:</b> Dùng chuẩn HTTP Methods, Status Codes, JSON/Media-type thống nhất.</li>
+            <li><b>5. Layered System:</b> Client không cần biết đang nói chuyện trực tiếp với App Server hay qua CDN, Load Balancer, API Gateway.</li>
+            <li><b>6. Code on Demand (tùy chọn):</b> Server có thể gửi script về client thực thi.</li>
+          </ul>
+          <div class="qa-tip"><b>Naming chuẩn Senior:</b> Dùng danh từ số nhiều viết thường nối gạch ngang: <code>GET /api/v1/orders/42/items</code> (tránh động từ như <code>/getOrderById</code> hay <code>/deleteOrder</code>).</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Phân biệt PUT vs PATCH vs POST? Tính chất Safe và Idempotent là gì?</span><span class="qa-tags"><span class="chip">HTTP Verbs</span><span class="chip">Idempotency</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <div class="sd-table-wrap">
+            <table class="sd-table">
+              <thead><tr><th>Method</th><th>Mục đích</th><th>Safe? (Không đổi dữ liệu)</th><th>Idempotent? (Gọi N lần = 1 lần)</th></tr></thead>
+              <tbody>
+                <tr><td><b>GET</b></td><td>Đọc tài nguyên</td><td>Có</td><td>Có</td></tr>
+                <tr><td><b>POST</b></td><td>Tạo mới tài nguyên / Trigger hành động</td><td>Không</td><td><b>Không</b> (gọi 2 lần dễ tạo 2 đơn hàng!)</td></tr>
+                <tr><td><b>PUT</b></td><td><b>Thay thế toàn bộ</b> tài nguyên (gửi full object)</td><td>Không</td><td>Có</td></tr>
+                <tr><td><b>PATCH</b></td><td><b>Cập nhật một phần</b> (chỉ gửi các field thay đổi)</td><td>Không</td><td>Thường có (trừ phép cộng dồn <code>+1</code>)</td></tr>
+                <tr><td><b>DELETE</b></td><td>Xóa tài nguyên</td><td>Không</td><td>Có (xóa 1 lần hay 5 lần thì trạng thái cuối vẫn là đã xóa)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="qa-tip"><b>Làm sao để POST (Thanh toán / Tạo đơn) trở thành Idempotent?</b> Client gửi kèm header <b><code>Idempotency-Key: &lt;uuid&gt;</code></b>. Server lưu key này trong Redis/DB (Unique Constraint): nếu mạng lag client retry lại cùng key → server trả đúng kết quả cũ thay vì trừ tiền 2 lần!</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">Các HTTP Status Codes quan trọng nhất &amp; chuẩn trả lỗi (Problem Details RFC 7807)?</span><span class="qa-tags"><span class="chip">Status Codes</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>2xx (Thành công):</b> <code>200 OK</code>, <code>201 Created</code> (kèm header <code>Location</code>), <code>202 Accepted</code> (đã nhận job xử lý bất đồng bộ), <code>204 No Content</code> (DELETE/PUT thành công không cần body).</li>
+            <li><b>4xx (Lỗi từ Client):</b> <code>400 Bad Request</code> (sai format/validation), <code>401 Unauthorized</code> (chưa đăng nhập / token hết hạn), <code>403 Forbidden</code> (đã đăng nhập nhưng không có quyền), <code>404 Not Found</code>, <code>409 Conflict</code> (trùng email / xung đột Optimistic Lock), <code>422 Unprocessable Entity</code>, <code>429 Too Many Requests</code> (vượt Rate Limit).</li>
+            <li><b>5xx (Lỗi từ Server):</b> <code>500 Internal Server Error</code>, <code>502 Bad Gateway</code>, <code>503 Service Unavailable</code> (quá tải/bảo trì), <code>504 Gateway Timeout</code>.</li>
+          </ul>
+          <p><b>Chuẩn hóa Error Response (RFC 7807 / RFC 9457 — <code>ProblemDetails</code> trong .NET):</b> Luôn trả cấu trúc thống nhất gồm <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>traceId</code>, <code>errors</code> — tuyệt đối không lộ Stack Trace ra production!</p>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Các chiến lược API Versioning &amp; Pagination chuẩn khi dữ liệu lớn?</span><span class="qa-tags"><span class="chip">Versioning</span><span class="chip">Pagination</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>1. API Versioning:</b></p>
+          <ul>
+            <li><b>URI Path (<code>/api/v1/orders</code>):</b> Phổ biến nhất, dễ nhìn, dễ cache, dễ debug (Stripe, GitHub, Twilio).</li>
+            <li><b>Header (<code>Accept: application/vnd.app.v2+json</code>) hoặc Query (<code>?api-version=2.0</code>):</b> Giữ URL sạch nhưng khó test nhanh bằng trình duyệt.</li>
+          </ul>
+          <p><b>2. Offset vs Cursor (Keyset) Pagination:</b></p>
+          <ul>
+            <li><b>Offset (<code>?page=100&amp;limit=20</code>):</b> Dễ nhảy tới trang bất kỳ, nhưng chậm dần theo độ sâu (<code>OFFSET 1.000.000</code> quét cực lâu) và dễ bị trùng/sót dòng nếu có dữ liệu mới chèn vào.</li>
+            <li><b>Cursor / Keyset (<code>?after=eyJpZCI6MTAwfQ&amp;limit=20</code>):</b> Độ phức tạp <b>O(1) nhờ Index Seek</b>, không bao giờ trùng dòng khi infinite scroll — chuẩn cho Feed, Logs, Orders lớn.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="sd-sec" id="r2">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 02</span> Tối ưu hiệu năng API, Caching &amp; Bảo vệ hệ thống</h2>
+      <small>Giải quyết triệt để bài toán API chậm &amp; chịu tải cao</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">8 kỹ thuật tối ưu hiệu năng API khi lượng request tăng đột biến?</span><span class="qa-tags"><span class="chip">API Performance</span><span class="chip">Câu hỏi thực chiến</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <figure class="sd-figure">
+            <svg class="sd-diagram" viewBox="0 0 760 190" role="img" aria-label="Các lớp tối ưu hiệu năng API từ Client, CDN, Gateway, Redis đến Database">
+              <defs>
+                <marker id="arr-api" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                </marker>
+              </defs>
+              <rect x="16" y="45" width="110" height="82" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="71" y="75" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Client</text>
+              <text x="71" y="95" text-anchor="middle" font-size="9.5" fill="var(--muted)">ETag / Brotli</text>
+              <text x="71" y="110" text-anchor="middle" font-size="9.5" fill="var(--muted)">HTTP/2-3</text>
+
+              <rect x="160" y="45" width="128" height="82" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="224" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">CDN / Gateway</text>
+              <text x="224" y="93" text-anchor="middle" font-size="9.5" fill="var(--muted)">Edge Cache</text>
+              <text x="224" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">Rate Limit</text>
+
+              <rect x="322" y="45" width="136" height="82" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="390" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">API Server</text>
+              <text x="390" y="93" text-anchor="middle" font-size="9.5" fill="var(--ink)">Async · Paging</text>
+              <text x="390" y="108" text-anchor="middle" font-size="9.5" fill="var(--ink)">Conn Pool · DTO</text>
+
+              <rect x="492" y="18" width="118" height="62" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
+              <text x="551" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok)">Redis Cache</text>
+              <text x="551" y="62" text-anchor="middle" font-size="9.5" fill="var(--muted)">Sub-ms Hit (&gt;90%)</text>
+
+              <rect x="492" y="100" width="118" height="62" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="551" y="126" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Message Queue</text>
+              <text x="551" y="144" text-anchor="middle" font-size="9.5" fill="var(--muted)">202 Async Worker</text>
+
+              <rect x="640" y="45" width="104" height="82" rx="10" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="692" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Database</text>
+              <text x="692" y="93" text-anchor="middle" font-size="9.5" fill="var(--muted)">Index · Read</text>
+              <text x="692" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">Replicas</text>
+
+              <path d="M 126 86 L 156 86" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
+              <path d="M 288 86 L 318 86" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
+              <path d="M 458 68 L 488 52" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
+              <path d="M 458 104 L 488 126" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
+              <path d="M 610 56 L 636 74" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-api)"/>
+              <path d="M 610 126 L 636 104" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-api)"/>
+            </svg>
+            <figcaption>Hình 1: 5 tầng tối ưu hiệu năng API từ Client đến Database</figcaption>
+          </figure>
+
+          <ol>
+            <li><b>Caching đa tầng:</b> HTTP Cache (<code>Cache-Control</code>, <code>ETag</code>) + CDN + Redis Cache-Aside.</li>
+            <li><b>Connection Pooling:</b> Tái sử dụng kết nối DB &amp; HTTP (tránh chi phí TCP/TLS handshake mỗi request).</li>
+            <li><b>Tránh N+1 Query &amp; Projection:</b> Chỉ <code>SELECT</code> đúng cột cần trả về, không trả toàn bộ Entity khổng lồ.</li>
+            <li><b>Pagination &amp; Filtering:</b> Luôn giới hạn kích thước trang (<code>max_limit = 100</code>), ưu tiên Cursor Pagination.</li>
+            <li><b>Payload Compression:</b> Bật nén <b>Brotli / Gzip</b> cho JSON lớn (&gt; 1KB) — giảm 70–85% băng thông.</li>
+            <li><b>Async Processing (202 Accepted):</b> Đẩy tác vụ nặng (gửi email, xuất PDF, xử lý ảnh) vào <b>Message Queue</b> (Kafka/RabbitMQ/ASB) thay vì bắt user chờ đồng bộ.</li>
+            <li><b>Batching &amp; Parallelism:</b> Gộp nhiều request nhỏ thành bulk API, hoặc gọi các downstream độc lập song song (<code>Task.WhenAll</code>).</li>
+            <li><b>Rate Limiting &amp; Read Replicas:</b> Chặn spam/bot ở Gateway và tách luồng đọc nặng sang DB Read Replica.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">HTTP Caching hoạt động ra sao? Phân biệt Cache-Control, ETag và Last-Modified?</span><span class="qa-tags"><span class="chip">HTTP Cache</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b><code>Cache-Control: public, max-age=300</code>:</b> Cho phép browser/CDN dùng bản cache cục bộ trong 300s mà <b>không cần gọi server</b>. Với dữ liệu riêng tư từng user dùng <code>private, no-store</code>.</li>
+            <li><b>Conditional GET với <code>ETag</code>:</b> Server trả kèm mã hash <code>ETag: "v1-abc"</code>. Lần sau Client gửi <code>If-None-Match: "v1-abc"</code>. Nếu dữ liệu chưa đổi → Server trả <b><code>304 Not Modified</code> (body rỗng)</b> tiết kiệm cực lớn băng thông!</li>
+            <li><b><code>ETag</code> cũng dùng cho Optimistic Concurrency:</b> Client gửi <code>If-Match: "v1-abc"</code> khi <code>PUT</code>; nếu người khác đã sửa trước → trả <code>412 Precondition Failed</code>.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q07</span><span class="qa-q">REST vs GraphQL vs gRPC — Khi nào chọn cái nào?</span><span class="qa-tags"><span class="chip">Comparison</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <div class="sd-table-wrap">
+            <table class="sd-table">
+              <thead><tr><th>Tiêu chí</th><th>REST (HTTP/JSON)</th><th>GraphQL</th><th>gRPC (HTTP/2 + Protobuf)</th></tr></thead>
+              <tbody>
+                <tr><td><b>Điểm mạnh</b></td><td>Phổ biến nhất, tận dụng HTTP Cache/CDN tốt, dễ debug</td><td>Client tự chọn đúng field cần (hết over/under-fetching)</td><td>Payload nhị phân siêu nhỏ, tốc độ gấp 5–10x REST, hỗ trợ streaming 2 chiều</td></tr>
+                <tr><td><b>Khi nào chọn</b></td><td>Public API, CRUD chuẩn, tích hợp đối tác ngoài</td><td>Mobile/Web phức tạp cần gom dữ liệu nhiều bảng (BFF)</td><td><b>Giao tiếp nội bộ giữa các Microservices</b> đòi hỏi latency cực thấp</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q08</span><span class="qa-q">Rate Limiting hoạt động như thế nào để bảo vệ API?</span><span class="qa-tags"><span class="chip">Rate Limit</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Giới hạn số request theo <b>IP / UserId / API Key</b> trong một khung thời gian (VD: 100 req/phút). Khi vượt ngưỡng, trả <b><code>429 Too Many Requests</code></b> kèm header <code>Retry-After</code>.</p>
+          <ul>
+            <li><b>Token Bucket:</b> Cho phép burst ngắn trong giới hạn dung lượng xô, refill đều theo tốc độ cố định (AWS, Stripe dùng nhiều).</li>
+            <li><b>Sliding Window Log / Counter (Redis Lua Script):</b> Khắc phục lỗi tăng gấp đôi lưu lượng ở ranh giới phút của Fixed Window.</li>
+            <li>Trong .NET 7+: dùng built-in <code>AddRateLimiter()</code> (Fixed, Sliding, TokenBucket, Concurrency).</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

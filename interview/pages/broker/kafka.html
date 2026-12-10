@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apache Kafka Interview — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>Message Broker</span>
+      <span>/</span>
+      <span class="cur">Apache Kafka</span>
+    </nav>
+    <a href="rabbitmq.html" class="btn" data-page="pages/broker/rabbitmq.html" data-view="data-broker"><i data-lucide="share-2" class="i"></i> Sang RabbitMQ</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="radio" class="i"></i> Message Broker · Apache Kafka Playbook</span>
+      <h1>Bộ 7 câu hỏi Apache Kafka trọng tâm (Partition, Offset &amp; Streaming)</h1>
+      <p>Hiểu rõ bản chất <b>Distributed Commit Log</b> của Kafka: cách chia Partition, Consumer Group, Offset, Delivery Semantics (At-least-once / Exactly-once), xử lý Consumer Lag và khi nào chọn Kafka thay vì RabbitMQ hay Azure Service Bus.</p>
+    </div>
+  </section>
+
+  <section class="sd-sec">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Kafka Core</span> Kiến trúc, Thứ tự, Độ tin cậy &amp; So sánh Broker</h2>
+      <small>Sơ đồ trực quan + đáp án chuẩn Senior</small>
+    </div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 760 215" role="img" aria-label="Kiến trúc Apache Kafka: Producer, Topic chia Partition và Consumer Group">
+        <defs>
+          <marker id="arr-kf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="arr-kf-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
+          </marker>
+        </defs>
+        <rect x="18" y="66" width="128" height="76" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="82" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Producers</text>
+        <text x="82" y="118" text-anchor="middle" font-size="9.5" fill="var(--muted)">hash(orderId) % 3</text>
+
+        <!-- Topic -->
+        <rect x="195" y="18" width="290" height="176" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="340" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Topic: "orders" (Append-Only Log)</text>
+        <rect x="215" y="54" width="250" height="34" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="340" y="75" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Partition 0: [0] [1] [2] [3] →</text>
+        <rect x="215" y="98" width="250" height="34" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="340" y="119" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Partition 1: [0] [1] [2] →</text>
+        <rect x="215" y="142" width="250" height="34" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="340" y="163" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Partition 2: [0] [1] [2] [3] [4] →</text>
+
+        <!-- Consumer Group -->
+        <rect x="535" y="18" width="206" height="176" rx="14" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
+        <text x="638" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">Consumer Group A</text>
+        <rect x="556" y="56" width="164" height="32" rx="7" fill="var(--surface-2)" stroke="var(--ok)"/>
+        <text x="638" y="76" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Consumer 1 (P0)</text>
+        <rect x="556" y="100" width="164" height="32" rx="7" fill="var(--surface-2)" stroke="var(--ok)"/>
+        <text x="638" y="120" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Consumer 2 (P1)</text>
+        <rect x="556" y="144" width="164" height="32" rx="7" fill="var(--surface-2)" stroke="var(--ok)"/>
+        <text x="638" y="164" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Consumer 3 (P2)</text>
+
+        <path d="M 146 90 L 211 72" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-kf)"/>
+        <path d="M 146 104 L 211 115" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-kf)"/>
+        <path d="M 146 118 L 211 158" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-kf)"/>
+        <path d="M 465 71 L 552 71" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-kf-ok)"/>
+        <path d="M 465 115 L 552 115" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-kf-ok)"/>
+        <path d="M 465 159 L 552 159" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-kf-ok)"/>
+      </svg>
+      <figcaption>Hình 1: Mỗi Partition chỉ được đọc bởi TỐI ĐA 1 Consumer trong cùng 1 Consumer Group</figcaption>
+    </figure>
+
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">Apache Kafka là gì? Tại sao Kafka đạt throughput hàng triệu message/giây?</span><span class="qa-tags"><span class="chip">Architecture</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Kafka</b> là nền tảng <b>Distributed Event Streaming</b> lưu message dạng <b>Append-Only Commit Log</b> trên đĩa (không xóa ngay sau khi đọc như RabbitMQ — lưu giữ theo thời gian retention 7 ngày, 30 ngày... nên nhiều Consumer Group có thể đọc lại độc lập).</p>
+          <p><b>4 bí quyết giúp Kafka siêu nhanh:</b></p>
+          <ul>
+            <li><b>Sequential Disk I/O:</b> Chỉ ghi nối tiếp vào cuối file log (nhanh gần ngang RAM).</li>
+            <li><b>Zero-Copy (<code>sendfile</code>):</b> Chuyển dữ liệu trực tiếp từ OS Page Cache ra card mạng mà không copy qua RAM ứng dụng JVM.</li>
+            <li><b>Batching &amp; Compression:</b> Gom nhiều message thành lô và nén (LZ4/Snappy/Zstd).</li>
+            <li><b>Horizontal Partitioning:</b> Chia Topic thành nhiều Partition chạy song song trên nhiều Broker.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Topic, Partition và Consumer Group hoạt động ra sao? Scale Consumer thế nào?</span><span class="qa-tags"><span class="chip">Partition</span><span class="chip">Scaling</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Topic</b> là kênh logic (như 1 bảng). Topic chia thành nhiều <b>Partition</b> (đơn vị song song).</li>
+            <li><b>Consumer Group:</b> Các Consumer cùng <code>group.id</code> chia nhau đọc các Partition — <b>mỗi Partition chỉ gán cho tối đa 1 Consumer trong cùng Group</b>.</li>
+            <li><b>Quy tắc vàng khi Scale:</b> Số Consumer tối đa hoạt động hiệu quả = <b>Số Partition</b>. Nếu Topic có 6 Partition mà bạn chạy 10 Consumer trong cùng Group → 4 Consumer sẽ ngồi chơi (Idle)!</li>
+            <li>Nhiều Consumer Group khác nhau (VD <code>EmailGroup</code> và <code>AnalyticsGroup</code>) có thể cùng đọc 1 Topic độc lập như mô hình Pub/Sub.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">Làm sao đảm bảo thứ tự (Ordering) của message trong Kafka?</span><span class="qa-tags"><span class="chip">Ordering</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Kafka <b>CHỈ đảm bảo thứ tự tuyệt đối bên trong CÙNG 1 Partition</b>, không đảm bảo trên toàn Topic.</p>
+          <p><b>Giải pháp:</b> Đặt <b>Message Key</b> (VD <code>key = orderId</code> hoặc <code>userId</code>). Producer sẽ băm <code>hash(key) % numPartitions</code> để mọi sự kiện của cùng 1 đơn hàng (<code>Created → Paid → Shipped</code>) luôn rơi vào đúng 1 Partition và được xử lý đúng thứ tự!</p>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Offset là gì? Phân biệt At-Most-Once, At-Least-Once và Exactly-Once?</span><span class="qa-tags"><span class="chip">Delivery Semantics</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Offset</b> là số thứ tự tăng dần (0, 1, 2...) đánh dấu vị trí Consumer đã đọc tới đâu trong mỗi Partition (lưu trong topic nội bộ <code>__consumer_offsets</code>).</p>
+          <ul>
+            <li><b>At-Most-Once (Tối đa 1 lần — Có thể mất tin):</b> Commit offset <i>trước</i> khi xử lý xong.</li>
+            <li><b>At-Least-Once (Ít nhất 1 lần — Chuẩn thực tế 95%):</b> Xử lý xong business logic mới <b>Manual Commit Offset</b> (<code>enable.auto.commit=false</code>). Nếu app crash ngay trước khi commit → lần sau đọc lại (có thể trùng) → bắt buộc thiết kế <b>Idempotent Consumer</b> (Unique Key trong DB/Redis).</li>
+            <li><b>Exactly-Once (EOS):</b> Bật <b>Idempotent Producer</b> (<code>enable.idempotence=true</code>) + Kafka Transactions (dùng cho luồng Kafka → Kafka Streams).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">Làm sao tránh mất dữ liệu trên Kafka (Replication, ISR, acks=all)?</span><span class="qa-tags"><span class="chip">Durability</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Cấu hình bộ 3 chuẩn Production để chống mất dữ liệu khi Broker chết:</p>
+          <ul>
+            <li><code>replication.factor = 3</code> (1 Leader + 2 Followers nằm trên 3 Broker/AZ khác nhau).</li>
+            <li><code>min.insync.replicas = 2</code> (ít nhất 2 bản sao đồng bộ ISR phải sống).</li>
+            <li>Producer đặt <code>acks = all (-1)</code> (chỉ báo thành công khi Leader VÀ toàn bộ ISR đã ghi xong).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">Consumer Lag là gì? Xử lý khi Consumer xử lý chậm hoặc gặp Poison Pill message?</span><span class="qa-tags"><span class="chip">Operations</span><span class="chip">DLQ</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Consumer Lag</b> = (Offset mới nhất Producer ghi) − (Offset Consumer đang đọc). Lag tăng dần nghĩa là Consumer xử lý chậm hơn tốc độ Producer đẩy vào.</p>
+          <ul>
+            <li><b>Cách xử lý Lag:</b> Tăng số Consumer (tới tối đa bằng số Partition), xử lý theo batch (batch DB insert), tối ưu code consumer hoặc tăng thêm Partition (cẩn thận nếu phụ thuộc key hash).</li>
+            <li><b>Poison Pill (Message lỗi định dạng làm crash loop):</b> Đừng để consumer retry vô hạn chặn cả Partition! Dùng <b>Retry Topic</b> (chờ 1m → 5m) rồi đẩy sang <b>Dead-Letter Topic (DLT/DLQ)</b> kèm alert để kỹ sư kiểm tra và replay sau.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q07</span><span class="qa-q">So sánh nhanh Kafka vs RabbitMQ vs Azure Service Bus — Khi nào chọn cái nào?</span><span class="qa-tags"><span class="chip">Comparison</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <div class="sd-table-wrap">
+            <table class="sd-table">
+              <thead><tr><th>Tiêu chí</th><th>Apache Kafka</th><th>RabbitMQ</th><th>Azure Service Bus</th></tr></thead>
+              <tbody>
+                <tr><td><b>Mô hình</b></td><td>Distributed Commit Log (Pull)</td><td>Smart Broker / Dumb Consumer (Push)</td><td>Managed Enterprise Broker (Azure PaaS)</td></tr>
+                <tr><td><b>Throughput</b></td><td>Cực lớn (hàng trăm nghìn – triệu msg/s)</td><td>Trung bình – Cao (vài chục nghìn msg/s)</td><td>Cao, tự động scale theo tier</td></tr>
+                <tr><td><b>Lưu &amp; Replay</b></td><td><b>Có</b> (lưu theo ngày/GB, đọc lại tùy ý)</td><td>Không (Ack xong là xóa)</td><td>Không (hỗ trợ DLQ &amp; Scheduled)</td></tr>
+                <tr><td><b>Tính năng nổi bật</b></td><td>Event Streaming, CDC, Analytics, Log</td><td>Routing phức tạp (Topic/Headers Exchange), Delay</td><td>FIFO Sessions, Duplicate Detection, Managed không cần vận hành</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

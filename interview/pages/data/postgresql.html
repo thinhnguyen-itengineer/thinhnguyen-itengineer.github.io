@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PostgreSQL Senior Interview — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>Data &amp; Broker</span>
+      <span>/</span>
+      <span class="cur">PostgreSQL</span>
+    </nav>
+    <a href="redis.html" class="btn" data-page="pages/data/redis.html" data-view="data-broker"><i data-lucide="zap" class="i"></i> Sang Redis</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="database-zap" class="i"></i> Database · PostgreSQL Playbook</span>
+      <h1>Bộ 8 câu hỏi PostgreSQL chuyên sâu (MVCC, Index, JSONB &amp; Tuning)</h1>
+      <p>Những kiến thức đắt giá nhất của PostgreSQL thường bị hỏi xoáy ở cấp độ Mid/Senior: cơ chế <b>MVCC &amp; VACUUM</b>, chọn đúng loại Index (B-Tree, GIN, BRIN), <b>JSONB</b>, đọc <b>EXPLAIN ANALYZE</b>, Connection Pooling (PgBouncer) và so sánh với SQL Server.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh nhóm câu hỏi">
+    <a href="#pg1" class="sd-step-pill"><b>01</b> MVCC, Index &amp; JSONB (4)</a>
+    <a href="#pg2" class="sd-step-pill"><b>02</b> Tuning, Scale &amp; So sánh (4)</a>
+  </nav>
+
+  <section class="sd-sec" id="pg1">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 01</span> MVCC, VACUUM, Hệ sinh thái Index &amp; JSONB</h2>
+      <small>Hiểu rõ kiến trúc bên dưới giúp trả lời sâu hơn 90% ứng viên</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">MVCC trong PostgreSQL hoạt động thế nào? Tại sao cần VACUUM / Autovacuum?</span><span class="qa-tags"><span class="chip">MVCC</span><span class="chip">VACUUM</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>MVCC (Multi-Version Concurrency Control):</b> Khi bạn chạy <code>UPDATE</code> hoặc <code>DELETE</code> trong PostgreSQL, Postgres <b>KHÔNG ghi đè trực tiếp lên dòng cũ</b> — mà đánh dấu dòng cũ là hết hạn (<code>xmax</code> = Dead Tuple) và <b>tạo 1 phiên bản dòng mới</b> (<code>xmin</code>).</p>
+          <ul>
+            <li><b>Lợi ích cực lớn:</b> <b>Người đọc KHÔNG BAO GIỜ chặn người ghi, và người ghi KHÔNG chặn người đọc</b> (Readers never block writers).</li>
+            <li><b>Hệ quả → Cần VACUUM:</b> Các <i>Dead Tuples</i> tích tụ dần sẽ gây phình dung lượng bảng/index (<b>Table Bloat</b>) làm query chậm dần. <b>Autovacuum</b> chạy nền để đánh dấu vùng trống cho lần ghi sau tái sử dụng và ngăn lỗi nguy hiểm <b>Transaction ID Wraparound</b>.</li>
+          </ul>
+
+          <figure class="sd-figure">
+            <svg class="sd-diagram" viewBox="0 0 760 165" role="img" aria-label="Cơ chế MVCC và VACUUM trong PostgreSQL">
+              <defs>
+                <marker id="arr-pg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                </marker>
+              </defs>
+              <rect x="20" y="24" width="200" height="116" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="120" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">1. Tx #100: UPDATE</text>
+              <rect x="38" y="64" width="164" height="28" rx="6" fill="var(--surface-2)" stroke="var(--warn)" stroke-dasharray="3 2"/>
+              <text x="120" y="82" text-anchor="middle" font-size="10" fill="var(--warn)">Row v1 (Dead · xmax=100)</text>
+              <rect x="38" y="100" width="164" height="28" rx="6" fill="var(--accent-soft)" stroke="var(--ok)"/>
+              <text x="120" y="118" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ok)">Row v2 (Live · xmin=100)</text>
+
+              <rect x="275" y="24" width="215" height="116" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="382" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">2. Đọc đồng thời (No Lock)</text>
+              <text x="382" y="75" text-anchor="middle" font-size="10.5" fill="var(--ink)">• Tx #99 (trước commit) → thấy v1</text>
+              <text x="382" y="96" text-anchor="middle" font-size="10.5" fill="var(--ink)">• Tx #101 (sau commit) → thấy v2</text>
+              <text x="382" y="122" text-anchor="middle" font-size="9.5" fill="var(--muted)">Không chặn nhau khi đọc/ghi!</text>
+
+              <rect x="545" y="24" width="195" height="116" rx="12" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.5"/>
+              <text x="642" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">3. Autovacuum</text>
+              <text x="642" y="75" text-anchor="middle" font-size="10.5" fill="var(--ink)">Dọn Dead Tuples (v1)</text>
+              <text x="642" y="96" text-anchor="middle" font-size="10.5" fill="var(--ink)">Tái sử dụng vùng đĩa</text>
+              <text x="642" y="122" text-anchor="middle" font-size="9.5" fill="var(--muted)">Tránh Bloat &amp; XID Wraparound</text>
+
+              <path d="M 220 82 L 271 82" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pg)"/>
+              <path d="M 490 82 L 541 82" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pg)"/>
+            </svg>
+            <figcaption>Hình 1: Cơ chế MVCC tạo phiên bản dòng mới và Autovacuum thu hồi Dead Tuples trong PostgreSQL</figcaption>
+          </figure>
+
+          <div class="qa-avoid"><b>Cảnh báo:</b> Tránh chạy <code>VACUUM FULL</code> trên bảng lớn ở giờ cao điểm vì nó <b>khóa toàn bộ bảng (AccessExclusiveLock)</b>! Nếu cần thu hồi dung lượng về OS không downtime, hãy dùng extension <b><code>pg_repack</code></b>.</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Các loại Index đặc trưng trong PostgreSQL (B-Tree, GIN, GiST, BRIN, Partial)?</span><span class="qa-tags"><span class="chip">Index Types</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>B-Tree (Mặc định):</b> Cho so sánh <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>ORDER BY</code>.</li>
+            <li><b>GIN (Generalized Inverted Index):</b> Cực mạnh cho <b>JSONB</b> (<code>@&gt;</code>), <b>Array</b>, và <b>Full-Text Search</b> (<code>tsvector</code>).</li>
+            <li><b>GiST:</b> Dùng cho dữ liệu không gian địa lý (<b>PostGIS</b> — tìm quán gần nhất), khoảng thời gian (Range types), và tìm kiếm gần đúng (<code>pg_trgm</code>).</li>
+            <li><b>BRIN (Block Range Index):</b> Siêu nhỏ (chỉ vài KB cho bảng hàng trăm triệu dòng!) — hoàn hảo cho dữ liệu <b>chỉ append theo thời gian</b> như Logs, Sensor, Events theo <code>created_at</code>.</li>
+            <li><b>Partial Index (<code>WHERE status = 'PENDING'</code>):</b> Chỉ đánh index đúng tập con dữ liệu cần lọc, giảm 90% dung lượng index.</li>
+          </ul>
+          <div class="qa-tip"><b>Mẹo Production:</b> Luôn dùng <b><code>CREATE INDEX CONCURRENTLY</code></b> để tạo index mà không khóa luồng ghi (INSERT/UPDATE) trên bảng đang chạy!</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">JSON vs JSONB trong PostgreSQL khác nhau gì? Khi nào dùng JSONB?</span><span class="qa-tags"><span class="chip">JSONB</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b><code>JSON</code>:</b> Lưu nguyên văn chuỗi text gốc (giữ khoảng trắng, thứ tự key) — ghi nhanh hơn chút nhưng mỗi lần query phải parse lại từ đầu, <b>không đánh được GIN index</b>.</li>
+            <li><b><code>JSONB</code> (Binary JSON — Khuyên dùng 99% trường hợp):</b> Lưu dạng nhị phân đã parse sẵn, loại bỏ key trùng, <b>hỗ trợ GIN Index</b> để lọc cực nhanh bằng toán tử <code>@&gt;</code> (VD: <code>WHERE rules @&gt; '{"min_order": 100000}'</code>).</li>
+            <li><i>Phù hợp cho:</i> Thuộc tính linh hoạt (rules của voucher, metadata sản phẩm, webhook payload) kết hợp sức mạnh ACID của SQL.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Cách đọc EXPLAIN (ANALYZE, BUFFERS) để tối ưu query PostgreSQL?</span><span class="qa-tags"><span class="chip">Query Tuning</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Chạy <code>EXPLAIN (ANALYZE, BUFFERS) SELECT ...</code> (chú ý: với UPDATE/DELETE hãy bọc trong <code>BEGIN; ... ROLLBACK;</code> vì <code>ANALYZE</code> thực thi thật!).</p>
+          <ul>
+            <li><b>Seq Scan vs Index Scan vs Index Only Scan:</b> Mục tiêu trên bảng lớn là đạt <i>Index Scan</i> hoặc <i>Index Only Scan</i>.</li>
+            <li><b>Buffers (<code>shared hit</code> vs <code>read</code>):</b> <code>hit</code> là đọc từ RAM (Shared Buffers), <code>read</code> là phải đọc từ ổ đĩa (chậm).</li>
+            <li><b>Actual rows vs Estimated rows:</b> Nếu lệch 10x–100x → chạy <code>ANALYZE table_name</code> để cập nhật Statistics.</li>
+            <li>Bật extension <b><code>pg_stat_statements</code></b> để tự động gom top câu query tốn tổng thời gian nhất trên Production.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="sd-sec" id="pg2">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 02</span> Connection Pooling, Partitioning, Isolation &amp; So sánh SQL Server</h2>
+      <small>Kinh nghiệm vận hành PostgreSQL ở quy mô Production</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">Tại sao PostgreSQL cần Connection Pooler (PgBouncer / RDS Proxy)?</span><span class="qa-tags"><span class="chip">PgBouncer</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Kiến trúc PostgreSQL là <b>Process-per-Connection</b> (mỗi kết nối tạo 1 OS process tốn ~5–10MB RAM + chi phí context switch). Nếu 50 microservice mỗi service mở 50 connections = 2.500 connections → DB sẽ sập CPU/RAM!</p>
+          <p><b>Giải pháp:</b> Đặt <b>PgBouncer</b> (chế độ <b>Transaction Pooling</b>) ở giữa để gom hàng nghìn kết nối ứng dụng dồn vào chỉ ~50–200 kết nối vật lý tối ưu xuống PostgreSQL.</p>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">Declarative Partitioning trong PostgreSQL hoạt động như thế nào?</span><span class="qa-tags"><span class="chip">Partitioning</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Hỗ trợ 3 kiểu native: <b>RANGE</b> (theo ngày/tháng — phổ biến nhất cho orders/logs), <b>LIST</b> (theo region/tenant), và <b>HASH</b> (chia đều theo ID). Dùng extension <b><code>pg_partman</code></b> để tự động tạo partition tháng mới và detach/drop partition cũ.</p>
+          <pre><code>CREATE TABLE events (id BIGINT, created_at TIMESTAMPTZ NOT NULL, payload JSONB)
+PARTITION BY RANGE (created_at);
+CREATE TABLE events_2026_12 PARTITION OF events
+  FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');</code></pre>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q07</span><span class="qa-q">Transaction Isolation Levels &amp; Row-Level Locking trong PostgreSQL có gì đặc biệt?</span><span class="qa-tags"><span class="chip">Concurrency</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li>PostgreSQL <b>KHÔNG bao giờ xảy ra Dirty Read</b> (kể cả chọn <code>Read Uncommitted</code>, Postgres tự nâng lên <code>Read Committed</code>).</li>
+            <li>Mức <code>Repeatable Read</code> trong Postgres thực chất là <b>Snapshot Isolation</b> (chặn luôn cả Phantom Read!).</li>
+            <li><b>Queue / Job Worker pattern cực hay trong Postgres:</b> <code>SELECT * FROM jobs WHERE status='PENDING' LIMIT 1 FOR UPDATE SKIP LOCKED</code> — cho phép hàng chục worker lấy job song song mà không tranh chấp lock nhau!</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q08</span><span class="qa-q">So sánh nhanh PostgreSQL và SQL Server — Khi nào chọn cái nào?</span><span class="qa-tags"><span class="chip">Comparison</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <div class="sd-table-wrap">
+            <table class="sd-table">
+              <thead><tr><th>Tiêu chí</th><th>PostgreSQL</th><th>SQL Server</th></tr></thead>
+              <tbody>
+                <tr><td><b>Chi phí &amp; License</b></td><td><b>Open-source miễn phí</b> — cực tiết kiệm khi chạy Docker/K8s/Cloud</td><td>Thương mại (License Enterprise khá đắt)</td></tr>
+                <tr><td><b>Concurrency</b></td><td>MVCC mặc định (đọc không chặn ghi)</td><td>Locking mặc định (nên bật RCSI để đạt MVCC)</td></tr>
+                <tr><td><b>Hệ sinh thái nổi bật</b></td><td>JSONB, PostGIS, <b>pgvector (AI/RAG)</b>, TimescaleDB, Full-text</td><td>Tích hợp cực sâu .NET/Azure, Query Store, SSIS/SSRS/BI</td></tr>
+                <tr><td><b>Khi nào chọn</b></td><td>Startup, Cloud-native, Microservices, AI/Vector, cần tối ưu chi phí</td><td>Doanh nghiệp dùng hệ sinh thái Microsoft/.NET lâu đời, cần BI/Enterprise support</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

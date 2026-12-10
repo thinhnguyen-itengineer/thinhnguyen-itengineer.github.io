@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RabbitMQ Interview — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>Message Broker</span>
+      <span>/</span>
+      <span class="cur">RabbitMQ</span>
+    </nav>
+    <a href="azure-service-bus.html" class="btn" data-page="pages/broker/azure-service-bus.html" data-view="data-broker"><i data-lucide="cloud-cog" class="i"></i> Sang Azure Service Bus</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="share-2" class="i"></i> Message Broker · RabbitMQ Playbook</span>
+      <h1>Bộ 6 câu hỏi RabbitMQ cốt lõi (Exchange, Ack, DLX &amp; Quorum Queue)</h1>
+      <p>Nắm vững kiến trúc AMQP của RabbitMQ: 4 loại <b>Exchange</b> định tuyến thông minh, cơ chế <b>Ack/Nack &amp; Prefetch QoS</b>, thiết kế <b>Dead-Letter Exchange (DLX) + Retry Delay</b> và vận hành High Availability bằng <b>Quorum Queues</b>.</p>
+    </div>
+  </section>
+
+  <section class="sd-sec">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">RabbitMQ Core</span> Kiến trúc định tuyến AMQP &amp; Độ tin cậy</h2>
+      <small>Giải thích trực quan giúp trả lời mượt mọi câu hỏi về RabbitMQ</small>
+    </div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 760 205" role="img" aria-label="Kiến trúc RabbitMQ: Producer -> Exchange (Direct/Topic/Fanout) -> Bindings -> Queues -> Consumers">
+        <defs>
+          <marker id="arr-rmq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="arr-rmq-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
+          </marker>
+        </defs>
+        <rect x="18" y="66" width="122" height="72" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="79" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Producer</text>
+        <text x="79" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">routingKey: order.paid</text>
+
+        <rect x="186" y="52" width="160" height="100" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="266" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Exchange</text>
+        <text x="266" y="100" text-anchor="middle" font-size="10" fill="var(--ink)">Direct · Topic</text>
+        <text x="266" y="116" text-anchor="middle" font-size="10" fill="var(--ink)">Fanout · Headers</text>
+        <text x="266" y="136" text-anchor="middle" font-size="9.5" fill="var(--muted)">Không lưu tin — chỉ định tuyến</text>
+
+        <rect x="422" y="24" width="144" height="46" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="494" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Email Queue</text>
+        <text x="494" y="60" text-anchor="middle" font-size="9.5" fill="var(--muted)">bind: order.*</text>
+
+        <rect x="422" y="82" width="144" height="46" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="494" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Billing Queue</text>
+        <text x="494" y="118" text-anchor="middle" font-size="9.5" fill="var(--muted)">bind: order.paid</text>
+
+        <rect x="422" y="140" width="144" height="46" rx="9" fill="var(--surface-2)" stroke="var(--warn)" stroke-dasharray="3 2"/>
+        <text x="494" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="var(--warn)">Dead-Letter (DLQ)</text>
+        <text x="494" y="176" text-anchor="middle" font-size="9.5" fill="var(--muted)">Nack / TTL expired</text>
+
+        <rect x="616" y="34" width="126" height="84" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
+        <text x="679" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">Consumers</text>
+        <text x="679" y="86" text-anchor="middle" font-size="9.5" fill="var(--muted)">Prefetch QoS = 10</text>
+        <text x="679" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted)">Manual ACK</text>
+
+        <path d="M 140 102 L 182 102" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-rmq)"/>
+        <path d="M 346 82 L 418 47" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-rmq)"/>
+        <path d="M 346 104 L 418 104" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-rmq)"/>
+        <path d="M 566 47 L 612 62" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-rmq-ok)"/>
+        <path d="M 566 104 L 612 92" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-rmq-ok)"/>
+      </svg>
+      <figcaption>Hình 1: Luồng AMQP trong RabbitMQ — Producer gửi vào Exchange, Exchange dựa vào Binding đẩy vào Queue</figcaption>
+    </figure>
+
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">Kiến trúc RabbitMQ &amp; 4 loại Exchange (Direct, Topic, Fanout, Headers) khác nhau thế nào?</span><span class="qa-tags"><span class="chip">AMQP</span><span class="chip">Exchange</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Trong RabbitMQ, Producer <b>KHÔNG bao giờ gửi thẳng vào Queue</b> — mà gửi vào <b>Exchange</b>. Exchange đối chiếu <code>Routing Key</code> với <code>Binding</code> để phân phối tin vào các Queue tương ứng:</p>
+          <ul>
+            <li><b>Direct Exchange:</b> Khớp chính xác 100% <code>routingKey == bindingKey</code> (VD: <code>email.welcome</code> → <code>EmailQueue</code>).</li>
+            <li><b>Topic Exchange (Linh hoạt nhất):</b> Khớp theo wildcard: <code>*</code> thay 1 từ, <code>#</code> thay 0 hoặc nhiều từ (VD: <code>order.#</code> nhận cả <code>order.created</code> và <code>order.vn.paid</code>).</li>
+            <li><b>Fanout Exchange:</b> <b>Broadcast</b> toàn bộ tin tới mọi Queue đang bind (bỏ qua routing key) — giống Pub/Sub (VD: xóa cache trên mọi service).</li>
+            <li><b>Headers Exchange:</b> Định tuyến dựa trên cặp key-value trong message header (ít dùng hơn vì chậm hơn Direct/Topic).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Cơ chế Message Acknowledgement (Ack/Nack) &amp; Prefetch Count (QoS) hoạt động ra sao?</span><span class="qa-tags"><span class="chip">Reliability</span><span class="chip">QoS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Manual ACK (<code>autoAck = false</code>):</b> RabbitMQ giữ message ở trạng thái <i>Unacked</i> cho đến khi Consumer xử lý xong và gửi <code>basic.ack</code> mới xóa khỏi Queue. Nếu Consumer crash giữa chừng → RabbitMQ tự động giao lại tin đó cho Consumer khác!</li>
+            <li><b><code>Nack / Reject</code>:</b> Báo lỗi xử lý (có thể chọn <code>requeue: false</code> để đẩy sang Dead-Letter Queue tránh vòng lặp vô hạn).</li>
+            <li><b>Prefetch Count (QoS — Rất hay bị hỏi!):</b> Giới hạn số message <i>Unacked</i> tối đa mà 1 Consumer được nhận cùng lúc (VD <code>prefetch = 10</code>). Nếu không đặt Prefetch (mặc định không giới hạn), RabbitMQ sẽ dồn hết 10.000 tin vào 1 Consumer đầu tiên gây <b>OOM (tràn RAM)</b> trong khi các Consumer khác ngồi rảnh!</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">Dead-Letter Exchange (DLX) là gì? Cách làm Delayed Retry trong RabbitMQ?</span><span class="qa-tags"><span class="chip">DLX / DLQ</span><span class="chip">Retry</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Message sẽ tự động được RabbitMQ chuyển sang <b>Dead-Letter Exchange (DLX)</b> → <b>Dead-Letter Queue (DLQ)</b> trong 3 trường hợp: (1) Consumer gọi <code>Nack/Reject</code> với <code>requeue=false</code>, (2) Message hết hạn <b>TTL</b>, hoặc (3) Queue vượt <code>max-length</code>.</p>
+          <p><b>Mẹo làm Delayed Retry (Không cần plugin):</b> Tạo <code>RetryQueue</code> không có consumer, đặt <code>x-message-ttl = 30000</code> (30s) và gắn DLX trỏ ngược về <code>MainExchange</code>. Khi lỗi → đẩy vào <code>RetryQueue</code> → 30s sau tin tự hết hạn và quay lại <code>MainQueue</code> để thử lại (kèm đếm header <code>x-death</code>; quá 3 lần thì đẩy hẳn vào DLQ)!</p>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Làm sao chống mất message khi RabbitMQ Broker bị tắt đột ngột?</span><span class="qa-tags"><span class="chip">Durability</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Phải bật đủ <b>cả 3 yếu tố</b> (thiếu 1 trong 3 vẫn có thể mất tin!):</p>
+          <ol>
+            <li>Khai báo Exchange &amp; Queue với <b><code>durable: true</code></b> (giữ lại metadata sau restart).</li>
+            <li>Producer gửi tin với <b><code>delivery_mode = 2 (Persistent)</code></b> (ghi xuống đĩa).</li>
+            <li>Bật <b>Publisher Confirms</b> để Broker xác nhận đã ghi an toàn xuống đĩa/replica trước khi Producer coi là gửi xong.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">Quorum Queues khác gì Classic Queues? Cách triển khai High Availability?</span><span class="qa-tags"><span class="chip">HA</span><span class="chip">Raft</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Quorum Queues</b> là chuẩn HA hiện đại của RabbitMQ (thay thế Classic Mirrored Queues đã deprecated), sử dụng thuật toán đồng thuận <b>Raft</b> trên cụm 3 hoặc 5 node:</p>
+          <ul>
+            <li>Dữ liệu an toàn hơn, tránh lỗi <i>Split-Brain</i>, tự động bầu Leader mới nhanh khi 1 node sập, và hỗ trợ sẵn đếm số lần retry (<code>delivery-limit</code>) để chống Poison Pill!</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">Trong .NET bạn dùng thư viện nào để làm việc với RabbitMQ (MassTransit)?</span><span class="qa-tags"><span class="chip">.NET</span><span class="chip">MassTransit</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Ngoài client gốc <code>RabbitMQ.Client</code>, trong thực tế .NET hay dùng <b>MassTransit</b> vì có sẵn: tự động tạo Topology (Exchange/Queue), <b>Retry / Redelivery</b>, <b>Outbox Pattern</b> tích hợp EF Core, <b>Saga State Machine</b>, và đổi transport từ RabbitMQ sang Azure Service Bus chỉ cần sửa vài dòng cấu hình!</p>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

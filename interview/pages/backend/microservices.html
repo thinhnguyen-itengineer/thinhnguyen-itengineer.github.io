@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microservices Senior Interview — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>Backend</span>
+      <span>/</span>
+      <span class="cur">Microservices</span>
+    </nav>
+    <a href="security.html" class="btn" data-page="pages/backend/security.html" data-view="backend"><i data-lucide="shield-check" class="i"></i> Sang Security</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="boxes" class="i"></i> Backend · Microservices Playbook</span>
+      <h1>Bộ 10 câu hỏi Microservices (Chuẩn Senior / Architect)</h1>
+      <p>Đầy đủ 10 chủ đề cốt lõi từ kiến trúc, giao tiếp liên service, Event-Driven, nhất quán dữ liệu (Saga &amp; Outbox), Auth, Auto-Scaling, Resilience cho đến Observability và CI/CD — kèm sơ đồ trực quan dễ nhớ.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh nhóm câu hỏi">
+    <a href="#ms1" class="sd-step-pill"><b>01</b> Kiến trúc &amp; Giao tiếp (5)</a>
+    <a href="#ms2" class="sd-step-pill"><b>02</b> Vận hành, Scale &amp; Observability (5)</a>
+  </nav>
+
+  <section class="sd-sec" id="ms1">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 01</span> Kiến trúc, Giao tiếp &amp; Nhất quán dữ liệu</h2>
+      <small>Các quyết định thiết kế sống còn khi tách từ Monolith sang Microservices</small>
+    </div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 760 225" role="img" aria-label="Kiến trúc Microservices với API Gateway, Database-per-service và Outbox + Message Broker">
+        <defs>
+          <marker id="arr-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="arr-ms-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
+          </marker>
+        </defs>
+        <rect x="16" y="72" width="90" height="62" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="61" y="100" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Clients</text>
+        <text x="61" y="117" text-anchor="middle" font-size="9.5" fill="var(--muted)">Web · Mobile</text>
+
+        <rect x="136" y="54" width="122" height="98" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="197" y="82" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">API Gateway</text>
+        <text x="197" y="101" text-anchor="middle" font-size="9.5" fill="var(--ink)">Auth (JWT)</text>
+        <text x="197" y="116" text-anchor="middle" font-size="9.5" fill="var(--ink)">Rate Limit</text>
+        <text x="197" y="131" text-anchor="middle" font-size="9.5" fill="var(--ink)">Routing</text>
+
+        <!-- Services -->
+        <rect x="296" y="20" width="150" height="58" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="371" y="45" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Order Service</text>
+        <text x="371" y="63" text-anchor="middle" font-size="9.5" fill="var(--muted)">Order DB + Outbox</text>
+
+        <rect x="296" y="142" width="150" height="58" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="371" y="167" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Payment Service</text>
+        <text x="371" y="185" text-anchor="middle" font-size="9.5" fill="var(--muted)">Payment DB (riêng)</text>
+
+        <!-- Broker -->
+        <rect x="492" y="74" width="128" height="72" rx="12" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.6"/>
+        <text x="556" y="103" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">Message Broker</text>
+        <text x="556" y="121" text-anchor="middle" font-size="9.5" fill="var(--muted)">Kafka / RabbitMQ</text>
+        <text x="556" y="135" text-anchor="middle" font-size="9.5" fill="var(--muted)">Async Events</text>
+
+        <!-- Inventory -->
+        <rect x="648" y="74" width="96" height="72" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="696" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Inventory</text>
+        <text x="696" y="122" text-anchor="middle" font-size="9.5" fill="var(--muted)">Inv DB</text>
+
+        <path d="M 106 103 L 132 103" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-ms)"/>
+        <path d="M 258 84 L 292 54" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-ms)"/>
+        <path d="M 258 124 L 292 164" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-ms)"/>
+        <path d="M 446 52 L 488 94" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#arr-ms-ok)"/>
+        <path d="M 492 132 L 450 166" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#arr-ms-ok)"/>
+        <path d="M 620 110 L 644 110" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#arr-ms-ok)"/>
+      </svg>
+      <figcaption>Hình 1: Kiến trúc Microservices chuẩn — API Gateway, Database-per-Service và Event-Driven qua Broker</figcaption>
+    </figure>
+
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">Microservices là gì? Ưu và nhược điểm so với Monolith?</span><span class="qa-tags"><span class="chip">Architecture</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Microservices</b> chia hệ thống thành các dịch vụ nhỏ độc lập theo <b>Business Domain</b>, mỗi service có <b>database riêng</b>, deploy độc lập và giao tiếp qua mạng.</p>
+          <ul>
+            <li><b>Ưu điểm:</b> Scale độc lập đúng service nóng (VD chỉ scale Payment dịp 11.11); nhiều team deploy song song không dẫm chân nhau; cô lập lỗi (1 service lỗi không sập toàn hệ thống); tự do chọn tech stack.</li>
+            <li><b>Nhược điểm (Trade-offs):</b> Độ trễ mạng &amp; lỗi phân tán; mất ACID transaction toàn cục (phải dùng Saga/Eventual Consistency); chi phí DevOps, Monitoring, Distributed Tracing cao hơn rất nhiều.</li>
+          </ul>
+          <div class="qa-tip"><b>Tư duy Senior:</b> Đừng nhảy thẳng vào Microservices khi mới làm MVP hay team &lt; 10 người. Bắt đầu bằng <b>Modular Monolith</b> (chia module chặt chẽ) rồi tách dần bằng <b>Strangler Fig Pattern</b> khi có nhu cầu scale/team thực sự.</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Làm thế nào để thiết kế một hệ thống Microservices hiệu quả?</span><span class="qa-tags"><span class="chip">DDD</span><span class="chip">Design</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Tách theo Bounded Context (DDD):</b> Dựa trên ranh giới nghiệp vụ (Order, Inventory, Billing), <i>không</i> tách theo tầng kỹ thuật hay bảng DB.</li>
+            <li><b>Database-per-Service:</b> Tuyệt đối không để Service A query trực tiếp vào DB của Service B (tránh coupling ẩn).</li>
+            <li><b>API Gateway / BFF:</b> Gom điểm vào duy nhất xử lý Auth, Rate Limit, SSL Termination, Aggregation.</li>
+            <li><b>Thiết kế cho lỗi (Design for Failure):</b> Mọi lời gọi mạng đều phải có Timeout, Retry, Circuit Breaker và Idempotency.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">Xử lý giao tiếp giữa các Microservices thế nào (REST, gRPC, Message Broker)?</span><span class="qa-tags"><span class="chip">Sync vs Async</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Đồng bộ (Sync) — REST / gRPC:</b> Dùng khi cần <b>kết quả ngay lập tức</b> (VD: kiểm tra tồn kho trước khi đặt, lấy thông tin user). Ưu tiên <b>gRPC</b> cho giao tiếp nội bộ đòi hỏi latency thấp, throughput cao; dùng <b>REST</b> cho API ngoài.</li>
+            <li><b>Bất đồng bộ (Async) — Message Broker (Kafka, RabbitMQ, Azure Service Bus):</b> Dùng khi không cần chờ kết quả ngay (VD: gửi email, cập nhật điểm thưởng, đồng bộ dữ liệu tìm kiếm) → <b>giảm coupling thời gian</b>, Service B sập thì message vẫn nằm an toàn trong Queue chờ xử lý lại.</li>
+          </ul>
+          <div class="qa-avoid"><b>Anti-pattern cần tránh:</b> Chuỗi gọi đồng bộ quá dài (<code>A → B → C → D</code>). Nếu mỗi service có SLA 99%, chuỗi 4 service tụt xuống còn 96% và cộng dồn latency!</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Event-Driven Architecture (EDA) là gì? Ứng dụng trong Microservices ra sao?</span><span class="qa-tags"><span class="chip">EDA</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>EDA</b> là kiến trúc nơi các service giao tiếp bằng cách phát ra và lắng nghe các <b>sự kiện đã xảy ra</b> (VD: <code>OrderCreated</code>, <code>PaymentSucceeded</code>) thông qua Event Broker.</p>
+          <ul>
+            <li><b>Lợi ích:</b> Loose coupling tuyệt đối — <code>OrderService</code> chỉ cần phát <code>OrderCreated</code>, không cần biết có bao nhiêu service (Email, Analytics, Loyalty, Warehouse) đang lắng nghe. Muốn thêm tính năng mới chỉ cần đăng ký consumer mới!</li>
+            <li><b>Thách thức:</b> Khó trace luồng đi (cần <code>CorrelationId</code> / OpenTelemetry), phải xử lý <b>Eventual Consistency</b>, <b>Duplicate Event (Idempotent Consumer)</b> và thứ tự event.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">Làm sao đảm bảo tính nhất quán dữ liệu (Data Consistency) giữa các Microservices?</span><span class="qa-tags"><span class="chip">Saga</span><span class="chip">Outbox</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Không dùng <b>2PC (Two-Phase Commit)</b> vì khóa tài nguyên lâu, làm chậm và tạo điểm lỗi đơn. Thay vào đó dùng <b>Eventual Consistency</b> với 2 pattern kinh điển:</p>
+          <ul>
+            <li><b>1. Saga Pattern:</b> Chia giao dịch phân tán thành chuỗi local transaction. Nếu bước sau thất bại → chạy các <b>Compensating Transaction (giao dịch bù trừ)</b> ngược lại (VD: Thanh toán lỗi → Hủy đơn + Hoàn tồn kho). Gồm 2 kiểu:
+              <ul>
+                <li><i>Choreography:</i> Các service tự nghe event nhau (gọn cho luồng 2–3 bước).</li>
+                <li><i>Orchestration:</i> Có 1 bộ điều phối trung tâm (Saga Orchestrator — VD MassTransit State Machine, Temporal) dễ kiểm soát luồng phức tạp.</li>
+              </ul>
+            </li>
+            <li><b>2. Transactional Outbox Pattern:</b> Giải quyết lỗi <i>Dual Write</i> (lưu DB xong nhưng app crash trước khi gửi event lên Kafka). Lưu cả dữ liệu nghiệp vụ VÀ bản ghi <code>OutboxMessages</code> trong <b>cùng 1 ACID transaction của DB</b>, rồi Background Worker / Debezium CDC đọc bảng Outbox đẩy sang Broker.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="sd-sec" id="ms2">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 02</span> Security, Scaling, Resilience, Observability &amp; CI/CD</h2>
+      <small>Vận hành Microservices ổn định trên môi trường Production</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">Xử lý Authentication và Authorization trong Microservices như thế nào?</span><span class="qa-tags"><span class="chip">Auth</span><span class="chip">mTLS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>External (Client → Gateway):</b> Dùng <b>OAuth2 / OIDC + JWT</b> (ký bằng bất đối xứng <b>RS256</b>). API Gateway xác thực chữ ký JWT bằng Public Key (JWKS), chặn ngay request không hợp lệ.</li>
+            <li><b>Internal (Service ↔ Service):</b>
+              <ul>
+                <li>Chuyển tiếp JWT (Token Propagation) hoặc dùng <b>OAuth2 Client Credentials</b> để xác định danh tính service.</li>
+                <li>Bật <b>mTLS (Mutual TLS)</b> qua Service Mesh (Istio/Linkerd) để mã hóa và xác thực 2 chiều giữa mọi pod.</li>
+                <li><b>Authorization (Phân quyền chi tiết):</b> Thực hiện tại từng service (RBAC / ABAC / Policy-based) hoặc tách tập trung bằng <b>OPA (Open Policy Agent)</b>.</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q07</span><span class="qa-q">Microservices scale như thế nào? Triển khai Auto-Scaling ra sao?</span><span class="qa-tags"><span class="chip">Kubernetes</span><span class="chip">KEDA</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Stateless Horizontal Scaling:</b> Thiết kế service hoàn toàn stateless (session/cache đẩy ra Redis) để nhân bản dễ dàng.</li>
+            <li><b>Kubernetes HPA (Horizontal Pod Autoscaler):</b> Tự tăng/giảm số Pod dựa trên CPU/RAM (VD: CPU &gt; 70% thì scale từ 2 lên 10 pods).</li>
+            <li><b>Event-driven Autoscaling (KEDA):</b> Scale dựa trên <b>độ dài hàng đợi (Kafka Consumer Lag / RabbitMQ Queue depth / RPS)</b> — cực hiệu quả cho Worker services!</li>
+            <li><b>Scale tầng Database:</b> Read Replicas, Connection Pooling, Redis Cache, Partitioning/Sharding.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q08</span><span class="qa-q">Xử lý lỗi và Retry trong Microservices để chống sập dây chuyền?</span><span class="qa-tags"><span class="chip">Resilience</span><span class="chip">Polly</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Áp dụng bộ 5 mẫu Resilience (trong .NET dùng <b>Polly / Microsoft.Extensions.Http.Resilience</b>):</p>
+          <ol>
+            <li><b>Timeout:</b> Luôn đặt timeout chặt (VD 2–3s) để không treo kết nối vô hạn.</li>
+            <li><b>Retry + Exponential Backoff + Jitter:</b> Chỉ retry lỗi tạm thời (5xx, timeout) với thời gian chờ tăng dần ngẫu nhiên (1s, 2.3s, 4.7s) để tránh hiệu ứng <i>Thundering Herd</i>.</li>
+            <li><b>Circuit Breaker (Cầu dao):</b> Nếu Service B lỗi liên tiếp &gt; 50% trong 30s → ngắt cầu dao (Open), trả lỗi nhanh (Fail Fast) trong 30s rồi thử lại (Half-Open) để Service B có thời gian hồi phục.</li>
+            <li><b>Bulkhead (Vách ngăn):</b> Giới hạn số thread/connection tối đa cho mỗi downstream để 1 service chậm không nuốt sạch tài nguyên của toàn app.</li>
+            <li><b>Fallback &amp; DLQ:</b> Trả dữ liệu mặc định/cache khi lỗi, và đẩy message lỗi không xử lý được vào <b>Dead-Letter Queue (DLQ)</b>.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q09</span><span class="qa-q">Dùng công cụ gì để Monitor và Log các Microservices (3 trụ cột Observability)?</span><span class="qa-tags"><span class="chip">Observability</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p>Chuẩn hóa bằng <b>OpenTelemetry</b> trên 3 trụ cột:</p>
+          <ul>
+            <li><b>1. Structured Logging (Tập trung):</b> Ghi log JSON (Serilog) kèm <b><code>TraceId / CorrelationId</code></b> đẩy về <b>ELK Stack (Elasticsearch + Kibana)</b>, <b>Grafana Loki</b> hoặc <b>Datadog</b>.</li>
+            <li><b>2. Metrics &amp; Alerting:</b> Thu thập RED metrics (Rate, Errors, Duration) và tài nguyên bằng <b>Prometheus + Grafana</b> (hoặc Azure Monitor / CloudWatch), gắn cảnh báo Slack/PagerDuty.</li>
+            <li><b>3. Distributed Tracing:</b> Theo dõi trọn vẹn 1 request đi qua 5–6 microservices bằng <b>Jaeger / Zipkin / Grafana Tempo / Application Insights</b> để tìm chính xác service nào gây chậm.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q10</span><span class="qa-q">Deployment và CI/CD Pipeline cho Microservices được thiết kế ra sao?</span><span class="qa-tags"><span class="chip">CI/CD</span><span class="chip">GitOps</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Pipeline độc lập từng service:</b> Commit → Build &amp; Unit/Integration Test → Static Analysis &amp; Security Scan (SonarQube, Trivy scan Docker image) → Build Docker Image (tag theo Git SHA) → Push Container Registry.</li>
+            <li><b>Triển khai không Downtime (Zero-Downtime):</b> Dùng <b>Rolling Update</b>, <b>Blue–Green</b> hoặc <b>Canary Deployment</b> (đẩy 5% traffic vào bản mới, ổn mới nâng 100%) kết hợp <b>GitOps (ArgoCD / Flux)</b> trên Kubernetes.</li>
+            <li><b>DB Migration an toàn (Expand &amp; Contract):</b> Luôn giữ tương thích ngược giữa schema mới và code bản cũ đang chạy song song khi Rolling Update (thêm cột mới trước, tuyệt đối không drop/rename cột ngay trong 1 lần deploy).</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đề 03: Hệ thống Gửi Thông Báo Đa Kênh — System Design</title>
+  <link rel="stylesheet" href="../../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../../assets/css/base.css">
+  <link rel="stylesheet" href="../../../assets/css/components.css">
+  <link rel="stylesheet" href="../../../assets/css/system-design.css">
+  <script src="../../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button><span>/</span>
+      <a href="../cases.html" data-sd="cases.html">8 Bài toán thực tế</a><span>/</span>
+      <span class="cur">Đề 03: Thông báo Đa kênh</span>
+    </nav>
+    <a href="../cases.html" class="btn" data-sd="cases.html"><i data-lucide="arrow-left" class="i"></i> Danh sách 8 đề</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow">Đề 03 / 08 · Priority Queues &amp; Bulkhead Isolation</span>
+      <h1>Hệ thống Gửi Thông Báo Đa Kênh (Notification System)</h1>
+      <p><b>Đề bài (PDF):</b> Hãy thiết kế một hệ thống gửi thông báo tập trung đa kênh cho toàn bộ ứng dụng của công ty — hỗ trợ Mobile Push, Email và SMS, từ các tin khẩn cấp như mã OTP, biến động số dư đến các tin khuyến mãi và nhắc lịch hẹn.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
+    <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+  </nav>
+
+  <div class="sd-kpis">
+    <div class="sd-kpi"><small>SLA OTP (P0)</small><b>&lt; 2 giây</b><span>Ưu tiên tuyệt đối, không mất tin</span></div>
+    <div class="sd-kpi"><small>Promo Burst</small><b>10M+ tin/đợt</b><span>Gửi rải rác, không nghẽn P0</span></div>
+    <div class="sd-kpi"><small>Delivery</small><b>At-Least-Once</b><span>Dedup bằng event_id trên Redis</span></div>
+    <div class="sd-kpi"><small>Core Pattern</small><b>Bulkhead</b><span>Tách Queue &amp; Worker theo tầng</span></div>
+  </div>
+
+  <!-- BƯỚC 1 -->
+  <section class="sd-sec" id="s1">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Cô lập hoàn toàn luồng OTP khỏi tin khuyến mãi</small></div>
+    <div class="sd-prompt-box">
+      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Cần hỗ trợ những kênh nào (Push, SMS, Email)? User có quyền tắt thông báo Marketing không? Có giới hạn số tin khuyến mãi/ngày không? Độ trễ tối đa cho OTP là bao nhiêu? <i>(Out of Scope: UI soạn chiến dịch Marketing, phân khúc đối tượng CRM).</i>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Gửi đa kênh:</b> Mobile Push (APNs/FCM), Email (SES/SendGrid), SMS (Twilio/Viettel).</li>
+          <li><b>2. Phân tầng ưu tiên:</b> P0 (OTP/bảo mật), P1 (Đơn hàng/nhắc lịch), P2 (Khuyến mãi).</li>
+          <li><b>3. Template &amp; Preferences:</b> Render mẫu đa ngôn ngữ, tôn trọng Opt-out &amp; Frequency Cap cho P2.</li>
+          <li><b>4. Log &amp; Retry:</b> Lưu trạng thái gửi và tự thử lại khi vendor lỗi tạm thời.</li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Scale:</b> 50 triệu Push/ngày, 10 triệu Email/ngày, 2 triệu SMS/ngày; burst 10M tin Promo.</li>
+          <li><b>2. Latency:</b> P0 (OTP) <b>&lt; 2 giây</b>; P1 &lt; 30 giây; P2 chấp nhận gửi theo lô trong vài phút.</li>
+          <li><b>3. Reliability:</b> At-least-once delivery kết hợp Deduplication để tránh gửi trùng.</li>
+          <li><b>4. Isolation:</b> 1 vendor SMS chết hoặc 10M tin Promo không làm ảnh hưởng luồng P0.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 2 -->
+  <section class="sd-sec" id="s2">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Database</h2><small>Estimation → Core APIs → Notification Tables</small></div>
+    <div class="sd-card" style="margin-bottom:12px">
+      <h4>2.1. Back-of-the-envelope Estimation</h4>
+      <p>62 triệu tin/ngày (~720 QPS trung bình, đỉnh chiến dịch Promo đạt <b>50.000 QPS</b>). Log mỗi tin ~300 bytes → 18 GB/ngày (~540 GB/tháng, TTL 30 ngày). <b>Kết luận:</b> Nút thắt là <b>Head-of-Line Blocking</b> khi gom chung hàng đợi và <b>Rate Limit / Timeout từ Vendor ngoài</b>.</p>
+    </div>
+    <div class="sd-table-wrap" style="margin-bottom:12px">
+      <table class="sd-table">
+        <thead><tr><th>Luồng nghiệp vụ</th><th>Endpoint</th><th>Tham số chính &amp; Phản hồi</th></tr></thead>
+        <tbody>
+          <tr><td>1. Gửi thông báo</td><td><code>POST /api/v1/notifications/send</code></td><td>Body: <code>event_id, user_id, priority(P0/P1/P2), channels[], template_id, vars{}</code> → <code>202 Accepted</code>.</td></tr>
+          <tr><td>2. Cài đặt user</td><td><code>PUT /api/v1/users/{id}/preferences</code></td><td>Bật/tắt kênh Push/Email/SMS cho từng loại tin (không áp dụng P0).</td></tr>
+          <tr><td>3. Đăng ký thiết bị</td><td><code>POST /api/v1/users/{id}/devices</code></td><td>Lưu <code>device_token</code> (FCM/APNs) &amp; nền tảng iOS/Android.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Bảng <code>user_devices</code> &amp; <code>preferences</code> (RDBMS + Redis Cache)</h4>
+        <pre class="sd-code">user_devices(id PK, user_id, platform, token, active)
+user_preferences(user_id PK, allow_promo_push, allow_email)
+templates(id PK, channel, lang, subject, body_tpl)</pre>
+      </div>
+      <div class="sd-card">
+        <h4>Bảng <code>notification_logs</code> (NoSQL / ClickHouse — TTL 30d)</h4>
+        <pre class="sd-code">notification_logs(event_id, user_id, channel, priority,
+  vendor, status, retry_count, created_at)</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 3 -->
+  <section class="sd-sec" id="s3">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Bulkhead tách Queue theo Priority + Worker theo từng kênh</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 310" role="img" aria-label="Kiến trúc hệ thống thông báo đa kênh">
+        <rect x="20" y="118" width="134" height="56" rx="10" class="dg-solid"/><text x="87" y="142" text-anchor="middle" class="dg-txt-inv">Core Services</text><text x="87" y="158" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Auth · Order · MKT</text>
+        <rect x="192" y="118" width="166" height="56" rx="10" class="dg-accent"/><text x="275" y="141" text-anchor="middle" class="dg-txt">1. Notification API</text><text x="275" y="157" text-anchor="middle" class="dg-sub">Dedup · Prefs · Cap</text>
+        <rect x="406" y="24" width="162" height="52" rx="9" class="dg-danger"/><text x="487" y="47" text-anchor="middle" class="dg-txt">2a. Queue P0 (OTP)</text><text x="487" y="63" text-anchor="middle" class="dg-sub">Dedicated Workers</text>
+        <rect x="406" y="120" width="162" height="52" rx="9" class="dg-warn"/><text x="487" y="143" text-anchor="middle" class="dg-txt">2b. Queue P1 (Order)</text><text x="487" y="159" text-anchor="middle" class="dg-sub">Normal Workers</text>
+        <rect x="406" y="216" width="162" height="52" rx="9" class="dg-box"/><text x="487" y="239" text-anchor="middle" class="dg-txt">2c. Queue P2 (Promo)</text><text x="487" y="255" text-anchor="middle" class="dg-sub">Throttled Workers</text>
+        <rect x="626" y="24" width="132" height="52" rx="9" class="dg-ok"/><text x="692" y="47" text-anchor="middle" class="dg-txt">3. SMS Worker</text><text x="692" y="63" text-anchor="middle" class="dg-sub">Twilio / Viettel</text>
+        <rect x="626" y="120" width="132" height="52" rx="9" class="dg-ok"/><text x="692" y="143" text-anchor="middle" class="dg-txt">3. Push Worker</text><text x="692" y="159" text-anchor="middle" class="dg-sub">APNs / FCM</text>
+        <rect x="626" y="216" width="132" height="52" rx="9" class="dg-ok"/><text x="692" y="239" text-anchor="middle" class="dg-txt">3. Email Worker</text><text x="692" y="255" text-anchor="middle" class="dg-sub">SES / SendGrid</text>
+        <rect x="794" y="120" width="108" height="52" rx="9" class="dg-purple"/><text x="848" y="143" text-anchor="middle" class="dg-txt">4. DLQ &amp; Log</text><text x="848" y="159" text-anchor="middle" class="dg-sub">Retry / Audit</text>
+        <line x1="154" y1="146" x2="190" y2="146" class="dg-line-accent"/><path d="M358 134 L404 50" class="dg-line-accent"/><line x1="358" y1="146" x2="404" y2="146" class="dg-line"/><path d="M358 158 L404 242" class="dg-line"/>
+        <line x1="568" y1="50" x2="624" y2="50" class="dg-line-accent"/><line x1="568" y1="146" x2="624" y2="146" class="dg-line"/><line x1="568" y1="242" x2="624" y2="242" class="dg-line"/>
+        <path d="M758 50 L792 136" class="dg-line-warn"/><line x1="758" y1="146" x2="792" y2="146" class="dg-line-warn"/><path d="M758 242 L792 156" class="dg-line-warn"/>
+      </svg>
+      <figcaption>Hình 1: Kiến trúc Bulkhead tách riêng 3 Priority Queue và 3 Channel Worker Pool, tránh tắc nghẽn chéo.</figcaption>
+    </figure>
+  </section>
+
+  <!-- BƯỚC 4 -->
+  <section class="sd-sec" id="s4">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Failover Đa nhà cung cấp &amp; Trade-offs</h2><small>Circuit Breaker + Dedup + Frequency Cap</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 116" role="img" aria-label="Cơ chế Multi-Vendor Failover cho SMS OTP">
+        <rect x="24" y="30" width="176" height="54" rx="10" class="dg-accent"/><text x="112" y="54" text-anchor="middle" class="dg-txt">SMS Router</text><text x="112" y="70" text-anchor="middle" class="dg-sub">Circuit Breaker</text>
+        <rect x="264" y="14" width="210" height="40" rx="8" class="dg-danger"/><text x="369" y="38" text-anchor="middle" class="dg-txt">Vendor A (Timeout / 5xx)</text>
+        <rect x="264" y="64" width="210" height="40" rx="8" class="dg-ok"/><text x="369" y="88" text-anchor="middle" class="dg-txt">Vendor B (Auto Failover)</text>
+        <rect x="546" y="30" width="350" height="54" rx="10" class="dg-box"/><text x="721" y="53" text-anchor="middle" class="dg-txt">Fallback sang Push / Voice OTP</text><text x="721" y="70" text-anchor="middle" class="dg-sub">Nếu cả 2 nhà mạng SMS quá tải → giữ SLA &lt; 2s</text>
+        <path d="M200 46 L262 34" class="dg-line-warn"/><path d="M200 66 L262 84" class="dg-line-accent"/><line x1="474" y1="84" x2="544" y2="62" class="dg-line-accent"/>
+      </svg>
+      <figcaption>Hình 2: Cơ chế Circuit Breaker &amp; Multi-Vendor Failover bảo vệ SLA gửi mã OTP.</figcaption>
+    </figure>
+    <div class="sd-tradeoff">
+      <div class="sd-opt">
+        <div class="sd-opt-hd"><b>Phương án A: 1 Kafka Topic chung cho mọi tin</b><span class="sd-opt-tag">Head-of-Line Blocking</span></div>
+        <p>Khi Marketing bắn 5 triệu tin Flash Sale, hàng đợi bị dồn ứ khiến mã OTP phải xếp hàng chờ 15 phút.</p>
+      </div>
+      <div class="sd-opt pick">
+        <div class="sd-opt-hd"><b>Phương án B: Tách Topic + Worker riêng theo Priority</b><span class="sd-opt-tag">Khuyên dùng</span></div>
+        <p>P0 có Topic &amp; Consumer Group riêng, auto-scale độc lập với P2 nên OTP luôn đi trong &lt; 2 giây.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 5 -->
+  <section class="sd-sec" id="s5">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Monitoring &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <ul class="sd-checklist">
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Deduplication:</b> Kiểm tra <code>SET notif:{event_id} 1 NX EX 86400</code> trên Redis trước khi enqueue.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Frequency Cap:</b> Giới hạn tối đa 3 tin Promo/user/ngày để chống phiền và giảm tỷ lệ gỡ app.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Dọn Device Token:</b> Tự động vô hiệu hóa token khi FCM/APNs trả về <code>InvalidRegistration</code>.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Monitoring:</b> Alert khi P0 Queue Lag &gt; 5 giây hoặc Vendor Delivery Rate tụt dưới 98%.</span></li>
+    </ul>
+  </section>
+
+  <div class="sd-case-nav">
+    <a href="case-02.html" class="btn" data-sd="cases/case-02.html"><i data-lucide="arrow-left" class="i"></i> Đề 02: Ví điện tử</a>
+    <a href="case-04.html" class="btn primary" data-sd="cases/case-04.html">Đề 04: Webhook Delivery <i data-lucide="arrow-right" class="i"></i></a>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Improve Performance Playbook (FE, BE, DB &amp; Cache) — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span class="cur">Improve Performance (Full-Stack)</span>
+    </nav>
+    <a href="../data/redis.html" class="btn" data-page="pages/data/redis.html" data-view="data-broker"><i data-lucide="zap" class="i"></i> Sang Redis &amp; Caching</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="gauge" class="i"></i> Full-Stack Performance Playbook</span>
+      <h1>Cẩm nang Tối ưu Hiệu năng Toàn diện (FE · BE · DB · Cache · Network)</h1>
+      <p>Hệ thống hóa <b>12 chủ đề tối ưu hiệu năng xuyên suốt từ Trình duyệt đến Database</b> theo tư duy Senior: luôn <b>Đo lường trước → Khoanh vùng nút thắt → Tối ưu đúng tầng → Kiểm chứng bằng số liệu</b>. Kèm 2 sơ đồ trực quan để vẽ và giải thích cực mượt khi phỏng vấn.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh nhóm tối ưu">
+    <a href="#pf1" class="sd-step-pill"><b>01</b> Chẩn đoán &amp; Profiling (2)</a>
+    <a href="#pf2" class="sd-step-pill"><b>02</b> Frontend (3)</a>
+    <a href="#pf3" class="sd-step-pill"><b>03</b> Backend &amp; API (3)</a>
+    <a href="#pf4" class="sd-step-pill"><b>04</b> Database (2)</a>
+    <a href="#pf5" class="sd-step-pill"><b>05</b> Cache &amp; Network (2)</a>
+  </nav>
+
+  <!-- SƠ ĐỒ TỔNG QUAN END-TO-END -->
+  <figure class="sd-figure">
+    <svg class="sd-diagram" viewBox="0 0 760 205" role="img" aria-label="Bản đồ phân bổ độ trễ End-to-End từ Frontend, CDN, API Backend, Cache đến Database">
+      <defs>
+        <marker id="arr-pf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <!-- Boxes -->
+      <rect x="14" y="28" width="128" height="114" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="78" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">1. Frontend</text>
+      <text x="78" y="72" text-anchor="middle" font-size="9.5" fill="var(--ink)">LCP &lt; 2.5s</text>
+      <text x="78" y="88" text-anchor="middle" font-size="9.5" fill="var(--ink)">INP &lt; 200ms</text>
+      <text x="78" y="104" text-anchor="middle" font-size="9.5" fill="var(--ink)">CLS &lt; 0.1</text>
+      <text x="78" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Split · WebP · Memo</text>
+
+      <rect x="166" y="28" width="124" height="114" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+      <text x="228" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">2. Network/CDN</text>
+      <text x="228" y="74" text-anchor="middle" font-size="9.5" fill="var(--ok)">Edge &lt; 20ms</text>
+      <text x="228" y="92" text-anchor="middle" font-size="9.5" fill="var(--muted)">HTTP/2-3 · TLS 1.3</text>
+      <text x="228" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">Brotli · ETag</text>
+      <text x="228" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Rate Limit · WAF</text>
+
+      <rect x="314" y="28" width="132" height="114" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="380" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">3. Backend API</text>
+      <text x="380" y="74" text-anchor="middle" font-size="9.5" fill="var(--ink)">Compute &lt; 30ms</text>
+      <text x="380" y="92" text-anchor="middle" font-size="9.5" fill="var(--ink)">Async I/O · Pool</text>
+      <text x="380" y="108" text-anchor="middle" font-size="9.5" fill="var(--ink)">Queue Offload</text>
+      <text x="380" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Cursor Paging · GC</text>
+
+      <rect x="470" y="28" width="124" height="114" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
+      <text x="532" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">4. Cache (L1/L2)</text>
+      <text x="532" y="74" text-anchor="middle" font-size="9.5" fill="var(--ok)">Hit &lt; 1–2ms</text>
+      <text x="532" y="92" text-anchor="middle" font-size="9.5" fill="var(--muted)">L1 Memory + L2 Redis</text>
+      <text x="532" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">TTL + Jitter</text>
+      <text x="532" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Singleflight Lock</text>
+
+      <rect x="618" y="28" width="128" height="114" rx="12" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+      <text x="682" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">5. Database</text>
+      <text x="682" y="74" text-anchor="middle" font-size="9.5" fill="var(--warn)">Query &lt; 20–50ms</text>
+      <text x="682" y="92" text-anchor="middle" font-size="9.5" fill="var(--muted)">Covering Index</text>
+      <text x="682" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">No N+1 · MVCC</text>
+      <text x="682" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Read Replica · Part</text>
+
+      <path d="M 142 85 L 162 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
+      <path d="M 290 85 L 310 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
+      <path d="M 446 85 L 466 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
+      <path d="M 594 85 L 614 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
+
+      <rect x="14" y="160" width="732" height="30" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
+      <text x="380" y="179" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Quy tắc 80/20: Tối ưu Database + Cache giải quyết 80% độ trễ Backend · Tối ưu Media + Bundle giải quyết 80% độ trễ Frontend</text>
+    </svg>
+    <figcaption>Hình 1: Bản đồ 5 tầng tối ưu hiệu năng End-to-End và ngân sách độ trễ (Latency Budget) chuẩn Production</figcaption>
+  </figure>
+
+  <!-- NHÓM 1 -->
+  <section class="sd-sec" id="pf1">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 01</span> Tư duy Chẩn đoán, Chỉ số vàng &amp; Công cụ Profiling</h2>
+      <small>Mở đầu mọi câu hỏi performance bằng dữ liệu — tuyệt đối không đoán mò</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">Quy trình 4 bước xử lý khi hệ thống bị chậm &amp; tại sao phải nhìn P95/P99 thay vì Average?</span><span class="qa-tags"><span class="chip">Methodology</span><span class="chip">P95 / P99</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Quy trình 4 bước chuẩn Senior (Measure → Isolate → Fix → Verify):</b></p>
+          <ol>
+            <li><b>Measure (Đo lường Baseline):</b> Ghi nhận chính xác P50/P95/P99 latency, throughput (RPS), error rate, CPU/RAM/DB IOPS trước khi sửa bất kỳ dòng code nào.</li>
+            <li><b>Isolate (Khoanh vùng nút thắt):</b> Dùng Distributed Tracing (OpenTelemetry/APM) tách thời gian từng chặng (Browser vs Network vs API Compute vs Redis vs SQL Query vs 3rd-party) để tìm đúng <b>Bottleneck lớn nhất</b>.</li>
+            <li><b>Fix (Tối ưu có trọng tâm):</b> Sửa điểm nghẽn có tác động lớn nhất trước (VD thêm 1 Covering Index giảm từ 2.4s → 15ms thay vì ngồi micro-optimize vòng lặp tiết kiệm 0.2ms).</li>
+            <li><b>Verify (Kiểm chứng):</b> Chạy lại Load Test / đo RUM sau deploy để xác nhận cải thiện thật và không phát sinh hồi quy (regression).</li>
+          </ol>
+          <div class="qa-tip"><b>Tại sao KHÔNG chỉ nhìn Average Latency?</b> Nếu 99 request chạy 20ms và 1 request chạy 10.000ms, Average chỉ là ~120ms (nhìn có vẻ ổn) nhưng khách hàng VIP hoặc người mua nhiều mặt hàng đang phải chờ <b>10 giây (P99 = 10s)</b>! Luôn tối ưu <b>P95 và P99</b>.</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Bộ công cụ Profiling, Monitoring &amp; Load Testing theo từng tầng?</span><span class="qa-tags"><span class="chip">Toolchain</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <div class="sd-table-wrap">
+            <table class="sd-table">
+              <thead><tr><th>Tầng</th><th>Công cụ chuẩn thực chiến</th><th>Mục đích chính</th></tr></thead>
+              <tbody>
+                <tr><td><b>Frontend</b></td><td>Chrome DevTools (Performance, Memory, Coverage), Lighthouse, WebPageTest, React Profiler</td><td>Đo LCP/INP/CLS, tìm Long Tasks &gt; 50ms, bundle thừa, re-render thừa</td></tr>
+                <tr><td><b>Backend (.NET/Node)</b></td><td>OpenTelemetry + Grafana/Jaeger, Application Insights, <code>dotnet-counters/trace/dump</code>, BenchmarkDotNet</td><td>Trace phân tán, CPU Flamegraph, Memory Leak, ThreadPool Starvation</td></tr>
+                <tr><td><b>Database</b></td><td>SQL Server Query Store / Extended Events, PostgreSQL <code>EXPLAIN (ANALYZE, BUFFERS)</code> &amp; <code>pg_stat_statements</code></td><td>Tìm Slow Queries, Index Scan/Key Lookup, Blocking &amp; Deadlock</td></tr>
+                <tr><td><b>Load Test</b></td><td><b>k6</b>, Artillery, Apache JMeter, Locust</td><td>Giả lập tải thực tế (Smoke, Load, Stress, Spike, Soak test) trước ngày ra mắt</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- NHÓM 2 -->
+  <section class="sd-sec" id="pf2">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 02</span> Tối ưu Hiệu năng Frontend (Core Web Vitals, Bundle &amp; React)</h2>
+      <small>Giúp trang tải dưới 2 giây và phản hồi mượt 60fps trên mọi thiết bị</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">Cách tối ưu 3 chỉ số Core Web Vitals (LCP, INP, CLS) cụ thể từng bước?</span><span class="qa-tags"><span class="chip">LCP</span><span class="chip">INP</span><span class="chip">CLS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>LCP (Largest Contentful Paint — mục tiêu &lt; 2.5s):</b> Thời gian hiển thị phần tử lớn nhất (ảnh hero / tiêu đề).
+              <br><i>Cách tối ưu:</i> Giảm TTFB bằng SSR/CDN; đặt <code>&lt;link rel="preload" as="image"&gt;</code> và <code>fetchpriority="high"</code> cho ảnh hero; <b>KHÔNG</b> gắn <code>loading="lazy"</code> cho ảnh nằm trên màn hình đầu (above-the-fold); chuyển ảnh sang <b>WebP/AVIF</b>; inline Critical CSS.</li>
+            <li><b>INP (Interaction to Next Paint — mục tiêu &lt; 200ms):</b> Độ trễ từ lúc bấm nút/gõ phím tới khi màn hình vẽ khung hình mới.
+              <br><i>Cách tối ưu:</i> Cắt nhỏ <b>Long Tasks (&gt; 50ms)</b> chặn Main Thread (dùng <code>scheduler.yield()</code> / <code>setTimeout</code> / <b>Web Worker</b>); giảm kích thước DOM (&lt; 1.500 nodes); dùng <code>useTransition</code> trong React 18+ cho filter/search nặng.</li>
+            <li><b>CLS (Cumulative Layout Shift — mục tiêu &lt; 0.1):</b> Độ nhảy bố cục gây bấm nhầm.
+              <br><i>Cách tối ưu:</i> Luôn khai báo rõ <code>width</code>/<code>height</code> hoặc <code>aspect-ratio</code> cho ảnh/video/skeleton/quảng cáo; dùng <code>font-display: swap</code> + font fallback khớp kích thước; không chèn banner động đẩy nội dung xuống sau khi trang đã vẽ.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Tối ưu Bundle JS, Media Assets &amp; Rendering trên Trình duyệt?</span><span class="qa-tags"><span class="chip">Bundle</span><span class="chip">Rendering</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Giảm JS Bundle:</b> Route-based <b>Code Splitting</b> (<code>React.lazy</code> + <code>Suspense</code>), <b>Tree-shaking</b> (import ESM đích danh), soi bundle bằng <code>webpack-bundle-analyzer</code> / <code>rollup-plugin-visualizer</code> để thay thư viện nặng (Moment.js → Day.js/Intl, Lodash full → <code>lodash-es</code>).</li>
+            <li><b>Tối ưu Script bên thứ 3:</b> Gắn <code>defer</code>/<code>async</code>, trì hoãn chat widget/analytics sau khi trang tương tác xong (hoặc chạy trên Web Worker với Partytown).</li>
+            <li><b>Rendering 60fps:</b> Với danh sách 1.000+ dòng dùng <b>Windowing / Virtualization</b> (<code>@tanstack/react-virtual</code>); animation chỉ dùng <b><code>transform</code> &amp; <code>opacity</code></b> (chạy trên GPU Compositor, tránh sửa <code>top/left/width</code> gây <i>Layout Thrashing / Reflow</i>).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">Checklist tối ưu React App quy mô lớn (Tránh Re-render &amp; Quản lý Data)?</span><span class="qa-tags"><span class="chip">React Perf</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ol>
+            <li><b>Kiến trúc trước Memoization:</b> Đẩy state xuống component con gần nhất (<i>Push State Down</i>) và dùng <code>props.children</code> để cha re-render không kéo con nặng re-render theo.</li>
+            <li><b>Memoize có chọn lọc:</b> Chỉ dùng <code>React.memo</code>, <code>useMemo</code>, <code>useCallback</code> ở các điểm nóng đo được từ React Profiler.</li>
+            <li><b>Tách Context / Dùng Selector Store:</b> Không nhét state đổi liên tục vào 1 Context khổng lồ — tách Context hoặc dùng <b>Zustand / Redux Toolkit</b>.</li>
+            <li><b>Server State Caching:</b> Dùng <b>TanStack Query / SWR</b> để tự deduplicate request trùng, cache theo <code>staleTime</code>, prefetch khi hover link và Optimistic UI Update giúp cảm giác nhanh tức thì!</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- NHÓM 3 -->
+  <section class="sd-sec" id="pf3">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 03</span> Tối ưu Hiệu năng Backend &amp; API</h2>
+      <small>Tăng gấp nhiều lần RPS trên cùng phần cứng và giữ P99 latency ổn định</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">6 kỹ thuật cốt lõi tăng Throughput &amp; giảm Latency cho Backend API?</span><span class="qa-tags"><span class="chip">API Tuning</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ol>
+            <li><b>Async I/O xuyên suốt (Non-blocking):</b> Dùng <code>async/await</code> đúng chuẩn cho mọi lời gọi DB/Redis/HTTP — tuyệt đối không <code>.Result</code>/<code>.Wait()</code> gây cạn ThreadPool.</li>
+            <li><b>Gọi song song các tác vụ độc lập:</b> Thay vì <code>await getProfile(); await getOrders(); await getVouchers();</code> (tốn 3× thời gian), chạy song song bằng <code>Task.WhenAll(...)</code> / <code>Promise.all(...)</code>!</li>
+            <li><b>Connection Pooling:</b> Tái sử dụng kết nối DB và dùng <code>IHttpClientFactory</code> (tránh tạo mới <code>HttpClient</code> gây <i>Socket Exhaustion / TIME_WAIT</i>).</li>
+            <li><b>Thu gọn Payload &amp; Nén:</b> Projection sang DTO gọn (không trả field thừa), bật <b>Brotli / Gzip</b> cho response &gt; 1KB, dùng <b>Cursor Pagination</b> thay cho <code>OFFSET</code> sâu.</li>
+            <li><b>Batching:</b> Thay vì gọi 100 request lẻ (hoặc 100 câu INSERT lẻ), gộp thành 1 Bulk API / Bulk Insert.</li>
+            <li><b>Giao tiếp nội bộ tốc độ cao:</b> Dùng <b>gRPC (HTTP/2 + Protobuf)</b> thay cho REST/JSON giữa các microservice gọi nhau tần suất cao.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q07</span><span class="qa-q">Tối ưu bằng Async Offloading (Message Queue) &amp; Bảo vệ tài nguyên (Backpressure)?</span><span class="qa-tags"><span class="chip">Async Queue</span><span class="chip">Resilience</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Cắt khỏi Critical Path:</b> Những việc không cần kết quả ngay (gửi email, sinh hóa đơn PDF, resize ảnh, đồng bộ CRM, tính điểm thưởng) → đẩy vào <b>Kafka / RabbitMQ / Azure Service Bus</b> và trả ngay <b><code>202 Accepted</code></b> trong &lt; 30ms!</li>
+            <li><b>Hấp thụ Burst Traffic (Load Leveling):</b> Khi Flash Sale vọt lên 50.000 QPS, Queue đóng vai trò bộ đệm giúp Worker tiêu thụ đều đặn (VD 2.000 msg/s) bảo vệ DB không bị sập.</li>
+            <li><b>Timeout + Circuit Breaker + Bulkhead:</b> 1 bên thứ 3 chậm (treo 30s) có thể làm nghẽn sạch thread của API chính → đặt timeout ngắn (2–3s) và cô lập pool kết nối.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q08</span><span class="qa-q">Tối ưu Memory, GC &amp; Serialization ở tầng Runtime (.NET / Node.js / JVM)?</span><span class="qa-tags"><span class="chip">Memory / GC</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Giảm Garbage Collection Pause:</b> Tái sử dụng buffer bằng <code>ArrayPool&lt;T&gt;</code>, cắt chuỗi/byte không cấp phát bộ nhớ mới bằng <code>Span&lt;T&gt;</code>/<code>Memory&lt;T&gt;</code>, và dùng <b>Streaming (<code>IAsyncEnumerable</code> / Node Streams)</b> khi xuất file lớn thay vì đọc hết vào RAM.</li>
+            <li><b>Serialization nhanh:</b> Trong .NET dùng <code>System.Text.Json</code> kèm <b>Source Generators</b> (nhanh hơn và ít cấp phát RAM hơn Newtonsoft.Json gấp 2–3x).</li>
+            <li><b>Compiled Regex &amp; Tránh Boxing:</b> Compile sẵn Regex dùng lặp lại (chống ReDoS backtracking) và tránh boxing value types trong vòng lặp nóng.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- NHÓM 4 -->
+  <section class="sd-sec" id="pf4">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 04</span> Tối ưu Hiệu năng Database (SQL Server &amp; PostgreSQL)</h2>
+      <small>80% bài toán Backend chậm xuất phát từ Database — sửa đúng chỗ cải thiện 10x–100x</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q09</span><span class="qa-q">Top 6 kỹ thuật tối ưu SQL Query &amp; Index hiệu quả tức thì?</span><span class="qa-tags"><span class="chip">SQL Tuning</span><span class="chip">Index</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ol>
+            <li><b>Diệt sạch N+1 Query:</b> Thay vòng lặp gọi SQL từng item bằng <code>JOIN</code> / <code>.Include()</code> / <code>WHERE Id IN (...)</code> + <code>AsNoTracking()</code> cho query chỉ đọc.</li>
+            <li><b>Đánh đúng Composite &amp; Covering Index:</b> Tuân thủ quy tắc <b>Equality → Range</b> và dùng <code>INCLUDE (...)</code> để đạt <i>Index-Only Scan</i> (không phải Key Lookup về bảng gốc).</li>
+            <li><b>Viết SARGable Query:</b> Không bọc hàm lên cột đã đánh index (<code>WHERE YEAR(CreatedAt)=2026</code> ❌ → <code>CreatedAt &gt;= '2026-01-01' AND CreatedAt &lt; '2027-01-01'</code> ✅), tránh <code>LIKE '%abc'</code>.</li>
+            <li><b>Không dùng <code>SELECT *</code>:</b> Chỉ lấy đúng cột cần dùng (giảm Disk I/O, RAM Buffer Pool và băng thông mạng).</li>
+            <li><b>Giữ Transaction cực ngắn:</b> Không bao giờ gọi HTTP API hay xử lý file bên trong DB Transaction để tránh giữ Lock gây Blocking/Deadlock.</li>
+            <li><b>Cập nhật Statistics &amp; Bảo trì Index:</b> Đảm bảo Query Optimizer luôn chọn đúng Execution Plan tốt nhất.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q10</span><span class="qa-q">Tối ưu kiến trúc Database khi dữ liệu đạt 100M+ dòng &amp; tải đọc/ghi cực cao?</span><span class="qa-tags"><span class="chip">DB Scaling</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Read/Write Splitting (Read Replicas):</b> Đẩy báo cáo, tìm kiếm, trang danh sách sang <b>Read Replicas</b>; giữ Primary chuyên xử lý giao dịch ghi (chú ý Replication Lag vài chục ms).</li>
+            <li><b>Table Partitioning + Hot/Cold Archiving:</b> Chia bảng theo tháng (Range Partitioning) để query chỉ quét đúng tháng cần (Partition Pruning) và archive dữ liệu cũ &gt; 1 năm sang Cold Storage/ClickHouse/BigQuery.</li>
+            <li><b>Connection Pooler (PgBouncer / RDS Proxy):</b> Bảo vệ DB khỏi cơn bão kết nối khi Microservices auto-scale lên hàng chục pods.</li>
+            <li><b>Giảm Lock Contention:</b> Bật <b>RCSI</b> trên SQL Server (hoặc tận dụng <b>MVCC</b> mặc định của PostgreSQL) để đọc không chặn ghi; dùng <b>Optimistic Locking</b> thay vì khóa cứng khi đụng độ vừa phải.</li>
+            <li><b>Tách Search &amp; Analytics:</b> Đẩy tìm kiếm full-text sang <b>Elasticsearch/OpenSearch</b> và báo cáo tổng hợp sang <b>Materialized View / OLAP DB</b>.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- NHÓM 5 -->
+  <section class="sd-sec" id="pf5">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 05</span> Tối ưu Caching Đa tầng &amp; Network / CDN</h2>
+      <small>Request nhanh nhất là request không bao giờ phải chạy lại tính toán</small>
+    </div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 760 195" role="img" aria-label="Kiến trúc Caching đa tầng: Browser Cache, CDN Edge, L1 In-Memory, L2 Redis và Database">
+        <defs>
+          <marker id="arr-mc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          </marker>
+        </defs>
+        <rect x="16" y="34" width="128" height="104" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
+        <text x="80" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok)">L0: Browser</text>
+        <text x="80" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">0ms (Disk/RAM)</text>
+        <text x="80" y="100" text-anchor="middle" font-size="9.5" fill="var(--muted)">Cache-Control</text>
+        <text x="80" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">ETag (304)</text>
+
+        <rect x="168" y="34" width="128" height="104" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
+        <text x="232" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok)">CDN Edge</text>
+        <text x="232" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">~10–20ms</text>
+        <text x="232" y="100" text-anchor="middle" font-size="9.5" fill="var(--muted)">Static · Images</text>
+        <text x="232" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">Public GET API</text>
+
+        <rect x="320" y="34" width="128" height="104" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="384" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">L1: In-Memory</text>
+        <text x="384" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">~0.01ms</text>
+        <text x="384" y="100" text-anchor="middle" font-size="9.5" fill="var(--ink)">RAM App Server</text>
+        <text x="384" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">TTL ngắn (10–60s)</text>
+
+        <rect x="472" y="34" width="128" height="104" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="536" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">L2: Redis</text>
+        <text x="536" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">~1–2ms</text>
+        <text x="536" y="100" text-anchor="middle" font-size="9.5" fill="var(--ink)">Shared Cluster</text>
+        <text x="536" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">TTL + Jitter</text>
+
+        <rect x="624" y="34" width="120" height="104" rx="12" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="684" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Origin DB</text>
+        <text x="684" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--warn)">~20–100ms</text>
+        <text x="684" y="100" text-anchor="middle" font-size="9.5" fill="var(--muted)">Source of Truth</text>
+        <text x="684" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">&lt; 5–10% Traffic</text>
+
+        <path d="M 144 86 L 164 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
+        <path d="M 296 86 L 316 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
+        <path d="M 448 86 L 468 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
+        <path d="M 600 86 L 620 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
+
+        <text x="380" y="168" text-anchor="middle" font-size="10.5" fill="var(--muted)">Mỗi lớp Miss mới đi tiếp sang phải → Chặn đứng 90–95% lưu lượng đọc trước khi chạm tới Database</text>
+      </svg>
+      <figcaption>Hình 2: Kiến trúc Multi-Layer Caching (L0 Browser → CDN → L1 In-Memory → L2 Redis → Database)</figcaption>
+    </figure>
+
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q11</span><span class="qa-q">Thiết kế Multi-Layer Caching (Browser, CDN, L1, L2) &amp; Cache Hit Ratio chuẩn?</span><span class="qa-tags"><span class="chip">Multi-Layer Cache</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Browser &amp; CDN Edge:</b> Đặt <code>Cache-Control: public, max-age=31536000, immutable</code> cho static assets có hash; dùng <code>s-maxage=60, stale-while-revalidate=300</code> cho trang/API công khai trên Cloudflare/CloudFront.</li>
+            <li><b>L1 (In-Memory) + L2 (Redis) — <code>HybridCache</code>:</b> Dữ liệu hot được phục vụ trong 0.01ms từ L1; nếu miss L1 thì lấy từ L2 Redis (1ms); khi update DB → xóa L2 và bắn <b>Redis Pub/Sub</b> xóa L1 trên mọi server khác.</li>
+            <li><b>Chỉ số theo dõi:</b> Theo dõi <b>Cache Hit Ratio</b> (mục tiêu &gt; 85–95% cho hot endpoints) và Eviction Rate trên Redis để biết khi nào cần tăng RAM hoặc tinh chỉnh TTL.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q12</span><span class="qa-q">Phòng chống 3 thảm họa Cache (Stampede, Penetration, Avalanche) &amp; Tối ưu tầng Network?</span><span class="qa-tags"><span class="chip">Stampede</span><span class="chip">HTTP/3</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>1. Phòng chống 3 thảm họa Cache:</b></p>
+          <ul>
+            <li><b>Cache Stampede (1 Hot Key hết hạn → vạn request dồn xuống DB):</b> Dùng <b>Singleflight / Distributed Mutex Lock</b> (chỉ 1 request được phép query DB) hoặc <b>Background Refresh</b> gia hạn ngầm trước khi hết TTL.</li>
+            <li><b>Cache Penetration (Spam ID không tồn tại):</b> Cache giá trị rỗng (Null Cache TTL ngắn 60s) + đặt <b>Bloom Filter</b> chặn ID ảo.</li>
+            <li><b>Cache Avalanche (Hàng loạt key hết hạn cùng lúc):</b> Cộng thêm <b>Random Jitter</b> vào TTL (<code>baseTTL + random(0..15%)</code>) và bật Redis HA.</li>
+          </ul>
+          <p><b>2. Tối ưu tầng Network:</b></p>
+          <ul>
+            <li>Bật <b>HTTP/2</b> (Multiplexing trên 1 kết nối TCP, nén header HPACK) hoặc <b>HTTP/3 (QUIC)</b> (không bị Head-of-Line Blocking trên mạng di động chập chờn).</li>
+            <li>Bật <b>TLS 1.3</b> (giảm 1 RTT bắt tay), <b>HTTP Keep-Alive</b>, đặt Server gần người dùng (Multi-region / Edge CDN) và dùng <code>preconnect</code>/<code>dns-prefetch</code> trên trình duyệt.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

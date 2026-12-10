@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security Senior Interview — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>Backend</span>
+      <span>/</span>
+      <span class="cur">Security</span>
+    </nav>
+    <a href="../data/sql-server.html" class="btn" data-page="pages/data/sql-server.html" data-view="data-broker"><i data-lucide="table-2" class="i"></i> Sang Database</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="shield-check" class="i"></i> Backend · Security Playbook</span>
+      <h1>Bộ 10 câu hỏi Security cho Senior Engineer</h1>
+      <p>Tổng hợp toàn bộ 10 câu hỏi Security Senior kèm câu hỏi thực chiến <b>"Server verify JWT bằng cách nào?"</b>, sơ đồ trực quan quy trình xác thực JWT &amp; TLS Handshake, giúp giải thích mạch lạc và tự tin.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh nhóm câu hỏi">
+    <a href="#sec1" class="sd-step-pill"><b>01</b> Auth, JWT &amp; OWASP API (5)</a>
+    <a href="#sec2" class="sd-step-pill"><b>02</b> Network, Cloud, Scanner &amp; Compliance (5)</a>
+  </nav>
+
+  <section class="sd-sec" id="sec1">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 01</span> Zero Trust, OWASP, OAuth2/OIDC, JWT &amp; Mã hóa</h2>
+      <small>Các câu hỏi bảo mật xuất hiện nhiều nhất ở vòng Technical &amp; System Design</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">Authentication &amp; Authorization? Phân biệt OAuth2, OIDC, JWT &amp; Server verify JWT bằng cách nào?</span><span class="qa-tags"><span class="chip">JWT Verify</span><span class="chip">OAuth2 / OIDC</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>OAuth 2.0:</b> Giao thức <b>ủy quyền (Authorization)</b> — cấp <code>Access Token</code> cho ứng dụng truy cập tài nguyên thay người dùng (VD: App X được đọc Google Calendar).</li>
+            <li><b>OpenID Connect (OIDC):</b> Tầng <b>xác thực danh tính (Authentication)</b> xây trên OAuth 2.0 — trả thêm <b><code>ID Token</code></b> (chứa thông tin user: <code>sub</code>, <code>email</code>, <code>name</code>).</li>
+            <li><b>JWT (JSON Web Token):</b> Định dạng chuỗi token gồm 3 phần nối bằng dấu chấm: <code>Base64Url(Header).Base64Url(Payload).Signature</code>. <i>Lưu ý: Payload chỉ được Base64 encode (ai cũng đọc được), KHÔNG phải mã hóa — tuyệt đối không bỏ password/dữ liệu mật vào JWT!</i></li>
+          </ul>
+
+          <figure class="sd-figure">
+            <svg class="sd-diagram" viewBox="0 0 760 190" role="img" aria-label="Quy trình Server Verify JWT (Header, Payload, Signature và Claims)">
+              <defs>
+                <marker id="arr-jwt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                </marker>
+              </defs>
+              <rect x="16" y="34" width="160" height="122" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="96" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">1. Nhận JWT</text>
+              <rect x="30" y="72" width="132" height="22" rx="5" fill="var(--accent-soft)"/>
+              <text x="96" y="87" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--accent)">Header (alg, kid)</text>
+              <rect x="30" y="99" width="132" height="22" rx="5" fill="var(--surface-2)"/>
+              <text x="96" y="114" text-anchor="middle" font-size="9.5" fill="var(--ink)">Payload (sub, exp)</text>
+              <rect x="30" y="126" width="132" height="22" rx="5" fill="var(--surface-2)" stroke="var(--ok)"/>
+              <text x="96" y="141" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ok)">Signature</text>
+
+              <rect x="216" y="34" width="210" height="122" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="321" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">2. Verify Chữ ký (Crypto)</text>
+              <text x="321" y="81" text-anchor="middle" font-size="10" fill="var(--ink)">• HS256: băm lại bằng Secret Key</text>
+              <text x="321" y="99" text-anchor="middle" font-size="10" fill="var(--ink)">• RS256: giải bằng Public Key</text>
+              <text x="321" y="115" text-anchor="middle" font-size="9.5" fill="var(--muted)">(lấy theo kid từ /.well-known/jwks.json)</text>
+              <text x="321" y="140" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ok)">Khớp Signature? → Chưa bị sửa!</text>
+
+              <rect x="466" y="34" width="142" height="122" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="537" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">3. Check Claims</text>
+              <text x="537" y="83" text-anchor="middle" font-size="10" fill="var(--muted)">exp &gt; now (còn hạn)</text>
+              <text x="537" y="102" text-anchor="middle" font-size="10" fill="var(--muted)">iss &amp; aud đúng</text>
+              <text x="537" y="121" text-anchor="middle" font-size="10" fill="var(--muted)">alg != "none"</text>
+              <text x="537" y="140" text-anchor="middle" font-size="10" fill="var(--muted)">(tùy chọn) Blacklist</text>
+
+              <rect x="644" y="56" width="100" height="78" rx="12" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.6"/>
+              <text x="694" y="91" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">Cho phép</text>
+              <text x="694" y="110" text-anchor="middle" font-size="9.5" fill="var(--muted)">Gắn User Context</text>
+
+              <path d="M 176 95 L 212 95" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-jwt)"/>
+              <path d="M 426 95 L 462 95" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-jwt)"/>
+              <path d="M 608 95 L 640 95" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-jwt)"/>
+            </svg>
+            <figcaption>Hình 1: Quy trình 3 bước Server xác thực JWT (Stateless — không cần truy vấn DB)</figcaption>
+          </figure>
+
+          <p><b>Server verify JWT bằng cách nào?</b></p>
+          <ol>
+            <li>Tách 3 phần, kiểm tra Header <code>alg</code> nằm trong whitelist (chống lỗ hổng <code>alg: none</code>).</li>
+            <li><b>Xác thực chữ ký:</b> Nếu dùng <b>HS256</b>, server dùng Secret Key tự tính lại HMAC của <code>Header.Payload</code> rồi so sánh với Signature. Nếu dùng <b>RS256/ES256</b> (chuẩn Microservices), server lấy <b>Public Key</b> từ endpoint JWKS (có cache) để verify chữ ký được ký bởi Private Key của Auth Server.</li>
+            <li><b>Kiểm tra Claims:</b> <code>exp</code> (chưa hết hạn), <code>nbf</code>, <code>iss</code> (đúng nhà phát hành), <code>aud</code> (đúng dịch vụ nhận). Muốn hỗ trợ Logout tức thì: giữ Access Token sống ngắn (5–15 phút) + Refresh Token xoay vòng (Rotation) hoặc lưu <code>jti</code> blacklist trên Redis.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Mô hình bảo mật Zero Trust là gì? Áp dụng thực tế trong dự án ra sao?</span><span class="qa-tags"><span class="chip">Zero Trust</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Zero Trust ("Never Trust, Always Verify"):</b> Không mặc định tin tưởng bất kỳ người dùng, thiết bị hay service nào — kể cả đã nằm bên trong mạng nội bộ/VPN.</p>
+          <ul>
+            <li><b>Verify Explicitly:</b> Mọi request đều phải xác thực (JWT/OIDC + MFA cho người dùng; <b>mTLS</b> cho service-to-service).</li>
+            <li><b>Least Privilege (Quyền tối thiểu):</b> Chỉ cấp đúng quyền cần thiết (IAM Role hẹp, RBAC/ABAC, Just-In-Time access cho production DB).</li>
+            <li><b>Assume Breach (Giả định đã bị xâm nhập):</b> Phân đoạn mạng (Micro-segmentation / VPC Private Subnet), mã hóa mọi dữ liệu, giám sát log bất thường liên tục để giới hạn phạm vi thiệt hại (Blast Radius).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">Cách bảo vệ API khỏi SQL Injection, XSS và CSRF?</span><span class="qa-tags"><span class="chip">OWASP Top 10</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>SQL Injection:</b> Tuyệt đối không nối chuỗi SQL; luôn dùng <b>Parameterized Queries / ORM</b> (EF Core LINQ, Dapper <code>@param</code>), validate input chặt và dùng DB user có quyền tối thiểu.</li>
+            <li><b>XSS (Cross-Site Scripting):</b> Escape/Encode output, sanitize HTML bằng <b>DOMPurify</b> nếu bắt buộc nhận rich text, bật header <b><code>Content-Security-Policy (CSP)</code></b> và lưu token trong <b><code>HttpOnly</code> Cookie</b>.</li>
+            <li><b>CSRF (Cross-Site Request Forgery):</b> Đặt Cookie <code>SameSite=Lax/Strict</code>, kết hợp <b>Anti-CSRF Token</b> (hoặc dùng <code>Authorization: Bearer</code> header — trình duyệt không tự gửi header này từ site khác).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Làm thế nào để mã hóa dữ liệu nhạy cảm khi lưu trữ (At Rest) và truyền tải (In Transit)?</span><span class="qa-tags"><span class="chip">Encryption</span><span class="chip">KMS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>In Transit (Truyền tải):</b> Bắt buộc <b>HTTPS (TLS 1.2/1.3)</b>, bật header <b>HSTS</b>, dùng mTLS cho kết nối nội bộ và TLS cho kết nối DB/Redis/Kafka.</li>
+            <li><b>At Rest (Lưu trữ):</b> Bật <b>TDE (Transparent Data Encryption)</b> cho DB &amp; S3/Blob Storage (AES-256). Với cột cực nhạy cảm (CCCD, số thẻ), dùng <b>Application-Level / Envelope Encryption</b> với khóa quản lý bởi <b>KMS / Azure Key Vault / AWS KMS</b> (không bao giờ hardcode key trong code/git!).</li>
+            <li><b>Password (KHÔNG mã hóa 2 chiều — phải HASH!):</b> Băm một chiều bằng thuật toán chậm có <b>Salt riêng từng user</b> như <b>Argon2id</b> hoặc <b>bcrypt</b> (tuyệt đối không dùng MD5/SHA1/SHA256 trần).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">Giải thích cách hoạt động của HTTPS và SSL/TLS Handshake?</span><span class="qa-tags"><span class="chip">HTTPS / TLS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>HTTPS = HTTP + TLS</b>, kết hợp khéo léo <b>mã hóa bất đối xứng</b> (để xác thực &amp; trao đổi khóa an toàn) và <b>mã hóa đối xứng</b> (để truyền dữ liệu thật cực nhanh):</p>
+          <ol>
+            <li><b>ClientHello:</b> Trình duyệt gửi phiên bản TLS (1.3), danh sách Cipher Suites và key share ngẫu nhiên.</li>
+            <li><b>ServerHello + Certificate:</b> Server chọn thuật toán, gửi <b>Chứng chỉ số SSL (chứa Public Key)</b> được ký bởi <b>CA (Certificate Authority)</b> uy tín.</li>
+            <li><b>Xác thực &amp; Tạo Session Key:</b> Trình duyệt kiểm tra chữ ký CA (đảm bảo đúng domain, không bị giả mạo MITM), sau đó 2 bên thỏa thuận chung 1 <b>Symmetric Session Key</b> (qua ECDHE — đảm bảo <i>Perfect Forward Secrecy</i>).</li>
+            <li><b>Encrypted Communication:</b> Toàn bộ dữ liệu HTTP sau đó được mã hóa bằng Session Key (AES-GCM / ChaCha20) với tốc độ cực cao.</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="sd-sec" id="sec2">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Nhóm 02</span> Chống DDoS, Brute-force, Cloud Security, Scanners &amp; Compliance</h2>
+      <small>Phòng thủ nhiều lớp (Defense in Depth) ở quy mô hệ thống</small>
+    </div>
+    <div class="qa-list">
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">Bảo vệ hệ thống khỏi tấn công DDoS như thế nào?</span><span class="qa-tags"><span class="chip">DDoS</span><span class="chip">WAF</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Tầng biên (L3/L4 — SYN Flood, UDP Flood):</b> Đưa traffic đi qua <b>CDN / DDoS Protection</b> (Cloudflare, AWS Shield, Azure DDoS Protection) với mạng Anycast hấp thụ lưu lượng lớn.</li>
+            <li><b>Tầng ứng dụng (L7 — HTTP Flood):</b> Bật <b>WAF (Web Application Firewall)</b>, <b>Rate Limiting</b> theo IP/ASN/Fingerprint, JS Challenge / CAPTCHA cho traffic nghi ngờ, và <b>Cache tối đa</b> tại Edge CDN để request không chạm tới Origin Server.</li>
+            <li><b>Ẩn IP gốc (Origin IP):</b> Firewall Origin chỉ cho phép nhận traffic từ dải IP của CDN/Load Balancer.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q07</span><span class="qa-q">Phát hiện và xử lý Brute-force / Credential Stuffing ra sao?</span><span class="qa-tags"><span class="chip">Login Security</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Rate Limiting + Progressive Delay:</b> Giới hạn số lần đăng nhập sai theo cả <b>IP</b> và <b>Username</b>; tăng dần độ trễ hoặc tạm khóa mềm (tránh khóa cứng dễ bị lợi dụng làm DoS tài khoản user).</li>
+            <li><b>MFA (Multi-Factor Auth) &amp; CAPTCHA:</b> Bật CAPTCHA sau 3–5 lần sai; khuyến khích/bắt buộc MFA (TOTP/Passkey).</li>
+            <li><b>Chống Credential Stuffing:</b> Kiểm tra mật khẩu đăng ký với danh sách mật khẩu bị lộ (HaveIBeenPwned k-anonymity), cảnh báo khi đăng nhập từ thiết bị/quốc gia lạ, và luôn trả thông báo lỗi chung chung <i>"Sai email hoặc mật khẩu"</i> (chống Account Enumeration).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q08</span><span class="qa-q">Bạn đã dùng các công cụ quét lỗ hổng bảo mật (Vulnerability Scanners) nào trong CI/CD?</span><span class="qa-tags"><span class="chip">DevSecOps</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>SAST (Quét source code tĩnh):</b> SonarQube, Semgrep, CodeQL — phát hiện SQLi, hardcoded logic yếu ngay lúc mở PR.</li>
+            <li><b>SCA (Quét thư viện phụ thuộc):</b> Dependabot, Snyk, <code>npm audit</code> / <code>dotnet list package --vulnerable</code>.</li>
+            <li><b>Secret Scanning:</b> Gitleaks, TruffleHog — chặn push API key/connection string lên Git.</li>
+            <li><b>Container &amp; IaC Scan:</b> <b>Trivy</b>, Checkov — quét lỗ hổng CVE trong Docker image &amp; Terraform/K8s YAML.</li>
+            <li><b>DAST (Quét ứng dụng đang chạy):</b> OWASP ZAP, Burp Suite — kiểm thử giả lập tấn công thật trên môi trường Staging.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q09</span><span class="qa-q">Kinh nghiệm bảo mật trong môi trường Cloud (AWS, Azure, GCP)?</span><span class="qa-tags"><span class="chip">Cloud Security</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>IAM &amp; Managed Identity:</b> Dùng <b>IAM Roles / Azure Managed Identity</b> thay vì tạo Access Key tĩnh lâu dài; áp dụng nguyên tắc quyền tối thiểu.</li>
+            <li><b>Network Isolation:</b> Đặt Database, Redis, App Server trong <b>Private Subnet</b>; chỉ Public Load Balancer / API Gateway được mở ra Internet; khóa chặt Security Group / NSG.</li>
+            <li><b>Secrets Management:</b> Lưu toàn bộ mật khẩu/API key trong <b>AWS Secrets Manager / Azure Key Vault</b> và tự động rotate key định kỳ.</li>
+            <li><b>Audit &amp; Posture:</b> Bật CloudTrail / Azure Defender / GuardDuty để phát hiện hành vi bất thường (VD: tạo IAM admin lạ, mở public S3 bucket).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q10</span><span class="qa-q">Bảo vệ dữ liệu người dùng theo quy định GDPR / CCPA như thế nào?</span><span class="qa-tags"><span class="chip">Compliance</span><span class="chip">PII</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Data Minimization &amp; Consent:</b> Chỉ thu thập dữ liệu PII thực sự cần thiết, xin sự đồng ý rõ ràng (Opt-in) và lưu lại lịch sử consent.</li>
+            <li><b>Right to Access &amp; Right to be Forgotten (Xóa dữ liệu):</b> Xây quy trình tự động xuất dữ liệu (Data Export) và xóa/ẩn danh (Anonymize/Pseudonymize) toàn bộ PII trong DB, Analytics, Backup khi user yêu cầu xóa tài khoản.</li>
+            <li><b>Masking trong Logs:</b> Tuyệt đối không ghi Email, SĐT, CCCD, Token ra file log.</li>
+            <li><b>Data Residency &amp; Breach Notification:</b> Lưu dữ liệu đúng vùng địa lý yêu cầu (EU/VN) và có quy trình phát hiện/báo cáo sự cố rò rỉ trong vòng 72 giờ (theo GDPR).</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

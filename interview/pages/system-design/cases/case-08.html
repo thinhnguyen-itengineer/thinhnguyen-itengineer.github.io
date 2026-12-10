@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đề 08: Bảng xếp hạng Thời gian thực — System Design</title>
+  <link rel="stylesheet" href="../../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../../assets/css/base.css">
+  <link rel="stylesheet" href="../../../assets/css/components.css">
+  <link rel="stylesheet" href="../../../assets/css/system-design.css">
+  <script src="../../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button><span>/</span>
+      <a href="../cases.html" data-sd="cases.html">8 Bài toán thực tế</a><span>/</span>
+      <span class="cur">Đề 08: Real-time Leaderboard</span>
+    </nav>
+    <a href="../cases.html" class="btn" data-sd="cases.html"><i data-lucide="arrow-left" class="i"></i> Danh sách 8 đề</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow">Đề 08 / 08 · Redis Sorted Set O(log N) &amp; Score Sharding</span>
+      <h1>Hệ thống Bảng xếp hạng Thời gian thực (Real-time Leaderboard)</h1>
+      <p><b>Đề bài (PDF):</b> Hãy thiết kế hệ thống bảng xếp hạng cập nhật theo thời gian thực cho một nền tảng trò chơi trực tuyến có hàng triệu người chơi thi đấu theo mùa giải — cập nhật điểm liên tục, hiển thị Top dẫn đầu và thứ hạng hiện tại của từng người chơi.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
+    <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; Data</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+  </nav>
+
+  <div class="sd-kpis">
+    <div class="sd-kpi"><small>Players</small><b>10M+ / mùa</b><span>Cập nhật điểm liên tục</span></div>
+    <div class="sd-kpi"><small>Query Speed</small><b>O(log N)</b><span>Redis ZSET (&lt; 50ms)</span></div>
+    <div class="sd-kpi"><small>Memory</small><b>~650 MB</b><span>Cho 10 triệu user trong 1 ZSET</span></div>
+    <div class="sd-kpi"><small>Scale Pattern</small><b>Score Buckets</b><span>Chia dải điểm khi &gt; 50M user</span></div>
+  </div>
+
+  <!-- BƯỚC 1 -->
+  <section class="sd-sec" id="s1">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Chốt quy mô mùa giải &amp; cách xử lý đồng điểm</small></div>
+    <div class="sd-prompt-box">
+      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Bảng xếp hạng reset theo tháng/mùa giải không? Cần xem Top 10/100 hay cả thứ hạng chính xác của bất kỳ người chơi nào (±4 người xung quanh)? Khi 2 người đồng điểm thì ai xếp trên? <i>(Out of Scope: Logic chấm điểm trong trận, hệ thống chống hack game).</i>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Cập nhật điểm:</b> Cộng điểm ngay sau khi trận đấu kết thúc.</li>
+          <li><b>2. Xem Top K:</b> Hiển thị Top 10 / Top 100 người dẫn đầu kèm tên &amp; avatar.</li>
+          <li><b>3. Xem thứ hạng cá nhân:</b> Trả thứ hạng hiện tại của user bất kỳ + ±4 người liền kề.</li>
+          <li><b>4. Quản lý mùa giải:</b> Tự tạo bảng xếp hạng mới mỗi mùa &amp; lưu trữ mùa cũ.</li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Scale:</b> 10 triệu người chơi/mùa (mở rộng lên 50M+), 5.000 QPS cập nhật điểm, 50.000 QPS đọc Top 100.</li>
+          <li><b>2. Real-time Latency:</b> Cập nhật &amp; tra hạng <b>&lt; 50 ms</b>.</li>
+          <li><b>3. Durability:</b> Nếu Redis sập vẫn khôi phục được toàn bộ điểm mùa giải.</li>
+          <li><b>4. Fairness:</b> Đồng điểm thì người đạt mốc điểm trước xếp trên (Tie-Breaking).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 2 -->
+  <section class="sd-sec" id="s2">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Cấu trúc Dữ liệu</h2><small>Tại sao SQL ORDER BY thất bại ở quy mô 10 triệu dòng?</small></div>
+    <div class="sd-card" style="margin-bottom:12px">
+      <h4>2.1. Back-of-the-envelope Estimation</h4>
+      <p>10 triệu người chơi × ~65 bytes/entry trong Redis ZSET ≈ <b>650 MB RAM</b> (vừa khít 1 node Redis). SQL <code>ORDER BY score DESC</code> trên 10M dòng mất O(N log N) gây nghẽn CPU, trong khi Redis ZSET (Skip List + Hash Table) chỉ mất <b>O(log N) ≈ 24 phép so sánh</b>.</p>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>2.2. Core APIs</h4>
+        <pre class="sd-code">POST /api/v1/scores        -- Internal từ Game Server
+  { user_id, match_id, delta_score }
+GET  /api/v1/leaderboard/top?season=2026&amp;limit=100
+GET  /api/v1/leaderboard/users/{id}?season=2026</pre>
+      </div>
+      <div class="sd-card">
+        <h4>2.3. Lệnh Redis ZSET &amp; Bảng MySQL Lưu bền</h4>
+        <pre class="sd-code">ZINCRBY lb:season_2026 25 user:1042       -- O(log N)
+ZREVRANGE lb:season_2026 0 9 WITHSCORES   -- Top 10
+ZREVRANK lb:season_2026 user:1042         -- Hạng user
+-- MySQL: season_scores(season_id, user_id, score)</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 3 -->
+  <section class="sd-sec" id="s3">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Redis ZSET + User Profile Cache tách rời + Kafka ghi bền MySQL</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 270" role="img" aria-label="Kiến trúc Bảng xếp hạng thời gian thực">
+        <rect x="20" y="96" width="136" height="58" rx="10" class="dg-solid"/><text x="88" y="121" text-anchor="middle" class="dg-txt-inv">Game Server</text><text x="88" y="138" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Match Completed</text>
+        <rect x="198" y="96" width="166" height="58" rx="10" class="dg-accent"/><text x="281" y="121" text-anchor="middle" class="dg-txt">1. Leaderboard API</text><text x="281" y="138" text-anchor="middle" class="dg-sub">Update · Rank · Merge</text>
+        <rect x="418" y="28" width="212" height="60" rx="10" class="dg-purple"/><text x="524" y="54" text-anchor="middle" class="dg-txt">2. Redis Cluster (ZSET)</text><text x="524" y="71" text-anchor="middle" class="dg-mono">lb:season_2026 (Skip List)</text>
+        <rect x="418" y="106" width="212" height="56" rx="10" class="dg-ok"/><text x="524" y="130" text-anchor="middle" class="dg-txt">3. User Profile Cache</text><text x="524" y="146" text-anchor="middle" class="dg-sub">Tên · Avatar (Batch MGET)</text>
+        <rect x="418" y="182" width="212" height="58" rx="10" class="dg-warn"/><text x="524" y="207" text-anchor="middle" class="dg-txt">4. Kafka → MySQL</text><text x="524" y="224" text-anchor="middle" class="dg-sub">Lịch sử trận &amp; Rebuild</text>
+        <rect x="684" y="28" width="212" height="60" rx="10" class="dg-box"/><text x="790" y="54" text-anchor="middle" class="dg-txt">Top 100 Edge Cache</text><text x="790" y="71" text-anchor="middle" class="dg-sub">TTL 1–2s phục vụ triệu view</text>
+        <line x1="156" y1="125" x2="196" y2="125" class="dg-line-accent"/><path d="M364 114 L416 60" class="dg-line-accent"/><line x1="364" y1="134" x2="416" y2="134" class="dg-line"/><path d="M364 146 L416 208" class="dg-line-warn"/><line x1="630" y1="58" x2="682" y2="58" class="dg-line-accent"/>
+      </svg>
+      <figcaption>Hình 1: Kiến trúc Real-time Leaderboard dùng Redis ZSET cho xếp hạng O(log N) và Kafka ghi bền xuống MySQL để khôi phục khi cần.</figcaption>
+    </figure>
+  </section>
+
+  <!-- BƯỚC 4 -->
+  <section class="sd-sec" id="s4">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Scale 50 triệu người chơi &amp; Trade-offs</h2><small>Fixed Score-Range Sharding vs Hash Sharding</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 112" role="img" aria-label="Sharding Redis ZSET theo khoảng điểm">
+        <rect x="24" y="22" width="196" height="62" rx="9" class="dg-box"/><text x="122" y="48" text-anchor="middle" class="dg-txt">Shard 0: 0 – 999 điểm</text><text x="122" y="66" text-anchor="middle" class="dg-sub">ZCARD = 35M users</text>
+        <rect x="248" y="22" width="196" height="62" rx="9" class="dg-accent"/><text x="346" y="48" text-anchor="middle" class="dg-txt">Shard 1: 1k – 4.9k</text><text x="346" y="66" text-anchor="middle" class="dg-sub">ZCARD = 12M users</text>
+        <rect x="472" y="22" width="196" height="62" rx="9" class="dg-purple"/><text x="570" y="48" text-anchor="middle" class="dg-txt">Shard 2: 5k – 9.9k</text><text x="570" y="66" text-anchor="middle" class="dg-sub">ZCARD = 2.5M users</text>
+        <rect x="696" y="22" width="200" height="62" rx="9" class="dg-ok"/><text x="796" y="48" text-anchor="middle" class="dg-txt">Shard 3: 10k+ (Top)</text><text x="796" y="66" text-anchor="middle" class="dg-sub">Lấy Top 100 tại đây!</text>
+        <text x="460" y="102" text-anchor="middle" class="dg-mono">Rank(user ở Shard 1) = ZCARD(Shard 3) + ZCARD(Shard 2) + ZREVRANK(user trong Shard 1)</text>
+      </svg>
+      <figcaption>Hình 2: Fixed Score-Range Sharding khi số người chơi vượt 50 triệu — lấy Top 100 không cần Scatter-Gather.</figcaption>
+    </figure>
+    <div class="sd-tradeoff">
+      <div class="sd-opt">
+        <div class="sd-opt-hd"><b>Hash Sharding theo user_id</b><span class="sd-opt-tag">Chậm khi đọc Top K</span></div>
+        <p>Cân bằng ghi tốt nhưng mỗi lần lấy Top 100 phải hỏi tất cả N shard rồi trộn lại (Scatter-Gather).</p>
+      </div>
+      <div class="sd-opt pick">
+        <div class="sd-opt-hd"><b>Fixed Score-Range Sharding</b><span class="sd-opt-tag">Khuyên dùng</span></div>
+        <p>Chia bucket theo khoảng điểm: lấy Top 100 chỉ đọc 1 shard cao nhất; tính hạng cá nhân bằng phép cộng <code>ZCARD</code> cực nhanh.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 5 -->
+  <section class="sd-sec" id="s5">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Recovery &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <ul class="sd-checklist">
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Tie-Breaking (Đồng điểm):</b> Mã hóa thời gian vào phần thập phân: <code>score + (MAX_TS - ts) / 10^10</code>.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống gian lận điểm:</b> Chỉ nhận <code>POST /scores</code> từ Game Server nội bộ (Signed Token), không tin Client.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chuyển mùa giải:</b> Tạo key mới <code>lb:season_2026_s2</code>, giữ key cũ Read-Only rồi archive sang S3.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Crash Recovery:</b> Bật Redis AOF + Replication; nếu mất hoàn toàn thì rebuild từ <code>season_scores</code> trong MySQL.</span></li>
+    </ul>
+  </section>
+
+  <div class="sd-case-nav">
+    <a href="case-07.html" class="btn" data-sd="cases/case-07.html"><i data-lucide="arrow-left" class="i"></i> Đề 07: Distributed Job Scheduler</a>
+    <a href="../approach.html" class="btn primary" data-sd="approach.html"><i data-lucide="compass" class="i"></i> Ôn lại khung 45 phút</a>
+  </div>
+</main>
+</body>
+</html>

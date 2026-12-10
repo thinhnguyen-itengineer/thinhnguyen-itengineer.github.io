@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>8 Bài toán System Design thực tế — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>System Design</span>
+      <span>/</span>
+      <span class="cur">Các bài toán thực tế</span>
+    </nav>
+    <a href="approach.html" class="btn" data-sd="approach.html"><i data-lucide="compass" class="i"></i> Xem lại khung 45 phút</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="layers" class="i"></i> 8 Đề ôn phỏng vấn thực tế</span>
+      <h1>Bộ 8 bài toán System Design kinh điển</h1>
+      <p>Chọn một thẻ để ôn lời giải chi tiết từng đề theo đúng khung 45 phút (Clarification → Estimation &amp; API → Sơ đồ kiến trúc → Deep Dive &amp; Trade-off).</p>
+    </div>
+    <div class="sd-hero-actions">
+      <a href="approach.html" class="btn" data-sd="approach.html"><i data-lucide="book-open" class="i"></i> Cách làm bài</a>
+    </div>
+  </section>
+
+  <section class="sd-case-grid" aria-label="8 bài toán System Design">
+    <!-- Đề 1 -->
+    <a href="cases/case-01.html" class="sd-case-card" data-sd="cases/case-01.html" style="--cc:#d92d50">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 01</span>
+        <span class="sd-cc-ic"><i data-lucide="ticket" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="52" height="26" rx="6" class="dg-box"/><text x="30" y="27" text-anchor="middle" class="dg-sub">Queue</text><line x1="56" y1="23" x2="78" y2="23" class="dg-line-accent"/><rect x="80" y="10" width="60" height="26" rx="6" class="dg-danger"/><text x="110" y="27" text-anchor="middle" class="dg-sub">Redis Lock</text><line x1="140" y1="23" x2="162" y2="23" class="dg-line-accent"/><rect x="164" y="10" width="52" height="26" rx="6" class="dg-ok"/><text x="190" y="27" text-anchor="middle" class="dg-sub">DB ACID</text></svg>
+      </div>
+      <h3>Đặt vé sự kiện / Flash Sale</h3>
+      <p>Hàng trăm nghìn user truy cập cùng lúc mở bán vé hòa nhạc để chọn ghế và thanh toán khi số lượng ghế rất có hạn.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">Waiting Room</span>
+        <span class="chip">Redis Lock</span>
+        <span class="chip">Seat Hold 10p</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+
+    <!-- Đề 2 -->
+    <a href="cases/case-02.html" class="sd-case-card" data-sd="cases/case-02.html" style="--cc:#047857">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 02</span>
+        <span class="sd-cc-ic"><i data-lucide="wallet" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="60" height="26" rx="6" class="dg-accent"/><text x="34" y="27" text-anchor="middle" class="dg-sub">Idempotent</text><line x1="64" y1="23" x2="82" y2="23" class="dg-line-accent"/><rect x="84" y="10" width="62" height="26" rx="6" class="dg-ok"/><text x="115" y="27" text-anchor="middle" class="dg-sub">Double-Entry</text><line x1="146" y1="23" x2="164" y2="23" class="dg-line-accent"/><rect x="166" y="10" width="50" height="26" rx="6" class="dg-box"/><text x="191" y="27" text-anchor="middle" class="dg-sub">Ledger</text></svg>
+      </div>
+      <h3>Ví điện tử &amp; Chuyển tiền</h3>
+      <p>Nạp tiền, chuyển tiền giữa các tài khoản, thanh toán hóa đơn hàng ngày và đối soát tài chính cuối ngày.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">Double-Entry</span>
+        <span class="chip">Idempotency</span>
+        <span class="chip">ACID</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+
+    <!-- Đề 3 -->
+    <a href="cases/case-03.html" class="sd-case-card" data-sd="cases/case-03.html" style="--cc:#0066cc">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 03</span>
+        <span class="sd-cc-ic"><i data-lucide="bell-ring" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="52" height="26" rx="6" class="dg-accent"/><text x="30" y="27" text-anchor="middle" class="dg-sub">Router</text><line x1="56" y1="23" x2="76" y2="23" class="dg-line-accent"/><rect x="78" y="4" width="60" height="16" rx="4" class="dg-danger"/><text x="108" y="15" text-anchor="middle" class="dg-sub" style="font-size:9px">OTP (P0)</text><rect x="78" y="25" width="60" height="16" rx="4" class="dg-box"/><text x="108" y="36" text-anchor="middle" class="dg-sub" style="font-size:9px">Promo (P2)</text><line x1="138" y1="23" x2="158" y2="23" class="dg-line-accent"/><rect x="160" y="10" width="56" height="26" rx="6" class="dg-ok"/><text x="188" y="27" text-anchor="middle" class="dg-sub">Push/SMS</text></svg>
+      </div>
+      <h3>Thông báo Đa kênh</h3>
+      <p>Nền tảng dùng chung gửi Mobile Push, Email và SMS — tách biệt tin khẩn cấp (OTP, số dư) với tin khuyến mãi.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">Priority Queue</span>
+        <span class="chip">Bulkhead</span>
+        <span class="chip">Dedup</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+
+    <!-- Đề 4 -->
+    <a href="cases/case-04.html" class="sd-case-card" data-sd="cases/case-04.html" style="--cc:#b45309">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 04</span>
+        <span class="sd-cc-ic"><i data-lucide="webhook" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="52" height="26" rx="6" class="dg-warn"/><text x="30" y="27" text-anchor="middle" class="dg-sub">Outbox</text><line x1="56" y1="23" x2="76" y2="23" class="dg-line-accent"/><rect x="78" y="10" width="64" height="26" rx="6" class="dg-accent"/><text x="110" y="27" text-anchor="middle" class="dg-sub">Retry+HMAC</text><line x1="142" y1="23" x2="162" y2="23" class="dg-line-accent"/><rect x="164" y="10" width="52" height="26" rx="6" class="dg-box"/><text x="190" y="27" text-anchor="middle" class="dg-sub">Merchant</text></svg>
+      </div>
+      <h3>Webhook Delivery Cổng Thanh Toán</h3>
+      <p>Chủ động gửi HTTP POST sự kiện giao dịch (thành công, thất bại, hoàn tiền) tới hàng chục nghìn máy chủ merchant.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">Exp Backoff</span>
+        <span class="chip">Circuit Breaker</span>
+        <span class="chip">HMAC</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+
+    <!-- Đề 5 -->
+    <a href="cases/case-05.html" class="sd-case-card" data-sd="cases/case-05.html" style="--cc:#6d28d9">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 05</span>
+        <span class="sd-cc-ic"><i data-lucide="shield-alert" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="52" height="26" rx="6" class="dg-box"/><text x="30" y="27" text-anchor="middle" class="dg-sub">Gateway</text><line x1="56" y1="23" x2="76" y2="23" class="dg-line-accent"/><rect x="78" y="10" width="64" height="26" rx="6" class="dg-purple"/><text x="110" y="27" text-anchor="middle" class="dg-sub">Token Bucket</text><line x1="142" y1="23" x2="162" y2="23" class="dg-line-accent"/><rect x="164" y="10" width="52" height="26" rx="6" class="dg-danger"/><text x="190" y="27" text-anchor="middle" class="dg-sub">429 Limit</text></svg>
+      </div>
+      <h3>Distributed Rate Limiter</h3>
+      <p>Lớp bảo vệ tại API Gateway kiểm soát tần suất gọi API theo gói dịch vụ, chống spam và quá tải hạ tầng phía sau.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">Token Bucket</span>
+        <span class="chip">Redis Lua</span>
+        <span class="chip">HTTP 429</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+
+    <!-- Đề 6 -->
+    <a href="cases/case-06.html" class="sd-case-card" data-sd="cases/case-06.html" style="--cc:#0e7490">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 06</span>
+        <span class="sd-cc-ic"><i data-lucide="messages-square" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="52" height="26" rx="6" class="dg-accent"/><text x="30" y="27" text-anchor="middle" class="dg-sub">WS Gate</text><line x1="56" y1="23" x2="76" y2="23" class="dg-line-accent"/><rect x="78" y="10" width="64" height="26" rx="6" class="dg-warn"/><text x="110" y="27" text-anchor="middle" class="dg-sub">Pub/Sub</text><line x1="142" y1="23" x2="162" y2="23" class="dg-line-accent"/><rect x="164" y="10" width="52" height="26" rx="6" class="dg-ok"/><text x="190" y="27" text-anchor="middle" class="dg-sub">NoSQL</text></svg>
+      </div>
+      <h3>Nhắn tin Thời gian thực (Chat)</h3>
+      <p>Hỗ trợ chat 1-1 và nhóm trên nhiều thiết bị cùng lúc, trạng thái trực tuyến (Presence) và tra cứu lịch sử hội thoại.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">WebSocket</span>
+        <span class="chip">Snowflake ID</span>
+        <span class="chip">Presence</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+
+    <!-- Đề 7 -->
+    <a href="cases/case-07.html" class="sd-case-card" data-sd="cases/case-07.html" style="--cc:#0f766e">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 07</span>
+        <span class="sd-cc-ic"><i data-lucide="clock-arrow-up" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="54" height="26" rx="6" class="dg-box"/><text x="31" y="27" text-anchor="middle" class="dg-sub">Time Bucket</text><line x1="58" y1="23" x2="78" y2="23" class="dg-line-accent"/><rect x="80" y="10" width="60" height="26" rx="6" class="dg-accent"/><text x="110" y="27" text-anchor="middle" class="dg-sub">Dispatcher</text><line x1="140" y1="23" x2="160" y2="23" class="dg-line-accent"/><rect x="162" y="10" width="54" height="26" rx="6" class="dg-ok"/><text x="189" y="27" text-anchor="middle" class="dg-sub">Workers</text></svg>
+      </div>
+      <h3>Distributed Job Scheduler</h3>
+      <p>Lập lịch và thực thi hàng triệu tác vụ định kỳ hoặc hẹn giờ: tự hủy đơn quá hạn, gia hạn gói cước, gửi báo cáo.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">Time Bucket</span>
+        <span class="chip">Lease Lock</span>
+        <span class="chip">Idempotent</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+
+    <!-- Đề 8 -->
+    <a href="cases/case-08.html" class="sd-case-card" data-sd="cases/case-08.html" style="--cc:#7e22ce">
+      <div class="sd-cc-top">
+        <span class="sd-cc-no">Đề 08</span>
+        <span class="sd-cc-ic"><i data-lucide="trophy" class="i"></i></span>
+      </div>
+      <div class="sd-mini-viz" aria-hidden="true">
+        <svg viewBox="0 0 220 46"><rect x="4" y="10" width="54" height="26" rx="6" class="dg-warn"/><text x="31" y="27" text-anchor="middle" class="dg-sub">Match Event</text><line x1="58" y1="23" x2="78" y2="23" class="dg-line-accent"/><rect x="80" y="10" width="62" height="26" rx="6" class="dg-purple"/><text x="111" y="27" text-anchor="middle" class="dg-sub">Redis ZSET</text><line x1="142" y1="23" x2="162" y2="23" class="dg-line-accent"/><rect x="164" y="10" width="52" height="26" rx="6" class="dg-ok"/><text x="190" y="27" text-anchor="middle" class="dg-sub">Top K/Rank</text></svg>
+      </div>
+      <h3>Bảng xếp hạng Thời gian thực</h3>
+      <p>Game trực tuyến hàng triệu người chơi theo mùa giải — cập nhật điểm liên tục, hiển thị Top dẫn đầu và hạng cá nhân.</p>
+      <div class="sd-cc-tags">
+        <span class="chip">Redis ZSET</span>
+        <span class="chip">O(log N)</span>
+        <span class="chip">Season Shard</span>
+      </div>
+      <div class="sd-cc-ft"><span>Xem lời giải &amp; sơ đồ</span><i data-lucide="arrow-right" class="i"></i></div>
+    </a>
+  </section>
+</main>
+</body>
+</html>

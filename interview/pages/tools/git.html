@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git &amp; Branching Strategy Interview — Agent Hub</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span>Data &amp; Broker</span>
+      <span>/</span>
+      <span class="cur">Git &amp; Branching</span>
+    </nav>
+    <a href="../frontend/index.html" class="btn" data-page="pages/frontend/index.html" data-view="frontend"><i data-lucide="code-2" class="i"></i> Sang Frontend</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow"><i data-lucide="git-branch" class="i"></i> Workflow · Git Playbook</span>
+      <h1>Bộ 10 câu hỏi Git thực chiến (Merge vs Rebase, Branching &amp; Cứu hộ)</h1>
+      <p>Toàn bộ 10 câu hỏi từ tab <b>Git</b> được trình bày trực quan kèm sơ đồ <b>Merge vs Rebase</b>, lệnh mẫu hay dùng nhất và các quy tắc an toàn khi làm việc nhóm trên remote repository.</p>
+    </div>
+  </section>
+
+  <section class="sd-sec">
+    <div class="sd-sec-hd">
+      <h2><span class="sd-num">Git Mastery</span> Kiến trúc, Nhánh, Xung đột &amp; Hoàn tác an toàn</h2>
+      <small>Dễ nhớ, sát thực tế làm việc team hàng ngày</small>
+    </div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 760 190" role="img" aria-label="So sánh đồ thị commit giữa git merge và git rebase">
+        <!-- Left: Merge -->
+        <rect x="18" y="16" width="352" height="158" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+        <text x="194" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">git merge (Giữ nguyên lịch sử nhánh)</text>
+        <line x1="56" y1="84" x2="328" y2="84" stroke="var(--accent)" stroke-width="2"/>
+        <path d="M 116 84 C 136 84, 136 128, 160 128 L 246 128 C 266 128, 266 84, 290 84" stroke="var(--ok)" stroke-width="2" fill="none"/>
+        <circle cx="64" cy="84" r="9" fill="var(--accent)"/>
+        <circle cx="116" cy="84" r="9" fill="var(--accent)"/>
+        <circle cx="204" cy="84" r="9" fill="var(--accent)"/>
+        <circle cx="290" cy="84" r="11" fill="var(--warn)"/>
+        <text x="290" y="65" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--warn)">Merge Commit</text>
+        <circle cx="168" cy="128" r="9" fill="var(--ok)"/>
+        <circle cx="236" cy="128" r="9" fill="var(--ok)"/>
+        <text x="58" y="156" font-size="10" fill="var(--muted)">An toàn cho nhánh chung · Có thêm 1 merge commit</text>
+
+        <!-- Right: Rebase -->
+        <rect x="390" y="16" width="352" height="158" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="566" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">git rebase (Lịch sử thẳng tắp — Linear)</text>
+        <line x1="428" y1="100" x2="704" y2="100" stroke="var(--accent)" stroke-width="2"/>
+        <circle cx="438" cy="100" r="9" fill="var(--accent)"/>
+        <circle cx="496" cy="100" r="9" fill="var(--accent)"/>
+        <circle cx="554" cy="100" r="9" fill="var(--accent)"/>
+        <circle cx="622" cy="100" r="9" fill="var(--ok)"/>
+        <circle cx="684" cy="100" r="9" fill="var(--ok)"/>
+        <text x="622" y="80" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ok)">F1'</text>
+        <text x="684" y="80" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ok)">F2'</text>
+        <text x="566" y="156" text-anchor="middle" font-size="10" fill="var(--muted)">Viết lại Commit Hash (F1', F2') · KHÔNG rebase nhánh chung!</text>
+      </svg>
+      <figcaption>Hình 1: git merge tạo Merge Commit giữ ngữ cảnh nhánh vs git rebase tạo lịch sử tuyến tính sạch đẹp</figcaption>
+    </figure>
+
+    <div class="qa-list">
+      <details class="qa-item" open>
+        <summary><span class="qa-no">Q01</span><span class="qa-q">Git là gì? Tại sao dùng Git thay vì hệ thống quản lý phiên bản tập trung (SVN)?</span><span class="qa-tags"><span class="chip">DVCS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Git</b> là hệ thống quản lý phiên bản <b>phân tán (Distributed VCS)</b> — mỗi lập trình viên có <b>trọn bộ lịch sử repo</b> ngay trên máy local:</p>
+          <ul>
+            <li><b>Làm việc offline &amp; cực nhanh:</b> Commit, diff, log, tạo nhánh diễn ra ở local trong vài ms.</li>
+            <li><b>Branching &amp; Merging siêu nhẹ:</b> Nhánh chỉ là con trỏ 41 bytes tới commit, dễ dàng thử nghiệm song song.</li>
+            <li><b>Toàn vẹn dữ liệu:</b> Mọi commit đều được băm SHA-1/SHA-256 — không thể sửa ngầm lịch sử mà không bị phát hiện.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q02</span><span class="qa-q">Phân biệt git merge và git rebase? Khi nào dùng mỗi lệnh?</span><span class="qa-tags"><span class="chip">Merge vs Rebase</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b><code>git merge</code>:</b> Gộp 2 nhánh bằng cách tạo <b>Merge Commit</b> mới — giữ nguyên lịch sử và Commit SHA cũ. <i>Dùng khi:</i> Gộp Pull Request vào <code>main/develop</code> hoặc đồng bộ nhánh có nhiều người dùng chung.</li>
+            <li><b><code>git rebase</code>:</b> Bứng các commit trên nhánh hiện tại đặt nối tiếp lên đầu nhánh đích — tạo lịch sử thẳng tắp (linear) và <b>sinh Commit Hash mới</b>. <i>Dùng khi:</i> Cập nhật nhánh <code>feature/*</code> cá nhân theo <code>main</code> mới nhất trước khi tạo PR.</li>
+          </ul>
+          <div class="qa-avoid"><b>Quy tắc vàng của Rebase:</b> TUYỆT ĐỐI không <code>rebase</code> các nhánh đã push chung cho nhiều người (<code>main</code>, <code>develop</code>, <code>release</code>) vì viết lại hash sẽ làm lệch lịch sử cả team! Nếu cần push nhánh cá nhân sau rebase, luôn dùng <code>git push --force-with-lease</code> (an toàn hơn <code>--force</code>).</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q03</span><span class="qa-q">So sánh các Branching Strategy: Git Flow, GitHub Flow và Trunk-Based Development?</span><span class="qa-tags"><span class="chip">Branching</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Git Flow (<code>main</code>, <code>develop</code>, <code>feature</code>, <code>release</code>, <code>hotfix</code>):</b> Phù hợp dự án phát hành theo chu kỳ version cố định (Mobile App, phần mềm đóng gói có nhiều bản bảo trì song song). Nhược: nặng, dễ merge conflict lớn.</li>
+            <li><b>GitHub Flow (<code>main</code> + nhánh ngắn <code>feature/*</code> + PR):</b> Gọn nhẹ, deploy liên tục từ <code>main</code> — hợp với hầu hết Web App &amp; SaaS team vừa.</li>
+            <li><b>Trunk-Based Development:</b> Dev merge nhánh cực ngắn (&lt; 1 ngày) thẳng vào <code>main</code> kết hợp <b>Feature Flags</b> &amp; <b>CI test mạnh</b> — chuẩn của team CI/CD tốc độ cao (Google, Meta, đội DevOps trưởng thành).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q04</span><span class="qa-q">Quy trình xử lý xung đột Merge (Merge Conflicts) chuẩn?</span><span class="qa-tags"><span class="chip">Conflicts</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ol>
+            <li>Chạy <code>git status</code> xem danh sách file bị conflict.</li>
+            <li>Mở file (hoặc dùng 3-way Merge Tool trong VS Code/Rider), đọc kỹ 2 khối <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> (của mình) và <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; branch</code> (của người khác) — nếu không chắc nghiệp vụ thì trao đổi trực tiếp với tác giả nhánh kia!</li>
+            <li>Chỉnh sửa giữ logic đúng, xóa sạch các dấu marker, <b>chạy lại build &amp; unit test</b> để chắc chắn không hỏng code.</li>
+            <li><code>git add &lt;file&gt;</code> → <code>git commit</code> (nếu đang merge) hoặc <code>git rebase --continue</code> (nếu đang rebase). Muốn hủy giữa chừng: <code>--abort</code>.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q05</span><span class="qa-q">Các lệnh git log hay dùng để tra cứu lịch sử commit hiệu quả?</span><span class="qa-tags"><span class="chip">git log</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <pre><code>git log --oneline --graph --decorate --all   # Xem cây nhánh gọn đẹp
+git log -p -n 3                              # Xem diff chi tiết 3 commit gần nhất
+git log -S "CreateOrder" --oneline           # Tìm commit đã thêm/xóa đoạn code này
+git log --author="Phat" --since="2 weeks"    # Lọc theo tác giả &amp; thời gian
+git blame src/order.cs                       # Xem từng dòng do ai sửa ở commit nào</code></pre>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q06</span><span class="qa-q">git cherry-pick là gì? Dùng trong trường hợp nào?</span><span class="qa-tags"><span class="chip">cherry-pick</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><code>git cherry-pick &lt;commit-hash&gt;</code> sao chép <b>chính xác 1 hoặc vài commit cụ thể</b> từ nhánh khác áp lên nhánh hiện tại mà không cần merge cả nhánh đó.</p>
+          <p><b>Tình huống thực tế:</b> Bạn vừa fix 1 bug nghiêm trọng trên nhánh <code>develop</code> và cần đưa <b>riêng bản fix đó</b> sang nhánh <code>hotfix/production</code> ngay lập tức mà không kéo theo các tính năng chưa hoàn thiện khác.</p>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q07</span><span class="qa-q">git stash là gì? Khi nào dùng và cách lấy lại stash?</span><span class="qa-tags"><span class="chip">git stash</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b><code>git stash</code></b> cất tạm các thay đổi chưa commit vào ngăn kéo (stack) để làm sạch working directory khi bạn cần gấp chuyển sang nhánh khác fix bug production:</p>
+          <pre><code>git stash push -u -m "wip: checkout form"  # Lưu cả file untracked (-u) kèm ghi chú
+git stash list                             # Xem danh sách stash
+git stash pop                              # Lấy bản mới nhất ra VÀ xóa khỏi stack
+git stash apply stash@{1}                  # Áp dụng stash chỉ định nhưng vẫn giữ trong stack</code></pre>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q08</span><span class="qa-q">Làm sao để hoàn tác một commit ĐÃ PUSH lên remote an toàn?</span><span class="qa-tags"><span class="chip">Revert vs Reset</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li><b>Cách chuẩn &amp; an toàn cho nhánh chung (<code>main</code>): Dùng <code>git revert &lt;commit-hash&gt;</code></b> → Tạo ra một <b>commit mới có nội dung đảo ngược</b> commit lỗi, sau đó <code>git push</code> bình thường. Không viết lại lịch sử, không ảnh hưởng đồng nghiệp!</li>
+            <li><b><code>git reset --hard HEAD~1</code> + <code>push --force-with-lease</code>:</b> Chỉ dùng trên nhánh cá nhân chưa ai pull về (hoặc lỡ push nhầm secret cần xóa sạch lịch sử + bắt buộc <b>rotate/thu hồi secret ngay lập tức</b>).</li>
+          </ul>
+          <div class="qa-tip"><b>Phao cứu sinh khi lỡ reset nhầm:</b> Dùng <b><code>git reflog</code></b> để tìm lại commit hash cũ (Git giữ trong ~30–90 ngày) rồi khôi phục lại nguyên vẹn!</div>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q09</span><span class="qa-q">Làm sao để giữ lịch sử commit sạch và rõ ràng trong team?</span><span class="qa-tags"><span class="chip">Best Practices</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <ul>
+            <li>Viết theo chuẩn <b>Conventional Commits</b>: <code>feat(order): add voucher rollback</code>, <code>fix(auth): validate jwt aud</code> (hỗ trợ tự sinh Changelog &amp; Semantic Release).</li>
+            <li><b>Atomic Commits:</b> Mỗi commit chỉ làm 1 việc nhỏ trọn vẹn, build &amp; test xanh.</li>
+            <li>Dùng <b>Interactive Rebase (<code>git rebase -i</code>)</b> hoặc <b>Squash and Merge</b> trên GitHub/GitLab để gộp hàng chục commit <i>"wip", "fix typo"</i> thành 1 commit gọn gàng trước khi vào <code>main</code>.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-item">
+        <summary><span class="qa-no">Q10</span><span class="qa-q">Git Submodules là gì? Ưu và nhược điểm?</span><span class="qa-tags"><span class="chip">Submodules</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <div class="qa-ans">
+          <p><b>Git Submodule</b> cho phép nhúng một Git repository khác vào bên trong repo chính và ghim (pin) tại một <b>commit hash cố định</b>.</p>
+          <ul>
+            <li><b>Ưu điểm:</b> Tái sử dụng code chung (proto schemas, shared library) giữa nhiều dự án mà vẫn giữ repo tách biệt, kiểm soát chính xác phiên bản.</li>
+            <li><b>Nhược điểm:</b> Trải nghiệm dev khá phiền (phải nhớ <code>--recursive</code> khi clone/pull, dễ rơi vào trạng thái <i>Detached HEAD</i>, CI/CD cần cấp quyền đọc nhiều repo). <i>Giải pháp thay thế hiện đại:</i> Đóng gói thành <b>NuGet / npm private package</b> hoặc dùng <b>Monorepo</b>.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

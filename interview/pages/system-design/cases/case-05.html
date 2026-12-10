@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đề 05: Distributed Rate Limiter — System Design</title>
+  <link rel="stylesheet" href="../../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../../assets/css/base.css">
+  <link rel="stylesheet" href="../../../assets/css/components.css">
+  <link rel="stylesheet" href="../../../assets/css/system-design.css">
+  <script src="../../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../../assets/js/sd-page.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button><span>/</span>
+      <a href="../cases.html" data-sd="cases.html">8 Bài toán thực tế</a><span>/</span>
+      <span class="cur">Đề 05: Distributed Rate Limiter</span>
+    </nav>
+    <a href="../cases.html" class="btn" data-sd="cases.html"><i data-lucide="arrow-left" class="i"></i> Danh sách 8 đề</a>
+  </div>
+
+  <section class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-eyebrow">Đề 05 / 08 · Ultra-Low Latency &amp; Edge Protection</span>
+      <h1>Hệ thống Giới hạn Lưu lượng Phân tán (Distributed Rate Limiter)</h1>
+      <p><b>Đề bài (PDF):</b> Hãy thiết kế một hệ thống Rate Limiter phân tán đặt tại tầng API Gateway cho nền tảng cung cấp API công khai — kiểm soát tần suất gọi API theo từng gói dịch vụ, ngăn chặn spam hoặc làm quá tải hạ tầng phía sau.</p>
+    </div>
+  </section>
+
+  <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
+    <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; Data</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+  </nav>
+
+  <div class="sd-kpis">
+    <div class="sd-kpi"><small>Overhead SLA</small><b>&lt; 2 ms (P99)</b><span>Không làm chậm API chính</span></div>
+    <div class="sd-kpi"><small>Algorithm</small><b>Token Bucket</b><span>Cho phép burst · tốn ít RAM</span></div>
+    <div class="sd-kpi"><small>Atomicity</small><b>Redis Lua</b><span>Chống Race Condition</span></div>
+    <div class="sd-kpi"><small>Failure Mode</small><b>Fail-Open</b><span>API thường không bị chặn oan</span></div>
+  </div>
+
+  <!-- BƯỚC 1 -->
+  <section class="sd-sec" id="s1">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Chốt phạm vi giới hạn &amp; hành vi khi vượt ngưỡng</small></div>
+    <div class="sd-prompt-box">
+      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Giới hạn theo <code>api_key</code>, <code>user_id</code> hay <code>IP</code>? Cần hỗ trợ nhiều gói dịch vụ (Free/Pro/Enterprise) và cập nhật luật nóng không? Nếu Redis gặp sự cố thì cho qua (Fail-Open) hay chặn (Fail-Closed)? <i>(Out of Scope: Billing/tính tiền vượt gói, tường lửa WAF chống DDoS L3/L4).</i>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Kiểm soát đa chiều:</b> Giới hạn theo <code>api_key</code>, <code>IP</code>, <code>route</code> và gói dịch vụ (Free: 100 req/phút, Pro: 5.000 req/phút).</li>
+          <li><b>2. Phản hồi rõ ràng:</b> Vượt ngưỡng trả <code>HTTP 429</code> kèm header <code>X-RateLimit-Remaining</code> &amp; <code>Retry-After</code>.</li>
+          <li><b>3. Cập nhật luật động:</b> Admin sửa limit áp dụng toàn cụm Gateway trong vài giây không cần restart.</li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <ul>
+          <li><b>1. Peak Traffic:</b> 500.000 – 1.000.000 QPS đi qua toàn cụm API Gateway.</li>
+          <li><b>2. Ultra-Low Latency:</b> Thời gian kiểm tra rate limit &lt; <b>2 ms (P99)</b>.</li>
+          <li><b>3. Accuracy:</b> Cho phép sai số rất nhỏ (~1%) ở quy mô đa vùng để đổi lấy tốc độ.</li>
+          <li><b>4. Fault Tolerance:</b> Redis sập không được làm chết API Gateway (Fail-Open cho API thường).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 2 -->
+  <section class="sd-sec" id="s2">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Cấu trúc Dữ liệu</h2><small>Estimation → HTTP Headers → Redis Key &amp; Thuật toán</small></div>
+    <div class="sd-card" style="margin-bottom:12px">
+      <h4>2.1. Back-of-the-envelope Estimation</h4>
+      <p>10 triệu active API keys/IPs × 64 bytes/key (Token Bucket chỉ cần lưu 2 số: <code>tokens</code> + <code>last_refill</code>) ≈ <b>640 MB RAM</b> — nằm gọn trên một cụm Redis nhỏ! <b>Kết luận:</b> RAM không phải nút thắt; nút thắt là <b>Network Roundtrip (Latency)</b> và <b>Race Condition</b> giữa nhiều node Gateway.</p>
+    </div>
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>2.2. HTTP Response Headers &amp; Rule API</h4>
+        <pre class="sd-code">PUT /api/v1/admin/ratelimit-rules
+{ "plan": "pro", "route": "/v1/orders", "capacity": 5000, "refill_per_sec": 84 }
+
+-- Khi vượt ngưỡng:
+HTTP/1.1 429 Too Many Requests
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 0
+Retry-After: 12</pre>
+      </div>
+      <div class="sd-card">
+        <h4>2.3. So sánh 4 thuật toán &amp; Redis Data Model</h4>
+        <ul>
+          <li><b>Token Bucket (Chọn):</b> Cho burst ngắn, chỉ lưu 2 trường trong Redis Hash <code>rl:{key}:{route}</code> + TTL.</li>
+          <li><b>Leaky Bucket:</b> Xả đều tốc độ cố định (hợp bảo vệ DB/Payment).</li>
+          <li><b>Fixed Window:</b> Dễ bị burst 2× tại ranh giới phút.</li>
+          <li><b>Sliding Window Counter:</b> Chính xác cao, ít RAM hơn Sliding Log.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 3 -->
+  <section class="sd-sec" id="s3">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>API Gateway Middleware + Redis Cluster Lua + Rule Config Pub/Sub</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 270" role="img" aria-label="Kiến trúc Distributed Rate Limiter">
+        <rect x="20" y="96" width="130" height="56" rx="10" class="dg-solid"/><text x="85" y="121" text-anchor="middle" class="dg-txt-inv">API Clients</text><text x="85" y="137" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Free / Pro / Ent</text>
+        <rect x="196" y="84" width="210" height="80" rx="10" class="dg-accent"/><text x="301" y="110" text-anchor="middle" class="dg-txt">1. API Gateway Cluster</text><text x="301" y="128" text-anchor="middle" class="dg-sub">Rate Limit Middleware</text><text x="301" y="145" text-anchor="middle" class="dg-mono">Local Rule Cache</text>
+        <rect x="466" y="24" width="204" height="58" rx="10" class="dg-purple"/><text x="568" y="49" text-anchor="middle" class="dg-txt">2. Redis Cluster (Lua)</text><text x="568" y="66" text-anchor="middle" class="dg-sub">Atomic Token Bucket</text>
+        <rect x="466" y="106" width="204" height="56" rx="10" class="dg-ok"/><text x="568" y="130" text-anchor="middle" class="dg-txt">3a. Upstream Services</text><text x="568" y="146" text-anchor="middle" class="dg-sub">Allowed (200 OK)</text>
+        <rect x="466" y="186" width="204" height="56" rx="10" class="dg-danger"/><text x="568" y="210" text-anchor="middle" class="dg-txt">3b. HTTP 429</text><text x="568" y="226" text-anchor="middle" class="dg-sub">Retry-After + Remaining: 0</text>
+        <rect x="720" y="24" width="176" height="58" rx="10" class="dg-box"/><text x="808" y="49" text-anchor="middle" class="dg-txt">Rule Config Store</text><text x="808" y="66" text-anchor="middle" class="dg-sub">Pub/Sub đẩy rule nóng</text>
+        <line x1="150" y1="124" x2="194" y2="124" class="dg-line-accent"/><path d="M406 106 L464 56" class="dg-line-accent"/><line x1="406" y1="134" x2="464" y2="134" class="dg-line-accent"/><path d="M406 150 L464 210" class="dg-line-warn"/><line x1="720" y1="53" x2="672" y2="53" class="dg-line"/>
+      </svg>
+      <figcaption>Hình 1: Distributed Rate Limiter tại API Gateway kết hợp Redis Lua Script nguyên tử và Rule Cache cục bộ.</figcaption>
+    </figure>
+  </section>
+
+  <!-- BƯỚC 4 -->
+  <section class="sd-sec" id="s4">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Atomic Token Bucket &amp; Scale triệu QPS</h2><small>Lua Script + Local Batch Quota Trade-off</small></div>
+    <figure class="sd-diagram">
+      <svg viewBox="0 0 920 112" role="img" aria-label="Cơ chế Token Bucket">
+        <rect x="24" y="24" width="190" height="62" rx="10" class="dg-accent"/><text x="119" y="50" text-anchor="middle" class="dg-txt">Refill (10 token/s)</text><text x="119" y="68" text-anchor="middle" class="dg-sub">Tính lazy theo elapsed time</text>
+        <rect x="274" y="24" width="210" height="62" rx="10" class="dg-purple"/><text x="379" y="50" text-anchor="middle" class="dg-txt">Bucket (Max = 100)</text><text x="379" y="68" text-anchor="middle" class="dg-mono">tokens = min(100, cur+add)</text>
+        <rect x="546" y="14" width="166" height="38" rx="8" class="dg-ok"/><text x="629" y="37" text-anchor="middle" class="dg-txt">tokens &gt;= 1 → Pass</text>
+        <rect x="546" y="60" width="166" height="38" rx="8" class="dg-danger"/><text x="629" y="83" text-anchor="middle" class="dg-txt">tokens == 0 → 429</text>
+        <rect x="746" y="24" width="150" height="62" rx="10" class="dg-box"/><text x="821" y="50" text-anchor="middle" class="dg-txt">1 Redis Roundtrip</text><text x="821" y="68" text-anchor="middle" class="dg-sub">Single Lua Script</text>
+        <line x1="214" y1="55" x2="272" y2="55" class="dg-line-accent"/><path d="M484 44 L544 33" class="dg-line-accent"/><path d="M484 66 L544 79" class="dg-line-warn"/><line x1="712" y1="55" x2="744" y2="55" class="dg-line"/>
+      </svg>
+      <figcaption>Hình 2: Token Bucket tính nạp lazy trong 1 Lua Script duy nhất — không cần cronjob nạp token.</figcaption>
+    </figure>
+    <div class="sd-tradeoff">
+      <div class="sd-opt">
+        <div class="sd-opt-hd"><b>Phương án A: Gọi Redis ở mọi request</b><span class="sd-opt-tag">Chính xác 100%</span></div>
+        <p>Đếm chuẩn tuyệt đối trên mọi node Gateway, phù hợp tới ~200k QPS nhưng tạo 1 network hop ở mọi request.</p>
+      </div>
+      <div class="sd-opt pick">
+        <div class="sd-opt-hd"><b>Phương án B: Local Batch Quota + Async Sync</b><span class="sd-opt-tag">Scale &gt; 1M QPS</span></div>
+        <p>Mỗi node Gateway xin lô 50 token từ Redis hoặc sync mỗi 100ms — giảm 95% lưu lượng mạng, sai số cực nhỏ (~1%).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BƯỚC 5 -->
+  <section class="sd-sec" id="s5">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Monitoring &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <ul class="sd-checklist">
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Fail-Open vs Fail-Closed:</b> API công khai chọn Fail-Open; API Login/OTP chọn Fail-Closed.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Multi-Region:</b> Dùng Redis cục bộ từng region (Local Quota) tránh latency xuyên châu lục.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống Race Condition:</b> Gộp <code>GET + refill + DECR + EXPIRE</code> vào 1 Redis Lua Script nguyên tử.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Observability:</b> Monitor tỷ lệ 429 theo gói &amp; route để phát hiện botnet hoặc limit cấu hình quá chặt.</span></li>
+    </ul>
+  </section>
+
+  <div class="sd-case-nav">
+    <a href="case-04.html" class="btn" data-sd="cases/case-04.html"><i data-lucide="arrow-left" class="i"></i> Đề 04: Webhook Delivery</a>
+    <a href="case-06.html" class="btn primary" data-sd="cases/case-06.html">Đề 06: Chat Thời gian thực <i data-lucide="arrow-right" class="i"></i></a>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Agent Hub — Kho agent, skill, command, rule và quy trình làm dự án với AI theo chuẩn mở SKILL.md.">
+  <title>Ôn Phỏng Vấn</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230066cc'/%3E%3Cpath d='M9 12.5 16 8.5l7 4-7 4-7-4Zm0 4.5 7 4 7-4m-14 4 7 4 7-4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/system-design.css">
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/processes.js"></script>
+  <script type="module">
+    // Avatar nhân vật (DiceBear "notionists") — sinh trong trình duyệt; mất mạng thì giữ icon Lucide
+    try {
+      const { createAvatar } = await import("https://cdn.jsdelivr.net/npm/@dicebear/core@9.2.2/+esm");
+      const { notionists } = await import("https://cdn.jsdelivr.net/npm/@dicebear/collection@9.2.2/+esm");
+      const cache = new Map();
+      window.hubAvatar = seed => cache.get(seed) || (cache.set(seed, createAvatar(notionists, { seed, radius: 50 }).toDataUri()), cache.get(seed));
+      window.dispatchEvent(new Event("hub-avatars-ready"));
+    } catch (e) { console.warn("Avatar library unavailable, using icons", e); }
+    try {
+      const m = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+      window.mermaid = m.default;
+      window.dispatchEvent(new Event("hub-mermaid-ready"));
+    } catch (e) { console.warn("Mermaid unavailable", e); }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#library" data-t="skipToMain">Chuyển tới nội dung chính</a>
+
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="#main-content" id="brandHome" title="Trang chủ — Ôn Phỏng Vấn">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3L2 8l10 5 10-5-10-5z"/>
+            <path d="M6 10.5v5c0 1.8 2.7 3.5 6 3.5s6-1.7 6-3.5v-5"/>
+            <path d="M22 10v5"/>
+          </svg>
+        </span>
+        <span class="brand-name">Ôn Phỏng Vấn</span>
+      </a>
+
+      <nav class="top-nav" aria-label="Điều hướng chính">
+        <div class="nav-dd" id="navAiSdlc">
+          <button type="button" class="nav-item active" id="navAiBtn" aria-expanded="false" aria-haspopup="true">
+            <i data-lucide="sparkles" class="i"></i>
+            <span>AI - SDLC</span>
+            <i data-lucide="chevron-down" class="i chev"></i>
+          </button>
+          <div class="nav-menu" id="navAiMenu" role="menu" aria-label="AI - SDLC">
+            <a href="#tools" class="nav-sub" role="menuitem" data-jump="tools">
+              <span class="ns-ic"><i data-lucide="blocks" class="i"></i></span>
+              <span class="ns-tx"><b data-t="navTools">Công cụ</b><small data-t="navToolsSub">AI agents & thư mục skill</small></span>
+            </a>
+            <a href="#process" class="nav-sub" role="menuitem" data-jump="process">
+              <span class="ns-ic"><i data-lucide="list-checks" class="i"></i></span>
+              <span class="ns-tx"><b data-t="navProcess">Quy trình</b><small data-t="navProcessSub">Làm dự án theo từng đợt</small></span>
+            </a>
+            <a href="#sdlc" class="nav-sub" role="menuitem" data-jump="sdlc">
+              <span class="ns-ic"><i data-lucide="git-branch-plus" class="i"></i></span>
+              <span class="ns-tx"><b data-t="navSdlc">SDLC</b><small data-t="navSdlcSub">Vòng đời 6 giai đoạn AI</small></span>
+            </a>
+            <a href="#library" class="nav-sub" role="menuitem" data-jump="library">
+              <span class="ns-ic"><i data-lucide="library" class="i"></i></span>
+              <span class="ns-tx"><b data-t="navLibrary">Thư viện</b><small data-t="navLibrarySub">Tìm agent, skill, command</small></span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-dd" id="navSysDesign">
+          <button type="button" class="nav-item" id="navSysBtn" aria-expanded="false" aria-haspopup="true">
+            <i data-lucide="cpu" class="i"></i>
+            <span>System Design</span>
+            <i data-lucide="chevron-down" class="i chev"></i>
+          </button>
+          <div class="nav-menu" id="navSysMenu" role="menu" aria-label="System Design">
+            <a href="#sd/approach" class="nav-sub" role="menuitem" data-sd="approach.html">
+              <span class="ns-ic"><i data-lucide="compass" class="i"></i></span>
+              <span class="ns-tx"><b data-t="navSdApproach">Cách làm bài System Design</b><small data-t="navSdApproachSub">Khung 45 phút, NFR & bài mẫu Voucher</small></span>
+            </a>
+            <a href="#sd/cases" class="nav-sub" role="menuitem" data-sd="cases.html">
+              <span class="ns-ic"><i data-lucide="layout-grid" class="i"></i></span>
+              <span class="ns-tx"><b data-t="navSdCases">Các bài toán thực tế</b><small data-t="navSdCasesSub">8 đề ôn phỏng vấn kèm sơ đồ kiến trúc</small></span>
+            </a>
+          </div>
+        </div>
+        <div class="nav-dd" id="navBackend">
+          <button type="button" class="nav-item" id="navBeBtn" aria-expanded="false" aria-haspopup="true">
+            <i data-lucide="server" class="i"></i>
+            <span>Backend</span>
+            <i data-lucide="chevron-down" class="i chev"></i>
+          </button>
+          <div class="nav-menu" id="navBeMenu" role="menu" aria-label="Backend">
+            <a href="#be/dotnet" class="nav-sub" role="menuitem" data-page="pages/backend/dotnet.html" data-view="backend" data-slug="be/dotnet">
+              <span class="ns-ic"><i data-lucide="braces" class="i"></i></span>
+              <span class="ns-tx"><b>.NET &amp; C#</b><small>Core, SOLID, LINQ, Async, EF, Performance, SignalR</small></span>
+            </a>
+            <a href="#be/restful" class="nav-sub" role="menuitem" data-page="pages/backend/restful.html" data-view="backend" data-slug="be/restful">
+              <span class="ns-ic"><i data-lucide="webhook" class="i"></i></span>
+              <span class="ns-tx"><b>RESTful API</b><small>Design chuẩn, Idempotency &amp; tối ưu tốc độ API</small></span>
+            </a>
+            <a href="#be/microservices" class="nav-sub" role="menuitem" data-page="pages/backend/microservices.html" data-view="backend" data-slug="be/microservices">
+              <span class="ns-ic"><i data-lucide="boxes" class="i"></i></span>
+              <span class="ns-tx"><b>Microservices</b><small>EDA, Saga/Outbox, Scale, Retry, Observability</small></span>
+            </a>
+            <a href="#be/security" class="nav-sub" role="menuitem" data-page="pages/backend/security.html" data-view="backend" data-slug="be/security">
+              <span class="ns-ic"><i data-lucide="shield-check" class="i"></i></span>
+              <span class="ns-tx"><b>Security</b><small>Zero Trust, JWT Verify, OAuth2, TLS, DDoS, OWASP</small></span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-dd" id="navDataBroker">
+          <button type="button" class="nav-item" id="navDataBtn" aria-expanded="false" aria-haspopup="true">
+            <i data-lucide="database" class="i"></i>
+            <span>Data &amp; Broker</span>
+            <i data-lucide="chevron-down" class="i chev"></i>
+          </button>
+          <div class="nav-menu nav-menu-wide" id="navDataMenu" role="menu" aria-label="Data &amp; Message Broker">
+            <div class="nav-col">
+              <div class="nav-group-label">Database &amp; Caching</div>
+              <a href="#data/sql-server" class="nav-sub" role="menuitem" data-page="pages/data/sql-server.html" data-view="data-broker" data-slug="data/sql-server">
+                <span class="ns-ic"><i data-lucide="table-2" class="i"></i></span>
+                <span class="ns-tx"><b>SQL Server &amp; Large DB</b><small>Index, Execution Plan, Lock, Isolation, 100M+ rows</small></span>
+              </a>
+              <a href="#data/postgresql" class="nav-sub" role="menuitem" data-page="pages/data/postgresql.html" data-view="data-broker" data-slug="data/postgresql">
+                <span class="ns-ic"><i data-lucide="database-zap" class="i"></i></span>
+                <span class="ns-tx"><b>PostgreSQL</b><small>MVCC, VACUUM, GIN/BRIN, JSONB, Partitioning</small></span>
+              </a>
+              <a href="#data/redis" class="nav-sub" role="menuitem" data-page="pages/data/redis.html" data-view="data-broker" data-slug="data/redis">
+                <span class="ns-ic"><i data-lucide="zap" class="i"></i></span>
+                <span class="ns-tx"><b>Redis &amp; Caching</b><small>Redis vs In-Memory, Cache-Aside, TTL, Stampede</small></span>
+              </a>
+            </div>
+            <div class="nav-col">
+              <div class="nav-group-label">Message Broker &amp; Git</div>
+              <a href="#broker/kafka" class="nav-sub" role="menuitem" data-page="pages/broker/kafka.html" data-view="data-broker" data-slug="broker/kafka">
+                <span class="ns-ic"><i data-lucide="radio" class="i"></i></span>
+                <span class="ns-tx"><b>Apache Kafka</b><small>Partition, Consumer Group, Offset, Event Streaming</small></span>
+              </a>
+              <a href="#broker/rabbitmq" class="nav-sub" role="menuitem" data-page="pages/broker/rabbitmq.html" data-view="data-broker" data-slug="broker/rabbitmq">
+                <span class="ns-ic"><i data-lucide="share-2" class="i"></i></span>
+                <span class="ns-tx"><b>RabbitMQ</b><small>Exchange, Routing, Ack/QoS, DLX, Quorum Queue</small></span>
+              </a>
+              <a href="#broker/azure-service-bus" class="nav-sub" role="menuitem" data-page="pages/broker/azure-service-bus.html" data-view="data-broker" data-slug="broker/azure-service-bus">
+                <span class="ns-ic"><i data-lucide="cloud-cog" class="i"></i></span>
+                <span class="ns-tx"><b>Azure Service Bus</b><small>Queue vs Topic, Sessions FIFO, DLQ, Claim-Check</small></span>
+              </a>
+              <a href="#tools/git" class="nav-sub" role="menuitem" data-page="pages/tools/git.html" data-view="data-broker" data-slug="tools/git">
+                <span class="ns-ic"><i data-lucide="git-branch" class="i"></i></span>
+                <span class="ns-tx"><b>Git &amp; Branching</b><small>Merge vs Rebase, Git Flow, Conflict, Revert, Stash</small></span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="nav-item" id="navPerfBtn" data-page="pages/performance/index.html" data-view="performance" data-slug="performance">
+          <i data-lucide="gauge" class="i"></i>
+          <span>Performance</span>
+        </button>
+
+        <button type="button" class="nav-item" id="navFeBtn" data-page="pages/frontend/index.html" data-view="frontend" data-slug="frontend">
+          <i data-lucide="code-2" class="i"></i>
+          <span>Frontend</span>
+        </button>
+
+        <button type="button" class="nav-item" id="navCultureBtn" data-page="pages/culture/index.html" data-view="culture" data-slug="culture">
+          <i data-lucide="users" class="i"></i>
+          <span>Culture</span>
+        </button>
+      </nav>
+
+      <div class="actions">
+        <div class="act-group">
+          <button class="btn ghost icon-btn lang" id="langBtn" title="Ngôn ngữ / Language" aria-label="Đổi ngôn ngữ"><span id="langLbl">VI</span></button>
+          <button class="btn ghost icon-btn" id="themeBtn" aria-label="Đổi giao diện Sáng/Tối"><i data-lucide="sun-moon" class="i"></i></button>
+          <button class="btn ghost icon-btn" id="toggleGuide" aria-expanded="false" aria-label="Giới thiệu" title="Giới thiệu"><i data-lucide="info" class="i"></i></button>
+          <button class="btn ghost icon-btn mob-menu-btn" id="mobMenuBtn" aria-expanded="false" aria-controls="mobNav" aria-label="Mở menu điều hướng"><i data-lucide="menu" class="i"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div id="aiSdlcView">
+      <section class="hero" aria-label="Tổng quan Agent Hub">
+        <div class="hero-copy">
+          <h1 data-t="heroTitle">Kho Agent, Skill & Quy trình AI</h1>
+          <p class="hero-lead" data-t="heroLead"></p>
+          <div class="hero-meta">
+            <span class="hero-kpi"><b id="heroCount">—</b> <span data-t="heroStatItems"></span></span>
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span class="hero-kpi"><b id="heroSets">—</b> <span data-t="heroStatSets"></span></span>
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span class="hero-kpi"><b id="heroTools">—</b> <span data-t="heroStatTools"></span></span>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn primary" href="#library"><i data-lucide="search" class="i"></i> <span data-t="heroExplore"></span></a>
+          <a class="btn" href="#process" data-jump="process"><i data-lucide="play" class="i"></i> <span data-t="heroStartProc"></span></a>
+        </div>
+      </section>
+
+      <section class="fold step tools" id="tools" aria-label="Dùng được với mọi AI agent"></section>
+      <section class="fold step proc" id="process" aria-label="Quy trình theo từng đợt"></section>
+      <section class="fold step sdlc" id="sdlc" aria-label="Quy trình phát triển phần mềm"></section>
+      <section class="fold step gwrap" id="gwrap" aria-label="Các loại nội dung"></section>
+
+      <section id="library" aria-label="Thư viện tài nguyên AI">
+        <div class="toolbar">
+          <div class="searchbar">
+            <i data-lucide="search" class="i s-ic"></i>
+            <input type="search" id="q" placeholder="Tìm kiếm…" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm">
+            <kbd class="s-kbd">/</kbd>
+            <button class="s-clear" id="qClear" type="button" aria-label="Xoá tìm kiếm"><i data-lucide="x" class="i"></i></button>
+          </div>
+          <div class="pills" id="colls" role="group" aria-label="Bộ"></div>
+          <div class="row2">
+            <div class="tabs" role="tablist" id="tabs"></div>
+            <button class="btn filt" id="filtBtn" aria-expanded="false"><i data-lucide="sliders-horizontal" class="i"></i> <span data-t="filter"></span></button>
+            <div class="morefilters" id="moreFilters">
+              <div class="seg" id="accSeg" role="group" aria-label="Public / Private"></div>
+              <select id="tagSel" aria-label="Chủ đề"></select>
+            </div>
+            <a class="btn hide-sm" id="ghScope" target="_blank" rel="noopener"><i data-lucide="external-link" class="i"></i> <span></span></a>
+          </div>
+        </div>
+        <p class="count" id="count" aria-live="polite"></p>
+        <div class="grid" id="grid"></div>
+        <nav class="pager" id="pager" aria-label="Phân trang"></nav>
+      </section>
+      </div>
+
+      <section id="systemDesignView" class="sys-view" aria-label="System Design" hidden></section>
+    </main>
+  </div>
+
+  <button id="toTop" class="fab" aria-label="Lên đầu trang"><i data-lucide="arrow-up" class="i"></i></button>
+
+  <div class="mob-scrim" id="mobScrim"></div>
+  <aside class="mob-nav" id="mobNav" aria-label="Menu di động" aria-hidden="true">
+    <div class="mob-nav-hd">
+      <span class="mob-nav-title">Ôn Phỏng Vấn</span>
+      <button type="button" class="btn ghost icon-btn" id="mobNavClose" aria-label="Đóng menu"><i data-lucide="x" class="i"></i></button>
+    </div>
+    <div class="mob-nav-body" id="mobNavBody"></div>
+  </aside>
+
+  <div class="scrim" id="aScrim"></div>
+  <div class="about" id="about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" aria-hidden="true">
+    <button class="ab-close" id="aboutClose" aria-label="Đóng"></button>
+    <h3 id="aboutTitle"></h3>
+    <div id="aboutBody"></div>
+  </div>
+
+  <div class="scrim" id="lScrim"></div>
+  <div class="tree-full" id="treeFull" role="dialog" aria-modal="true" aria-labelledby="tfTitle" hidden>
+    <div class="tf-hd">
+      <div class="l-sub" id="tfTitle"></div>
+      <div class="tf-switch" id="tfSwitch" role="tablist"></div>
+      <div class="tf-tools">
+        <button class="ab-close" id="tfPen" aria-pressed="false" aria-label="Bút vẽ"><i data-lucide="pen-line" class="i"></i></button>
+        <button class="ab-close" id="tfClose" aria-label="Thu nhỏ"><i data-lucide="minimize-2" class="i"></i></button>
+      </div>
+    </div>
+    <div class="tf-body" id="tfBody"></div>
+  </div>
+
+  <div class="draw-bar" id="drawBar" role="toolbar" hidden></div>
+
+  <div class="learn" id="learn" role="dialog" aria-modal="true" aria-labelledby="learnTitle" aria-hidden="true">
+    <canvas class="draw-cv" id="drawCv" aria-hidden="true"></canvas>
+    <div class="l-tools">
+      <button class="ab-close l-pen" id="learnPen" aria-pressed="false" aria-label="Bút vẽ"><i data-lucide="pen-line" class="i"></i></button>
+      <button class="ab-close l-max" id="learnMax" aria-label="Phóng to" title="Phóng to toàn màn hình (để chụp 1 lần)" aria-pressed="false"><i data-lucide="maximize-2" class="i"></i></button>
+      <button class="ab-close" id="learnClose" aria-label="Đóng"><i data-lucide="x" class="i"></i></button>
+    </div>
+    <div class="l-ai-wrap">
+      <div class="l-ai-h" id="learnAiH">Bạn dùng AI nào?</div>
+      <div class="l-ai" id="learnAi" role="tablist" aria-label="Chọn AI"></div>
+    </div>
+    <div id="learnOther" hidden></div>
+    <div id="learnClaude">
+      <div class="l-hero">
+        <span class="l-badge"><svg class="cl-logo" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#D97757" stroke-width="2.6" stroke-linecap="round"><line x1="19" y1="16" x2="27.5" y2="16"/><line x1="18.6" y1="17.5" x2="25.96" y2="21.75"/><line x1="17.5" y1="18.6" x2="21.75" y2="25.96"/><line x1="16" y1="19" x2="16" y2="27.5"/><line x1="13.4" y1="18.6" x2="10.25" y2="25.96"/><line x1="13.4" y1="17.5" x2="6.04" y2="21.75"/><line x1="13" y1="16" x2="4.5" y2="16"/><line x1="13.4" y1="14.5" x2="6.04" y2="10.25"/><line x1="14.5" y1="13.4" x2="10.25" y2="6.04"/><line x1="16" y1="13" x2="16" y2="4.5"/><line x1="17.5" y1="13.4" x2="21.75" y2="6.04"/><line x1="18.6" y1="14.5" x2="25.96" y2="10.25"/></g></svg> .claude/</span>
+        <h3 id="learnTitle">Claude làm việc theo dự án của bạn nhờ thư mục này</h3>
+        <p>Mỗi thư mục và file lo một việc riêng. Giải thích thật đơn giản cho người mới — không cần biết code.</p>
+      </div>
+
+      <div class="l-flow" aria-label="Cách các phần phối hợp">
+        <span class="lf-node lf-brain"><i data-lucide="scroll-text" class="i"></i> CLAUDE.md<small>đọc đầu tiên</small></span>
+        <span class="lf-arrow"><i data-lucide="arrow-right" class="i"></i></span>
+        <span class="lf-node lf-claude"><svg class="cl-logo" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#D97757" stroke-width="2.6" stroke-linecap="round"><line x1="19" y1="16" x2="27.5" y2="16"/><line x1="18.6" y1="17.5" x2="25.96" y2="21.75"/><line x1="17.5" y1="18.6" x2="21.75" y2="25.96"/><line x1="16" y1="19" x2="16" y2="27.5"/><line x1="13.4" y1="18.6" x2="10.25" y2="25.96"/><line x1="13.4" y1="17.5" x2="6.04" y2="21.75"/><line x1="13" y1="16" x2="4.5" y2="16"/><line x1="13.4" y1="14.5" x2="6.04" y2="10.25"/><line x1="14.5" y1="13.4" x2="10.25" y2="6.04"/><line x1="16" y1="13" x2="16" y2="4.5"/><line x1="17.5" y1="13.4" x2="21.75" y2="6.04"/><line x1="18.6" y1="14.5" x2="25.96" y2="10.25"/></g></svg> Claude<small>làm việc</small></span>
+        <span class="lf-arrow"><i data-lucide="arrow-right" class="i"></i></span>
+        <span class="lf-pullwrap">
+          <span class="lf-pull">rút khi cần: <b>skills · commands · agents · rules · references</b></span>
+          <span class="lf-pull soft"><i data-lucide="bell-ring" class="i"></i> hooks tự động nhắc · <i data-lucide="mic-vocal" class="i"></i> output-styles đổi cách trình bày</span>
+        </span>
+      </div>
+
+      <div class="l-tree-wrap">
+        <div class="l-sub"><i data-lucide="folder-tree" class="i"></i> Cấu trúc thư mục</div>
+        <div class="l-tree" role="img" aria-label="Cây thư mục .claude trong dự án">
+          <div class="lt-row lt-root"><svg class="cl-logo" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#D97757" stroke-width="2.6" stroke-linecap="round"><line x1="19" y1="16" x2="27.5" y2="16"/><line x1="18.6" y1="17.5" x2="25.96" y2="21.75"/><line x1="17.5" y1="18.6" x2="21.75" y2="25.96"/><line x1="16" y1="19" x2="16" y2="27.5"/><line x1="13.4" y1="18.6" x2="10.25" y2="25.96"/><line x1="13.4" y1="17.5" x2="6.04" y2="21.75"/><line x1="13" y1="16" x2="4.5" y2="16"/><line x1="13.4" y1="14.5" x2="6.04" y2="10.25"/><line x1="14.5" y1="13.4" x2="10.25" y2="6.04"/><line x1="16" y1="13" x2="16" y2="4.5"/><line x1="17.5" y1="13.4" x2="21.75" y2="6.04"/><line x1="18.6" y1="14.5" x2="25.96" y2="10.25"/></g></svg> <b>.claude/</b></div>
+          <div class="lt-row" style="--h:255"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="puzzle" class="lt-inner"></i></span> <b>skills/</b><span class="lt-note">cẩm nang theo việc — tự kích hoạt</span></div>
+          <div class="lt-row" style="--h:212"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="square-terminal" class="lt-inner"></i></span> <b>commands/</b><span class="lt-note">lệnh tắt <code>/tên</code></span></div>
+          <div class="lt-row" style="--h:162"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="users-round" class="lt-inner"></i></span> <b>agents/</b><span class="lt-note">vai chuyên môn</span></div>
+          <div class="lt-row" style="--h:32"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="ruler" class="lt-inner"></i></span> <b>rules/</b><span class="lt-note">luật luôn bật</span></div>
+          <div class="lt-row" style="--h:190"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="library" class="lt-inner"></i></span> <b>references/</b><span class="lt-note">tài liệu tra cứu</span></div>
+          <div class="lt-row" style="--h:330"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="bell-ring" class="lt-inner"></i></span> <b>hooks/</b><span class="lt-note">tự động theo sự kiện</span></div>
+          <div class="lt-row" style="--h:285"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="mic-vocal" class="lt-inner"></i></span> <b>output-styles/</b><span class="lt-note">cách trình bày trả lời</span></div>
+          <div class="lt-row" style="--h:135"><span class="lt-con">├─</span><span class="lt-ico"><i data-lucide="folder" class="lt-folder"></i><i data-lucide="list-checks" class="lt-inner"></i></span> <b>plans/</b><span class="lt-note">sổ kế hoạch</span></div>
+          <div class="lt-row" style="--h:225"><span class="lt-con">└─</span><i data-lucide="file-cog" class="i"></i> <b>settings.json</b><span class="lt-note">cấu hình bộ máy</span></div>
+          <div class="lt-row lt-ext"><span class="lt-note" style="margin-left:0;font-style:italic">Ở gốc dự án (ngoài <code>.claude/</code>):</span></div>
+          <div class="lt-row" style="--h:4"><i data-lucide="file-text" class="i"></i> <b>CLAUDE.md</b><span class="lt-note">luật + bản đồ dự án, đọc đầu tiên</span></div>
+          <div class="lt-row" style="--h:14"><i data-lucide="file-lock-2" class="i"></i> <b>CLAUDE.local.md</b><span class="lt-note">luật riêng máy bạn (không commit)</span></div>
+          <div class="lt-row" style="--h:200"><i data-lucide="plug" class="i"></i> <b>.mcp.json</b><span class="lt-note">MCP theo dự án (cả nhóm dùng chung)</span></div>
+        </div>
+      </div>
+
+      <div class="l-grid">
+        <div class="lcard" style="--h:4">
+          <span class="lc-ic"><i data-lucide="scroll-text" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>CLAUDE.md</code><span class="lc-tag">Luật + bản đồ dự án</span></div>
+          <p>File Claude đọc <b>ĐẦU TIÊN</b> mỗi phiên. Vừa là nội quy chung (ngôn ngữ, phong cách, điều cấm), vừa là bản tóm tắt cả dự án để Claude biết ở đâu có gì.</p>
+          <span class="lc-eg">VD: "Trả lời tiếng Việt, gọn" + chỉ ra skill/rule nằm ở đâu.</span></div>
+        </div>
+        <div class="lcard" style="--h:255">
+          <span class="lc-ic"><i data-lucide="puzzle" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>skills/</code><span class="lc-tag">Cẩm nang theo việc</span></div>
+          <p>Mỗi kỹ năng là một cuốn cẩm nang cho một loại việc. Claude tự mở đúng cuốn khi gặp việc khớp — không ôm hết cho nặng.</p>
+          <span class="lc-eg">VD: hỏi về Kafka → Claude tự mở skill <code>kafka</code>.</span></div>
+        </div>
+        <div class="lcard" style="--h:212">
+          <span class="lc-ic"><i data-lucide="square-terminal" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>commands/</code><span class="lc-tag">Lệnh tắt /tên</span></div>
+          <p>Gõ <code>/tên</code> để chạy sẵn một quy trình dài đã soạn trước — khỏi mô tả lại từng bước.</p>
+          <span class="lc-eg">VD: <code>/build</code> dựng tính năng, <code>/seo</code> tối ưu SEO.</span></div>
+        </div>
+        <div class="lcard" style="--h:162">
+          <span class="lc-ic"><i data-lucide="users-round" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>agents/</code><span class="lc-tag">Vai chuyên môn</span></div>
+          <p>Nhân vật để Claude "nhập vai" khi cần một góc nhìn riêng, mỗi vai một chuyên môn.</p>
+          <span class="lc-eg">VD: Kiến trúc sư, Quản lý dự án, Tester.</span></div>
+        </div>
+        <div class="lcard" style="--h:32">
+          <span class="lc-ic"><i data-lucide="ruler" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>rules/</code><span class="lc-tag">Luật luôn bật</span></div>
+          <p>Quy tắc áp dụng mọi lúc, không cần gọi — Claude luôn tuân theo trong mọi phiên.</p>
+          <span class="lc-eg">VD: luôn trả lời gọn, đặt tên chuẩn, để file đúng thư mục.</span></div>
+        </div>
+        <div class="lcard" style="--h:190">
+          <span class="lc-ic"><i data-lucide="library" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>references/</code><span class="lc-tag">Tài liệu tra cứu</span></div>
+          <p>Kiến thức sâu để tra khi làm đúng mảng đó — Claude tự đọc khi cần, không nạp sẵn.</p>
+          <span class="lc-eg">VD: auth-flow, docker, RBAC.</span></div>
+        </div>
+        <div class="lcard" style="--h:330">
+          <span class="lc-ic"><i data-lucide="bell-ring" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>hooks/</code><span class="lc-tag">Tự động theo sự kiện</span></div>
+          <p>Lệnh tự chạy khi có việc nhất định xảy ra, không cần ai bấm.</p>
+          <span class="lc-eg">VD: khi bạn định xoá file → tự nhắc kiểm tra lại trước.</span></div>
+        </div>
+        <div class="lcard" style="--h:285">
+          <span class="lc-ic"><i data-lucide="mic-vocal" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>output-styles/</code><span class="lc-tag">Cách trình bày trả lời</span></div>
+          <p>Đổi cách Claude trình bày câu trả lời: siêu gọn, giải thích cặn kẽ, hay theo một định dạng cố định.</p>
+          <span class="lc-eg">VD: bật <code>/output-style Súc tích</code> cho câu trả lời ngắn.</span></div>
+        </div>
+        <div class="lcard" style="--h:135">
+          <span class="lc-ic"><i data-lucide="list-checks" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>plans/</code><span class="lc-tag">Sổ kế hoạch</span></div>
+          <p>Nơi lưu kế hoạch dự án: đang làm gì, đã xong tới đâu — Claude tự cập nhật.</p>
+          <span class="lc-eg">VD: plan tính năng + đánh dấu việc đã hoàn thành.</span></div>
+        </div>
+        <div class="lcard" style="--h:225">
+          <span class="lc-ic"><i data-lucide="sliders-horizontal" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>settings.json</code><span class="lc-tag">Cấu hình bộ máy</span></div>
+          <p>Bật/tắt hook, và cấp quyền cho lệnh nào được phép chạy.</p>
+          <span class="lc-eg">VD: khai báo 3 hook nhắc việc chạy mỗi khi gửi prompt.</span></div>
+        </div>
+        <div class="lcard" style="--h:14">
+          <span class="lc-ic"><i data-lucide="file-lock-2" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>CLAUDE.local.md</code><span class="lc-tag">Luật riêng máy bạn</span></div>
+          <p>Giống CLAUDE.md nhưng chỉ cho máy bạn — không chia sẻ, không commit lên git. <i>(tùy chọn)</i></p>
+          <span class="lc-eg">VD: đường dẫn riêng, ghi chú cá nhân, thói quen của bạn.</span></div>
+        </div>
+        <div class="lcard" style="--h:200">
+          <span class="lc-ic"><i data-lucide="plug" class="i"></i></span>
+          <div class="lc-body"><div class="lc-top"><code>.mcp.json</code><span class="lc-tag">Kết nối công cụ ngoài</span></div>
+          <p>Khai báo MCP để Claude dùng thêm công cụ bên ngoài. <b>Online</b>: nối server qua URL (<code>claude mcp add --transport http &lt;tên&gt; &lt;URL&gt;</code>, đăng nhập bằng <code>/mcp</code>). <b>Offline</b>: chạy ngay trên máy; cài <b>global</b> (<code>--scope user</code>) cho công cụ dùng ở mọi dự án, cài <b>theo dự án</b> (<code>--scope project</code>) để ghi vào <code>.mcp.json</code> cho cả nhóm dùng chung. MCP mới còn <b>gửi kèm Skills</b> (chuẩn SEP-2640): tool cho AI biết làm được gì, skill dạy AI dùng tool thế nào; Claude Code hiện dạng <code>server:skill</code>, em duyệt trước khi dùng. <i>(tùy chọn)</i></p>
+          <span class="lc-eg">VD: global: Playwright, chrome-devtools-mcp · theo dự án: database dev đọc <code>${DB_URL}</code> từ biến môi trường, không ghi mật khẩu vào file.</span></div>
+        </div>
+      </div>
+
+      <p class="l-memo"><i data-lucide="lightbulb" class="i"></i> <b>Nhớ nhanh:</b> CLAUDE.md = luật + bản đồ dự án · skills/commands/agents = việc · rules = ràng buộc luôn bật · references = tra cứu · hooks = tự động · output-styles = cách trình bày.</p>
+      <div class="l-docs">
+        <div class="l-sub"><i data-lucide="book-marked" class="i"></i> Tìm hiểu thêm — tài liệu chính chủ Claude Code</div>
+        <div class="l-docs-links">
+          <a class="l-doc" href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener"><i data-lucide="scroll-text" class="i"></i> <code>CLAUDE.md</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc" href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener"><i data-lucide="puzzle" class="i"></i> <code>skills</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc" href="https://code.claude.com/docs/en/commands" target="_blank" rel="noopener"><i data-lucide="square-terminal" class="i"></i> <code>commands</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc" href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener"><i data-lucide="users-round" class="i"></i> <code>agents</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc" href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener"><i data-lucide="bell-ring" class="i"></i> <code>hooks</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc" href="https://code.claude.com/docs/en/output-styles" target="_blank" rel="noopener"><i data-lucide="mic-vocal" class="i"></i> <code>output-styles</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc" href="https://code.claude.com/docs/en/settings" target="_blank" rel="noopener"><i data-lucide="sliders-horizontal" class="i"></i> <code>settings.json</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc" href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener"><i data-lucide="plug" class="i"></i> <code>.mcp.json</code> <i data-lucide="arrow-up-right" class="ext"></i></a>
+          <a class="l-doc l-doc-home" href="https://code.claude.com/docs" target="_blank" rel="noopener"><i data-lucide="book-open" class="i"></i> Toàn bộ tài liệu <i data-lucide="arrow-up-right" class="ext"></i></a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" aria-hidden="true">
+    <div class="d-head" id="dHead"></div>
+    <div class="d-body" id="dBody"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
