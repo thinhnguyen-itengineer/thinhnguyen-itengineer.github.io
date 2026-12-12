@@ -28,7 +28,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="share-2" class="i"></i> Message Broker · RabbitMQ Playbook</span>
       <h1>Bộ 6 câu hỏi RabbitMQ cốt lõi (Exchange, Ack, DLX &amp; Quorum Queue)</h1>
-      <p>Nắm vững kiến trúc AMQP của RabbitMQ: 4 loại <b>Exchange</b> định tuyến thông minh, cơ chế <b>Ack/Nack &amp; Prefetch QoS</b>, thiết kế <b>Dead-Letter Exchange (DLX) + Retry Delay</b> và vận hành High Availability bằng <b>Quorum Queues</b>.</p>
+      <p>Trả lời trực diện theo văn phong phỏng vấn Senior (AMQP Exchange, Manual Ack &amp; Prefetch, DLX Retry, Durability, Quorum Queues, MassTransit), kèm sơ đồ và mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới mỗi câu trả lời.</p>
     </div>
   </section>
 
@@ -85,66 +85,143 @@
     </figure>
 
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
         <summary><span class="qa-no">Q01</span><span class="qa-q">Kiến trúc RabbitMQ &amp; 4 loại Exchange (Direct, Topic, Fanout, Headers) khác nhau thế nào?</span><span class="qa-tags"><span class="chip">AMQP</span><span class="chip">Exchange</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Trong RabbitMQ, Producer <b>KHÔNG bao giờ gửi thẳng vào Queue</b> — mà gửi vào <b>Exchange</b>. Exchange đối chiếu <code>Routing Key</code> với <code>Binding</code> để phân phối tin vào các Queue tương ứng:</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Điểm đặc trưng của RabbitMQ là Producer không gửi thẳng vào Queue mà gửi qua <b>Exchange</b> (giống tổng đài phân loại thư). Dựa vào <code>Routing Key</code>, ta có 4 loại Exchange: <b>Direct</b> (khớp chính xác), <b>Topic</b> (khớp wildcard <code>*</code>, <code>#</code> — linh hoạt nhất), <b>Fanout</b> (gửi tất cả — kiểu Pub/Sub) và <b>Headers</b> (lọc theo header)."</div>
           <ul>
-            <li><b>Direct Exchange:</b> Khớp chính xác 100% <code>routingKey == bindingKey</code> (VD: <code>email.welcome</code> → <code>EmailQueue</code>).</li>
-            <li><b>Topic Exchange (Linh hoạt nhất):</b> Khớp theo wildcard: <code>*</code> thay 1 từ, <code>#</code> thay 0 hoặc nhiều từ (VD: <code>order.#</code> nhận cả <code>order.created</code> và <code>order.vn.paid</code>).</li>
-            <li><b>Fanout Exchange:</b> <b>Broadcast</b> toàn bộ tin tới mọi Queue đang bind (bỏ qua routing key) — giống Pub/Sub (VD: xóa cache trên mọi service).</li>
-            <li><b>Headers Exchange:</b> Định tuyến dựa trên cặp key-value trong message header (ít dùng hơn vì chậm hơn Direct/Topic).</li>
+            <li><b>Direct:</b> <code>routingKey == bindingKey</code> (100% giống nhau).</li>
+            <li><b>Topic:</b> <code>*</code> thay 1 từ, <code>#</code> thay nhiều từ (<code>order.#</code> khớp cả <code>order.created</code> và <code>order.vn.paid</code>).</li>
+            <li><b>Fanout:</b> Phát cho mọi Queue đang gắn vào nó (bỏ qua routing key).</li>
+            <li><b>Headers:</b> Lọc theo cặp key-value trong header (ít dùng vì chậm hơn Direct/Topic).</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Phân loại sự kiện đơn hàng bằng Topic Exchange</div>
+                <p>Producer bắn sự kiện với routing key <code>order.vn.paid</code> hoặc <code>order.us.failed</code> vào Topic Exchange.</p>
+              </div>
+              <ul>
+                <li><code>AnalyticsQueue</code> bind <code>order.#</code> → nhận <b>tất cả</b> sự kiện đơn hàng mọi quốc gia.</li>
+                <li><code>VietnamBillingQueue</code> bind <code>order.vn.paid</code> → chỉ nhận đúng đơn đã thanh toán ở Việt Nam.</li>
+                <li><code>AlertQueue</code> bind <code>order.*.failed</code> → nhận mọi đơn lỗi ở bất kỳ quốc gia nào!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Cần chia luồng linh hoạt theo nhiều tiêu chí → dùng <b>Topic Exchange</b>; cần broadcast xóa cache mọi Pod → dùng <b>Fanout Exchange</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q02</span><span class="qa-q">Cơ chế Message Acknowledgement (Ack/Nack) &amp; Prefetch Count (QoS) hoạt động ra sao?</span><span class="qa-tags"><span class="chip">Reliability</span><span class="chip">QoS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Manual ACK (<code>autoAck = false</code>):</b> RabbitMQ giữ message ở trạng thái <i>Unacked</i> cho đến khi Consumer xử lý xong và gửi <code>basic.ack</code> mới xóa khỏi Queue. Nếu Consumer crash giữa chừng → RabbitMQ tự động giao lại tin đó cho Consumer khác!</li>
-            <li><b><code>Nack / Reject</code>:</b> Báo lỗi xử lý (có thể chọn <code>requeue: false</code> để đẩy sang Dead-Letter Queue tránh vòng lặp vô hạn).</li>
-            <li><b>Prefetch Count (QoS — Rất hay bị hỏi!):</b> Giới hạn số message <i>Unacked</i> tối đa mà 1 Consumer được nhận cùng lúc (VD <code>prefetch = 10</code>). Nếu không đặt Prefetch (mặc định không giới hạn), RabbitMQ sẽ dồn hết 10.000 tin vào 1 Consumer đầu tiên gây <b>OOM (tràn RAM)</b> trong khi các Consumer khác ngồi rảnh!</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để không mất tin khi Worker đang chạy bị crash, mình luôn tắt <code>autoAck</code> và dùng <b>Manual ACK</b> (xử lý xong mới báo <code>basic.ack</code> cho RabbitMQ xóa tin; nếu lỗi thì gọi <code>Nack</code> với <code>requeue=false</code> đẩy sang DLQ). Đồng thời mình luôn set <b>Prefetch Count (QoS)</b> (VD: 10–20) để tránh RabbitMQ dồn hết hàng vạn tin vào 1 Consumer gây tràn RAM."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Có 2 Worker xử lý video, nhưng Worker #2 không nhận được việc nào còn Worker #1 bị OOM!</div>
+                <p>Quên cấu hình <code>PrefetchCount</code> (mặc định bằng 0 = không giới hạn). Queue đang tồn 5.000 job nén video.</p>
+              </div>
+              <ul>
+                <li>Worker #1 kết nối trước 1 giây → RabbitMQ đẩy một lèo cả 5.000 tin vào RAM của Worker #1 → Worker #1 tràn RAM sập luôn, Worker #2 ngồi không!</li>
+                <li><b>Khi set <code>Prefetch = 5</code>:</b> Mỗi Worker chỉ cầm tối đa 5 tin một lúc; làm xong cái nào ACK cái đó mới nhận tiếp → việc chia đều đẹp giữa mọi Worker!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu hay bị hỏi:</b> "Tại sao phải set Prefetch Count?" → Để chia tải đều giữa các Consumer và bảo vệ RAM của Consumer!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q03 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q03</span><span class="qa-q">Dead-Letter Exchange (DLX) là gì? Cách làm Delayed Retry trong RabbitMQ?</span><span class="qa-tags"><span class="chip">DLX / DLQ</span><span class="chip">Retry</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Message sẽ tự động được RabbitMQ chuyển sang <b>Dead-Letter Exchange (DLX)</b> → <b>Dead-Letter Queue (DLQ)</b> trong 3 trường hợp: (1) Consumer gọi <code>Nack/Reject</code> với <code>requeue=false</code>, (2) Message hết hạn <b>TTL</b>, hoặc (3) Queue vượt <code>max-length</code>.</p>
-          <p><b>Mẹo làm Delayed Retry (Không cần plugin):</b> Tạo <code>RetryQueue</code> không có consumer, đặt <code>x-message-ttl = 30000</code> (30s) và gắn DLX trỏ ngược về <code>MainExchange</code>. Khi lỗi → đẩy vào <code>RetryQueue</code> → 30s sau tin tự hết hạn và quay lại <code>MainQueue</code> để thử lại (kèm đếm header <code>x-death</code>; quá 3 lần thì đẩy hẳn vào DLQ)!</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>DLX</b> là nơi hứng các tin nhắn 'chết' (bị <code>Nack(requeue=false)</code>, hết hạn TTL, hoặc tràn Queue) để chuyển vào Dead-Letter Queue (DLQ) kiểm tra sau. Ngoài ra mình hay tận dụng cặp <b><code>TTL + DLX</code></b> để làm <b>Delayed Retry</b> tự động mà không cần cài thêm plugin cho RabbitMQ."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Gọi API đối tác gửi SMS bị lỗi 503 — muốn đợi 30 giây sau mới thử lại</div>
+                <p>Nếu thử lại ngay lập tức (0ms) thì đối tác vẫn đang sập và làm nghẽn Worker.</p>
+              </div>
+              <ul>
+                <li><b>Mẹo TTL + DLX:</b> Tạo 1 <code>RetryQueue_30s</code> (không có Consumer nào đọc), đặt <code>x-message-ttl = 30000</code> và <code>x-dead-letter-exchange = MainExchange</code>.</li>
+                <li>Worker gặp lỗi 503 liền đẩy tin vào <code>RetryQueue_30s</code> → nằm chờ 30s rồi tự "hết hạn" và rớt ngược lại vào <code>MainQueue</code> cho Worker thử lại! (Quá 3 lần đọc header <code>x-death</code> thì đưa hẳn vào DLQ).</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Điểm cộng thực chiến:</b> Biết trick kết hợp <b><code>Per-Queue TTL + DLX</code></b> để làm Delayed Retry!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q04 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q04</span><span class="qa-q">Làm sao chống mất message khi RabbitMQ Broker bị tắt đột ngột?</span><span class="qa-tags"><span class="chip">Durability</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Phải bật đủ <b>cả 3 yếu tố</b> (thiếu 1 trong 3 vẫn có thể mất tin!):</p>
-          <ol>
-            <li>Khai báo Exchange &amp; Queue với <b><code>durable: true</code></b> (giữ lại metadata sau restart).</li>
-            <li>Producer gửi tin với <b><code>delivery_mode = 2 (Persistent)</code></b> (ghi xuống đĩa).</li>
-            <li>Bật <b>Publisher Confirms</b> để Broker xác nhận đã ghi an toàn xuống đĩa/replica trước khi Producer coi là gửi xong.</li>
-          </ol>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Phải bật đủ <b>3 thứ cùng lúc</b> thì mới không mất tin khi RabbitMQ sập nguồn: (1) Queue &amp; Exchange phải khai báo <b><code>durable: true</code></b>, (2) Tin nhắn gửi lên phải đặt <b><code>delivery_mode = 2 (Persistent)</code></b> để ghi xuống đĩa, và (3) Bật <b>Publisher Confirms</b> để Producer chắc chắn Broker đã ghi xong trước khi đi tiếp."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đã bật <code>durable: true</code> trên Queue nhưng mất điện xong Queue trống rỗng!</div>
+                <p>Dev khai báo Queue <code>durable: true</code> nhưng lúc gửi tin quên set <code>Persistent = true</code> (mặc định là Transient chỉ nằm trên RAM).</p>
+              </div>
+              <ul>
+                <li>Khi container RabbitMQ bị restart, vỏ Queue vẫn còn đó nhưng 10.000 tin nhắn bên trong bay màu sạch! Luôn phải kiểm tra đủ cả 3: <b>Durable Queue + Persistent Message + Publisher Confirms</b>.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Thiếu 1 trong 3 yếu tố trên thì vẫn có lỗ hổng mất message!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q05 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q05</span><span class="qa-q">Quorum Queues khác gì Classic Queues? Cách triển khai High Availability?</span><span class="qa-tags"><span class="chip">HA</span><span class="chip">Raft</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Quorum Queues</b> là chuẩn HA hiện đại của RabbitMQ (thay thế Classic Mirrored Queues đã deprecated), sử dụng thuật toán đồng thuận <b>Raft</b> trên cụm 3 hoặc 5 node:</p>
-          <ul>
-            <li>Dữ liệu an toàn hơn, tránh lỗi <i>Split-Brain</i>, tự động bầu Leader mới nhanh khi 1 node sập, và hỗ trợ sẵn đếm số lần retry (<code>delivery-limit</code>) để chống Poison Pill!</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Từ RabbitMQ 3.8+, để chạy High Availability trên cụm 3–5 node, mình luôn chọn <b>Quorum Queues</b> thay cho Classic Mirrored Queues cũ. Quorum Queue dùng thuật toán đồng thuận <b>Raft</b> nên không bị lỗi Split-Brain, tự động bầu Leader rất nhanh khi 1 node chết và có sẵn cơ chế <code>delivery-limit</code> chống Poison Pill."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Cụm RabbitMQ 3 node bị đứt mạng giữa Node 1 và Node 2+3</div>
+                <p>Với Classic Queue cũ dễ bị Split-Brain (cả 2 bên đều nhận mình là Master) gây mất đồng bộ dữ liệu.</p>
+              </div>
+              <ul>
+                <li>Với <b>Quorum Queue</b> (đặt <code>x-queue-type: quorum</code>): Node 2 và Node 3 chiếm đa số (2/3) nên bầu Leader mới tiếp tục nhận tin bình thường; Node 1 bị cô lập tự ngưng ghi để bảo vệ tính nhất quán!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Cần HA an toàn dữ liệu trên RabbitMQ → luôn dùng <b>Quorum Queue</b> (cụm lẻ 3 hoặc 5 node).</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q06 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q06</span><span class="qa-q">Trong .NET bạn dùng thư viện nào để làm việc với RabbitMQ (MassTransit)?</span><span class="qa-tags"><span class="chip">.NET</span><span class="chip">MassTransit</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Ngoài client gốc <code>RabbitMQ.Client</code>, trong thực tế .NET hay dùng <b>MassTransit</b> vì có sẵn: tự động tạo Topology (Exchange/Queue), <b>Retry / Redelivery</b>, <b>Outbox Pattern</b> tích hợp EF Core, <b>Saga State Machine</b>, và đổi transport từ RabbitMQ sang Azure Service Bus chỉ cần sửa vài dòng cấu hình!</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Ngoài <code>RabbitMQ.Client</code> thuần, trong dự án .NET Production mình ưu tiên dùng <b>MassTransit</b>. Nó giải quyết sẵn hầu hết các bài toán khó: tự tạo Exchange/Queue, Retry/Redelivery, <b>Outbox Pattern</b> tích hợp sẵn EF Core, Saga State Machine và cho phép đổi sang Azure Service Bus chỉ bằng vài dòng config."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Dự án lúc dev ở local dùng RabbitMQ Docker, lên Azure Production muốn chuyển sang Azure Service Bus</div>
+                <p>Nếu viết trực tiếp bằng <code>RabbitMQ.Client</code>, bạn phải viết lại toàn bộ tầng Consumer, Retry, DLQ khi lên Azure!</p>
+              </div>
+              <ul>
+                <li>Khi dùng <b>MassTransit</b>: Code nghiệp vụ <code>IConsumer&lt;OrderCreated&gt;</code> giữ nguyên 100%, chỉ đổi đúng hàm cấu hình ở <code>Program.cs</code> từ <code>x.UsingRabbitMq(...)</code> sang <code>x.UsingAzureServiceBus(...)</code>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "MassTransit giúp tách code nghiệp vụ khỏi chi tiết hạ tầng Broker và có sẵn Outbox + Saga."</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>

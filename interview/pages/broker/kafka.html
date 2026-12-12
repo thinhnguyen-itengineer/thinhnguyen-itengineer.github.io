@@ -28,7 +28,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="radio" class="i"></i> Message Broker · Apache Kafka Playbook</span>
       <h1>Bộ 7 câu hỏi Apache Kafka trọng tâm (Partition, Offset &amp; Streaming)</h1>
-      <p>Hiểu rõ bản chất <b>Distributed Commit Log</b> của Kafka: cách chia Partition, Consumer Group, Offset, Delivery Semantics (At-least-once / Exactly-once), xử lý Consumer Lag và khi nào chọn Kafka thay vì RabbitMQ hay Azure Service Bus.</p>
+      <p>Trả lời trực diện theo văn phong phỏng vấn Senior (Commit Log, Partition, Consumer Group, Ordering, At-least-once, Consumer Lag), kèm sơ đồ và mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới mỗi câu trả lời.</p>
     </div>
   </section>
 
@@ -52,7 +52,6 @@
         <text x="82" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Producers</text>
         <text x="82" y="118" text-anchor="middle" font-size="9.5" fill="var(--muted)">hash(orderId) % 3</text>
 
-        <!-- Topic -->
         <rect x="195" y="18" width="290" height="176" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
         <text x="340" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Topic: "orders" (Append-Only Log)</text>
         <rect x="215" y="54" width="250" height="34" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/>
@@ -62,7 +61,6 @@
         <rect x="215" y="142" width="250" height="34" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
         <text x="340" y="163" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Partition 2: [0] [1] [2] [3] [4] →</text>
 
-        <!-- Consumer Group -->
         <rect x="535" y="18" width="206" height="176" rx="14" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
         <text x="638" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">Consumer Group A</text>
         <rect x="556" y="56" width="164" height="32" rx="7" fill="var(--surface-2)" stroke="var(--ok)"/>
@@ -83,91 +81,170 @@
     </figure>
 
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
         <summary><span class="qa-no">Q01</span><span class="qa-q">Apache Kafka là gì? Tại sao Kafka đạt throughput hàng triệu message/giây?</span><span class="qa-tags"><span class="chip">Architecture</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Kafka</b> là nền tảng <b>Distributed Event Streaming</b> lưu message dạng <b>Append-Only Commit Log</b> trên đĩa (không xóa ngay sau khi đọc như RabbitMQ — lưu giữ theo thời gian retention 7 ngày, 30 ngày... nên nhiều Consumer Group có thể đọc lại độc lập).</p>
-          <p><b>4 bí quyết giúp Kafka siêu nhanh:</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Kafka là nền tảng <b>Distributed Event Streaming</b> hoạt động như một cuốn sổ nhật ký ghi nối tiếp (Append-Only Log) trên đĩa — không xóa tin ngay sau khi đọc như RabbitMQ mà giữ lại theo thời gian cấu hình (7 ngày, 30 ngày) để nhiều bên đọc lại được. Kafka đạt hàng triệu msg/s nhờ 4 yếu tố: <b>Sequential Disk I/O</b>, <b>Zero-Copy (<code>sendfile</code>)</b>, <b>Batching + Nén</b> và chia nhỏ <b>Partition</b>."</div>
           <ul>
-            <li><b>Sequential Disk I/O:</b> Chỉ ghi nối tiếp vào cuối file log (nhanh gần ngang RAM).</li>
-            <li><b>Zero-Copy (<code>sendfile</code>):</b> Chuyển dữ liệu trực tiếp từ OS Page Cache ra card mạng mà không copy qua RAM ứng dụng JVM.</li>
-            <li><b>Batching &amp; Compression:</b> Gom nhiều message thành lô và nén (LZ4/Snappy/Zstd).</li>
-            <li><b>Horizontal Partitioning:</b> Chia Topic thành nhiều Partition chạy song song trên nhiều Broker.</li>
+            <li><b>Sequential Disk I/O:</b> Chỉ ghi nối tiếp vào cuối file log nên nhanh gần ngang RAM.</li>
+            <li><b>Zero-Copy (<code>sendfile</code>):</b> Đẩy dữ liệu thẳng từ OS Page Cache ra card mạng không qua bước copy vào RAM app.</li>
+            <li><b>Batching &amp; Compression:</b> Gom nhiều tin thành lô (LZ4/Zstd) giảm số lần gọi mạng.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Hệ thống cần bắn sự kiện <code>OrderPaid</code> cho cả Email, Kho, Phân tích dữ liệu — và 2 tuần sau mới làm thêm dịch vụ Chống gian lận</div>
+                <p>Vì Kafka giữ lại log sự kiện 30 ngày trên đĩa, dịch vụ Chống gian lận mới tinh vừa deploy lên có thể <b>đọc lại (Replay)</b> toàn bộ lịch sử đơn hàng 2 tuần trước để huấn luyện AI ngay lập tức — điều mà RabbitMQ không làm được!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Khác biệt lớn nhất của Kafka so với Queue truyền thống là <b>lưu giữ Log và cho phép Replay</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q02</span><span class="qa-q">Topic, Partition và Consumer Group hoạt động ra sao? Scale Consumer thế nào?</span><span class="qa-tags"><span class="chip">Partition</span><span class="chip">Scaling</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Topic</b> là kênh logic (như 1 bảng). Topic chia thành nhiều <b>Partition</b> (đơn vị song song).</li>
-            <li><b>Consumer Group:</b> Các Consumer cùng <code>group.id</code> chia nhau đọc các Partition — <b>mỗi Partition chỉ gán cho tối đa 1 Consumer trong cùng Group</b>.</li>
-            <li><b>Quy tắc vàng khi Scale:</b> Số Consumer tối đa hoạt động hiệu quả = <b>Số Partition</b>. Nếu Topic có 6 Partition mà bạn chạy 10 Consumer trong cùng Group → 4 Consumer sẽ ngồi chơi (Idle)!</li>
-            <li>Nhiều Consumer Group khác nhau (VD <code>EmailGroup</code> và <code>AnalyticsGroup</code>) có thể cùng đọc 1 Topic độc lập như mô hình Pub/Sub.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>Topic</b> là kênh logic chia thành nhiều <b>Partition</b> để xử lý song song. Trong cùng một <b>Consumer Group</b>, Kafka gán <b>mỗi Partition cho tối đa 1 Consumer</b> — nên quy tắc scale là số Consumer hiệu quả tối đa bằng <b>số Partition</b> (thêm dư Consumer sẽ bị ngồi chơi). Còn nhiều Group khác nhau vẫn đọc chung 1 Topic độc lập như Pub/Sub."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Topic <code>orders</code> có 4 Partition, team thấy chậm bèn scale lên 8 Pods Consumer!</div>
+                <p>Kết quả kiểm tra: chỉ có <b>4 Pod chạy</b> (mỗi Pod giữ 1 Partition), còn <b>4 Pod kia ngồi rảnh 0% CPU</b>!</p>
+              </div>
+              <ul>
+                <li><b>Cách thiết kế đúng:</b> Nếu dự kiến cần tối đa 12 Worker song song khi cao điểm, hãy tạo Topic với <b>12 Partition</b> ngay từ đầu; bình thường chạy 3 Pods (mỗi Pod đọc 4 Partition), cao điểm auto-scale lên 12 Pods!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Số Partition quyết định mức độ song song tối đa trong 1 Consumer Group."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q03 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q03</span><span class="qa-q">Làm sao đảm bảo thứ tự (Ordering) của message trong Kafka?</span><span class="qa-tags"><span class="chip">Ordering</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Kafka <b>CHỈ đảm bảo thứ tự tuyệt đối bên trong CÙNG 1 Partition</b>, không đảm bảo trên toàn Topic.</p>
-          <p><b>Giải pháp:</b> Đặt <b>Message Key</b> (VD <code>key = orderId</code> hoặc <code>userId</code>). Producer sẽ băm <code>hash(key) % numPartitions</code> để mọi sự kiện của cùng 1 đơn hàng (<code>Created → Paid → Shipped</code>) luôn rơi vào đúng 1 Partition và được xử lý đúng thứ tự!</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Kafka chỉ đảm bảo thứ tự tuyệt đối <b>bên trong cùng 1 Partition</b>, không đảm bảo trên toàn Topic. Để giữ đúng thứ tự cho một thực thể (như đơn hàng), mình truyền <b>Message Key</b> (VD <code>orderId</code>) khi gửi — Kafka sẽ hash Key đó để đẩy mọi sự kiện của cùng 1 đơn hàng vào đúng 1 Partition duy nhất."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Sự kiện <code>OrderCancelled</code> bị xử lý trước <code>OrderCreated</code>!</div>
+                <p>Khách vừa đặt đơn #999 rồi bấm hủy ngay 1 giây sau. Vì Producer gửi không gắn Key (Round-Robin), tin <code>Created</code> vào Partition 0 (bị lag), còn tin <code>Cancelled</code> vào Partition 1 (chạy nhanh hơn) → Consumer nhận tin Hủy trước khi đơn kịp Tạo!</p>
+              </div>
+              <ul>
+                <li><b>Cách fix:</b> Gửi kèm <code>Key = "order-999"</code> → cả <code>Created</code> và <code>Cancelled</code> đều vào chung Partition 2 → Consumer luôn xử lý đúng thứ tự <code>Created</code> rồi mới tới <code>Cancelled</code>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Cần giữ thứ tự theo đối tượng nào → lấy ID của đối tượng đó làm <b>Message Key</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q04 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q04</span><span class="qa-q">Offset là gì? Phân biệt At-Most-Once, At-Least-Once và Exactly-Once?</span><span class="qa-tags"><span class="chip">Delivery Semantics</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Offset</b> là số thứ tự tăng dần (0, 1, 2...) đánh dấu vị trí Consumer đã đọc tới đâu trong mỗi Partition (lưu trong topic nội bộ <code>__consumer_offsets</code>).</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>Offset</b> là số thứ tự đánh dấu vị trí Consumer đã đọc tới đâu trong Partition (giống thẻ kẹp trang sách). Thực tế 95% dự án dùng <b>At-Least-Once</b>: tắt auto-commit, xử lý nghiệp vụ xong mới <b>Manual Commit Offset</b> để không bao giờ mất tin; và nếu lỡ crash trước khi commit gây đọc trùng thì mình chặn ở Consumer bằng <b>Idempotent Consumer</b>."</div>
           <ul>
-            <li><b>At-Most-Once (Tối đa 1 lần — Có thể mất tin):</b> Commit offset <i>trước</i> khi xử lý xong.</li>
-            <li><b>At-Least-Once (Ít nhất 1 lần — Chuẩn thực tế 95%):</b> Xử lý xong business logic mới <b>Manual Commit Offset</b> (<code>enable.auto.commit=false</code>). Nếu app crash ngay trước khi commit → lần sau đọc lại (có thể trùng) → bắt buộc thiết kế <b>Idempotent Consumer</b> (Unique Key trong DB/Redis).</li>
-            <li><b>Exactly-Once (EOS):</b> Bật <b>Idempotent Producer</b> (<code>enable.idempotence=true</code>) + Kafka Transactions (dùng cho luồng Kafka → Kafka Streams).</li>
+            <li><b>At-Most-Once:</b> Commit trước khi xử lý → nhanh nhưng crash là mất tin.</li>
+            <li><b>At-Least-Once:</b> Xử lý xong mới commit → không mất tin, có thể nhận trùng → cần Idempotency.</li>
+            <li><b>Exactly-Once:</b> Bật <code>enable.idempotence=true</code> + Kafka Transactions (dùng cho luồng Kafka → Kafka Streams).</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Consumer cộng 100.000đ tiền thưởng vào ví khách hàng</div>
+                <p>Consumer vừa cộng 100.000đ vào DB xong, chưa kịp Commit Offset lên Kafka thì Pod bị restart! Khi bật lại, Kafka giao lại đúng tin đó lần 2!</p>
+              </div>
+              <ul>
+                <li><b>Nếu không Idempotent:</b> Khách được cộng tới <b>200.000đ</b>!</li>
+                <li><b>Với Idempotent Consumer:</b> Lưu kèm <code>MessageId</code> vào bảng <code>ProcessedEvents (Primary Key)</code> trong <b>cùng 1 SQL Transaction</b> lúc cộng tiền → Lần 2 chạy lại bị lỗi trùng khóa chính (Unique Constraint) → Consumer bỏ qua và Commit Offset an toàn!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "At-Least-Once + Idempotent Consumer = Hiệu quả tương đương Exactly-Once trên thực tế."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q05 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q05</span><span class="qa-q">Làm sao tránh mất dữ liệu trên Kafka (Replication, ISR, acks=all)?</span><span class="qa-tags"><span class="chip">Durability</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Cấu hình bộ 3 chuẩn Production để chống mất dữ liệu khi Broker chết:</p>
-          <ul>
-            <li><code>replication.factor = 3</code> (1 Leader + 2 Followers nằm trên 3 Broker/AZ khác nhau).</li>
-            <li><code>min.insync.replicas = 2</code> (ít nhất 2 bản sao đồng bộ ISR phải sống).</li>
-            <li>Producer đặt <code>acks = all (-1)</code> (chỉ báo thành công khi Leader VÀ toàn bộ ISR đã ghi xong).</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để không mất dữ liệu dù 1 Broker đột ngột sập, mình cấu hình bộ 3 chuẩn Production: <b><code>replication.factor = 3</code></b> (1 Leader + 2 Follower ở 3 AZ khác nhau), <b><code>min.insync.replicas = 2</code></b>, và ở Producer bắt buộc đặt <b><code>acks = all (-1)</code></b> để chỉ báo thành công khi cả Leader và các bản sao đồng bộ (ISR) đã ghi xong."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đặt <code>acks = 1</code> mặc định cho giao dịch thanh toán</div>
+                <p>Producer gửi tin <code>PaymentSuccess</code> tới Broker Leader. Leader vừa ghi xong vào RAM/đĩa của riêng mình liền báo OK cho Producer — 10ms sau Broker Leader cháy ổ cứng trước khi kịp nhân bản sang Follower → Mất vĩnh viễn giao dịch đó!</p>
+              </div>
+              <ul>
+                <li><b>Khi đổi sang <code>acks = all</code> + <code>min.insync.replicas = 2</code>:</b> Ít nhất 2 máy chủ độc lập đã ghi xong tin đó mới báo thành công → An toàn tuyệt đối dù 1 máy chết hẳn!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Nhớ bộ 3: <code>RF = 3</code> · <code>min.insync.replicas = 2</code> · <code>acks = all</code>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q06 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q06</span><span class="qa-q">Consumer Lag là gì? Xử lý khi Consumer xử lý chậm hoặc gặp Poison Pill message?</span><span class="qa-tags"><span class="chip">Operations</span><span class="chip">DLQ</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Consumer Lag</b> = (Offset mới nhất Producer ghi) − (Offset Consumer đang đọc). Lag tăng dần nghĩa là Consumer xử lý chậm hơn tốc độ Producer đẩy vào.</p>
-          <ul>
-            <li><b>Cách xử lý Lag:</b> Tăng số Consumer (tới tối đa bằng số Partition), xử lý theo batch (batch DB insert), tối ưu code consumer hoặc tăng thêm Partition (cẩn thận nếu phụ thuộc key hash).</li>
-            <li><b>Poison Pill (Message lỗi định dạng làm crash loop):</b> Đừng để consumer retry vô hạn chặn cả Partition! Dùng <b>Retry Topic</b> (chờ 1m → 5m) rồi đẩy sang <b>Dead-Letter Topic (DLT/DLQ)</b> kèm alert để kỹ sư kiểm tra và replay sau.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>Consumer Lag</b> là khoảng cách giữa tin mới nhất Producer vừa ghi và vị trí Consumer đang đọc (tin tồn đọng). Khi Lag tăng, mình tăng số Consumer (tối đa bằng số Partition), gom xử lý theo batch hoặc tối ưu DB. Còn nếu gặp 1 tin lỗi định dạng (<b>Poison Pill</b>) làm Consumer crash lặp lại mãi, mình đẩy sang <b>Retry Topic</b> rồi đưa vào <b>Dead-Letter Topic (DLT)</b> kèm alert để không kẹt cả Partition."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: 1 tin nhắn bị sai JSON làm 100.000 tin phía sau đứng im suốt 2 tiếng!</div>
+                <p>Tin ở Offset #500 bị thiếu field gây lỗi <code>JsonException</code>. Consumer cứ thử đọc #500 → crash → restart → đọc lại #500 → không bao giờ qua nổi #501!</p>
+              </div>
+              <ul>
+                <li><b>Giải pháp:</b> Bắt lỗi deserialize/nghiệp vụ, thử lại tối đa 3 lần qua Retry Topic, sau đó đẩy tin #500 sang <b>Dead-Letter Topic (DLT)</b> và Commit Offset #500 để Consumer đi tiếp xử lý #501..#100.000 bình thường!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Không bao giờ để vòng lặp retry vô hạn chặn đứng cả Partition trên Production.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q07 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q07</span><span class="qa-q">So sánh nhanh Kafka vs RabbitMQ vs Azure Service Bus — Khi nào chọn cái nào?</span><span class="qa-tags"><span class="chip">Comparison</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Mình chọn <b>Kafka</b> cho dữ liệu dòng chảy cực lớn (Streaming, Logs, Analytics, CDC) hoặc cần đọc lại (Replay). Chọn <b>RabbitMQ</b> cho bài toán hàng đợi tác vụ vừa và cần định tuyến linh hoạt (Topic/Delay Exchange) dễ tự host. Còn nếu team dùng hệ sinh thái Microsoft Azure và muốn PaaS không phải tự vận hành server thì <b>Azure Service Bus</b> là lựa chọn số 1."</div>
           <div class="sd-table-wrap">
             <table class="sd-table">
               <thead><tr><th>Tiêu chí</th><th>Apache Kafka</th><th>RabbitMQ</th><th>Azure Service Bus</th></tr></thead>
               <tbody>
-                <tr><td><b>Mô hình</b></td><td>Distributed Commit Log (Pull)</td><td>Smart Broker / Dumb Consumer (Push)</td><td>Managed Enterprise Broker (Azure PaaS)</td></tr>
-                <tr><td><b>Throughput</b></td><td>Cực lớn (hàng trăm nghìn – triệu msg/s)</td><td>Trung bình – Cao (vài chục nghìn msg/s)</td><td>Cao, tự động scale theo tier</td></tr>
-                <tr><td><b>Lưu &amp; Replay</b></td><td><b>Có</b> (lưu theo ngày/GB, đọc lại tùy ý)</td><td>Không (Ack xong là xóa)</td><td>Không (hỗ trợ DLQ &amp; Scheduled)</td></tr>
-                <tr><td><b>Tính năng nổi bật</b></td><td>Event Streaming, CDC, Analytics, Log</td><td>Routing phức tạp (Topic/Headers Exchange), Delay</td><td>FIFO Sessions, Duplicate Detection, Managed không cần vận hành</td></tr>
+                <tr><td><b>Throughput</b></td><td>Hàng trăm nghìn – triệu msg/s</td><td>Vài chục nghìn msg/s</td><td>Cao, Managed PaaS trên Azure</td></tr>
+                <tr><td><b>Lưu &amp; Replay</b></td><td><b>Có</b> (lưu theo ngày/GB)</td><td>Không (Ack xong là xóa)</td><td>Không (có DLQ &amp; Scheduled)</td></tr>
+                <tr><td><b>Điểm mạnh</b></td><td>Event Streaming, CDC, Replay</td><td>Routing phức tạp, tự host gọn</td><td>FIFO Sessions, Dedup, ít công vận hành</td></tr>
               </tbody>
             </table>
           </div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Chọn Broker cho dự án 5 người vs Sàn TMĐT 500 người</div>
+                <p>1. <b>App 5–10 dev gửi email, xuất hóa đơn, sync hợp đồng:</b> Dùng <b>RabbitMQ</b> hoặc <b>Azure Service Bus</b> (gọn nhẹ, triển khai trong 15 phút, có sẵn Retry/DLQ).<br>
+                2. <b>Thu thập 50.000 sự kiện click/giây đổ về Data Warehouse + Real-time Analytics:</b> Bắt buộc dùng <b>Kafka</b>.</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Câu chốt:</b> Chọn công cụ vừa tầm bài toán — đừng mang cụm Kafka 3 Zookeeper/KRaft đi chỉ để gửi vài trăm email mỗi ngày!</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>

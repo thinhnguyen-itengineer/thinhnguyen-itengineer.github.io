@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Skills Vault (SQLite) — Ôn Phỏng Vấn</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/system-design.css">
+  <script src="../../assets/vendor/lucide.min.js" defer></script>
+  <script src="../../assets/js/sd-page.js" defer></script>
+  <script src="../../assets/js/ai-skills.js" defer></script>
+</head>
+<body class="sd-standalone">
+<main class="sd-doc">
+  <div class="sd-bar">
+    <nav class="sd-crumb" aria-label="Breadcrumb">
+      <button type="button" data-sd-back="ai-sdlc">AI - SDLC</button>
+      <span>/</span>
+      <span class="cur">AI Skills</span>
+    </nav>
+    <a href="../backend/dotnet.html" class="btn" data-page="pages/backend/dotnet.html" data-view="backend"><i data-lucide="braces" class="i"></i> Sang Backend</a>
+  </div>
+
+  <section id="aiSkillsApp" class="ask-app">
+    <!-- Hero with Integrated Primary Actions -->
+    <section class="sd-hero ask-hero">
+      <div class="sd-hero-copy">
+        <span class="sd-eyebrow"><i data-lucide="puzzle" class="i"></i> AI Skills Directory</span>
+        <h1>Kho AI Skills cá nhân</h1>
+        <p>Lưu trữ mô tả, tình huống sử dụng, link tải và lệnh cài đặt các <b>AI Agent Skills</b>. Dữ liệu đọc/ghi trực tiếp bằng <b>SQLite</b> (<code>interview/data/ai-skills.sqlite</code>).</p>
+        <div class="ask-hero-status">
+          <span class="ask-status-dot" aria-hidden="true"></span>
+          <span id="askDbStatus">Đang tải SQLite...</span>
+          <span class="ask-status-sep" aria-hidden="true">·</span>
+          <span id="askCount">0 skills</span>
+        </div>
+      </div>
+
+      <div class="ask-hero-actions">
+        <button type="button" class="ask-btn primary" id="askToggleFormBtn">
+          <i data-lucide="plus" class="i"></i>
+          <span>Thêm Skill</span>
+        </button>
+        <div class="ask-db-group" role="group" aria-label="Thao tác file SQLite">
+          <button type="button" class="ask-btn" id="askSaveSqliteBtn" title="Lưu dữ liệu SQLite hiện tại ra file ai-skills.sqlite">
+            <i data-lucide="download" class="i"></i>
+            <span>Lưu .sqlite</span>
+          </button>
+          <button type="button" class="ask-btn" id="askUploadSqliteBtn" title="Tải lên file .sqlite / .db có sẵn">
+            <i data-lucide="upload" class="i"></i>
+            <span>Tải lên</span>
+          </button>
+          <button type="button" class="ask-btn icon-only" id="askReloadBtn" title="Đồng bộ lại từ file gốc trong dự án" aria-label="Đồng bộ lại từ file gốc">
+            <i data-lucide="rotate-ccw" class="i"></i>
+          </button>
+        </div>
+        <input type="file" id="askUploadInput" accept=".sqlite,.db,.sqlite3" hidden>
+      </div>
+    </section>
+
+    <!-- Collapsible Add / Edit Skill Panel -->
+    <div class="ask-form-wrap" id="askFormWrap" hidden>
+      <div class="ask-form-hd">
+        <div class="ask-form-title-grp">
+          <span class="ask-form-ic"><i data-lucide="sparkles" class="i"></i></span>
+          <div>
+            <h3 id="askFormTitle">Thêm AI Skill mới</h3>
+            <p>Tự động lưu vào SQLite ngay khi bấm Lưu; xuất file <code>.sqlite</code> bất cứ lúc nào.</p>
+          </div>
+        </div>
+        <button type="button" class="ask-icon-btn" id="askCancelBtn" aria-label="Đóng form"><i data-lucide="x" class="i"></i></button>
+      </div>
+      <form id="askForm" class="ask-form">
+        <input type="hidden" id="askId" value="">
+        <div class="ask-form-grid">
+          <label class="ask-field">
+            <span>Tên Skill <em>*</em></span>
+            <input type="text" id="askName" required placeholder="VD: UI UX Pro Max, Graphify...">
+          </label>
+          <label class="ask-field">
+            <span>Tác giả / Repo owner</span>
+            <input type="text" id="askAuthor" placeholder="VD: nextlevelbuilder, addyosmani...">
+          </label>
+          <label class="ask-field">
+            <span>Danh mục</span>
+            <select id="askCategory">
+              <option value="UI / UX">UI / UX</option>
+              <option value="Workflow">Workflow</option>
+              <option value="Codebase Graph">Codebase Graph</option>
+              <option value="Backend / DB">Backend / DB</option>
+              <option value="Security">Security</option>
+              <option value="Testing">Testing</option>
+              <option value="Tổng hợp">Tổng hợp</option>
+            </select>
+          </label>
+          <label class="ask-field">
+            <span>Đánh giá / Lượng sao</span>
+            <input type="text" id="askStars" placeholder="VD: Official · High ★">
+          </label>
+          <label class="ask-field ask-span-2">
+            <span>Link tải / GitHub Repository <em>*</em></span>
+            <input type="url" id="askUrl" required placeholder="https://github.com/...">
+          </label>
+          <label class="ask-field ask-span-2">
+            <span>Lệnh cài đặt nhanh</span>
+            <input type="text" id="askCmd" placeholder="VD: npx skills add ... hoặc uv tool install ...">
+          </label>
+          <label class="ask-field ask-span-2">
+            <span>Mô tả ngắn gọn <em>*</em></span>
+            <textarea id="askSummary" rows="2" required placeholder="Skill này giúp AI làm tốt việc gì?"></textarea>
+          </label>
+          <label class="ask-field ask-span-2">
+            <span>Khi nào cần sử dụng? <em>*</em></span>
+            <textarea id="askWhen" rows="2" required placeholder="Tình huống thực tế nào trong dự án nên gọi skill này?"></textarea>
+          </label>
+          <label class="ask-field ask-span-2">
+            <span>Tags (cách nhau bằng dấu phẩy)</span>
+            <input type="text" id="askTags" placeholder="VD: UI/UX, React, Refactor, TDD">
+          </label>
+        </div>
+        <div class="ask-form-ft">
+          <button type="button" class="ask-btn ghost" id="askCancelBtn2">Hủy</button>
+          <button type="submit" class="ask-btn primary"><i data-lucide="check" class="i"></i> Lưu vào SQLite</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Clean Search & Category Filter Bar -->
+    <div class="ask-controls">
+      <div class="ask-search">
+        <i data-lucide="search" class="i"></i>
+        <input type="search" id="askSearch" placeholder="Tìm skill theo tên, mô tả, tình huống sử dụng, tag..." autocomplete="off">
+      </div>
+      <div class="ask-cats" id="askCats" role="tablist" aria-label="Lọc theo danh mục"></div>
+    </div>
+
+    <!-- Skills Grid -->
+    <div class="ask-grid" id="askList"></div>
+
+    <!-- Toast -->
+    <div class="ask-toast" id="askToast" role="status" aria-live="polite"></div>
+  </section>
+</main>
+</body>
+</html>

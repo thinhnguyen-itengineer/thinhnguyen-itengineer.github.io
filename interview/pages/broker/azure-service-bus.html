@@ -28,7 +28,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="cloud-cog" class="i"></i> Message Broker · Azure Service Bus Playbook</span>
       <h1>Bộ 10 câu hỏi Azure Service Bus (Đầy đủ theo chuẩn Enterprise)</h1>
-      <p>Giải đáp chi tiết toàn bộ 10 câu hỏi từ bộ đề <b>Azure Service Bus</b>: Queue vs Topic/Subscription, Message Sessions (FIFO), Dead-Letter Queue, Claim-Check cho message lớn, Retry Policy, Duplicate Detection và so sánh với RabbitMQ / Kafka / Event Grid.</p>
+      <p>Trả lời trực diện theo văn phong phỏng vấn Senior (Queue vs Topic, Sessions FIFO, DLQ, Claim-Check, Peek-Lock, Dedup), kèm sơ đồ và mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới mỗi câu trả lời.</p>
     </div>
   </section>
 
@@ -53,7 +53,6 @@
             <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
           </marker>
         </defs>
-        <!-- Left: Queue -->
         <rect x="18" y="16" width="320" height="158" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
         <text x="178" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Queue (Point-to-Point · 1-to-1)</text>
         <rect x="34" y="74" width="70" height="44" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
@@ -66,7 +65,6 @@
         <path d="M 224 96 L 248 96" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-asb-ok)"/>
         <text x="178" y="152" text-anchor="middle" font-size="9.5" fill="var(--muted)">Mỗi message chỉ được 1 Consumer xử lý (Command/Job)</text>
 
-        <!-- Right: Topic -->
         <rect x="360" y="16" width="382" height="158" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
         <text x="551" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Topic &amp; Subscriptions (Pub/Sub · 1-to-N)</text>
         <rect x="378" y="74" width="76" height="44" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
@@ -80,55 +78,113 @@
         <path d="M 454 96 L 476 96" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-asb)"/>
         <path d="M 556 88 L 590 68" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-asb-ok)"/>
         <path d="M 556 104 L 590 112" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-asb-ok)"/>
-        <text x="551" y="152" text-anchor="middle" font-size="9.5" fill="var(--muted)">1 Event phát ra → nhiều Subscription nhận bản sao theo SQL/Correlation Filter</text>
+        <text x="551" y="152" text-anchor="middle" font-size="9.5" fill="var(--muted)">1 Event phát ra → nhiều Subscription nhận bản sao theo Filter</text>
       </svg>
       <figcaption>Hình 1: Phân biệt Queue (1-to-1) và Topic/Subscription (1-to-N + Filter) trong Azure Service Bus</figcaption>
     </figure>
 
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
         <summary><span class="qa-no">Q01</span><span class="qa-q">Azure Service Bus (ASB) là gì? Dùng trong dự án nào?</span><span class="qa-tags"><span class="chip">Enterprise PaaS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Azure Service Bus</b> là dịch vụ <b>Enterprise Message Broker quản lý hoàn toàn (Fully Managed PaaS)</b> trên Microsoft Azure. Dùng để tách rời (decouple) các microservices, đảm bảo truyền tin tin cậy cao cho các giao dịch nghiệp vụ quan trọng (đơn hàng, thanh toán, hóa đơn, đồng bộ ERP) mà team không phải tự vận hành server broker.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Azure Service Bus là dịch vụ <b>Message Broker PaaS quản lý hoàn toàn</b> trên Azure. Mình dùng ASB để tách rời các microservices trong các nghiệp vụ quan trọng cần độ tin cậy cao (đơn hàng, thanh toán, đồng bộ hóa đơn/ERP) mà không phải tốn công cài đặt hay bảo trì cluster broker như RabbitMQ hay Kafka."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Hệ thống kiểm toán / Doanh nghiệp chạy trên Azure Functions &amp; AKS</div>
+                <p>Khi kiểm toán viên bấm xuất báo cáo tài chính 500 trang, API chính chỉ mất 20ms đẩy job vào Azure Service Bus rồi trả về thông báo đang xử lý; một Azure Function Worker tự động thức dậy xử lý ngầm và báo lại qua SignalR khi xong!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Chạy trên Azure + cần tin cậy cao + ít người vận hành hạ tầng → dùng <b>Azure Service Bus</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q02</span><span class="qa-q">Phân biệt Queue và Topic/Subscription trong Azure Service Bus? Khi nào dùng loại nào?</span><span class="qa-tags"><span class="chip">Queue vs Topic</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Queue (Point-to-Point — 1-to-1):</b> Mỗi message chỉ được xử lý bởi <b>duy nhất 1 consumer</b> (dù có nhiều worker cùng lắng nghe để chia tải — <i>Competing Consumers</i>). <i>Dùng cho Command/Job:</i> "Tạo hóa đơn PDF", "Gửi SMS OTP".</li>
-            <li><b>Topic &amp; Subscription (Pub/Sub — 1-to-N):</b> 1 Publisher gửi vào Topic → mỗi Subscription nhận 1 bản sao độc lập (có thể lọc bằng <b>SQL Filter / Correlation Filter</b>, VD chỉ nhận đơn <code>Amount &gt; 1000</code>). <i>Dùng cho Domain Event:</i> <code>OrderCompleted</code> phát cho cả Billing, Loyalty, Warehouse.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>Queue</b> là mô hình 1-1 (Point-to-Point): mỗi tin nhắn chỉ có đúng 1 Worker nhận xử lý, rất hợp để giao việc (Command/Job). Còn <b>Topic &amp; Subscription</b> là mô hình 1-N (Pub/Sub): 1 sự kiện phát ra thì nhiều service đăng ký các Subscription riêng đều nhận được bản sao độc lập, lại có thể gắn bộ lọc SQL/Correlation Filter."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Gửi Email OTP (Queue) vs Sự kiện Đơn hàng hoàn tất (Topic)</div>
+                <p>1. <b>Queue <code>send-otp</code>:</b> Có 5 Worker cùng nghe, nhưng 1 tin OTP chỉ được gửi đúng 1 lần bởi 1 Worker.<br>
+                2. <b>Topic <code>order-events</code>:</b> Gắn 2 Subscription: <code>sub-loyalty</code> (nhận mọi đơn để cộng điểm) và <code>sub-vip-gift</code> (gắn SQL Filter <code>Amount &gt; 5000000</code> chỉ nhận đơn lớn để tặng quà VIP)!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Mẹo nhớ:</b> Giao 1 việc cụ thể → <b>Queue</b>. Thông báo sự kiện cho nhiều bên → <b>Topic/Subscription</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q03 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q03</span><span class="qa-q">Message Session trong Azure Service Bus là gì và dùng để làm gì?</span><span class="qa-tags"><span class="chip">Sessions</span><span class="chip">FIFO</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Message Session</b> cho phép gom các message liên quan bằng cùng một <b><code>SessionId</code></b> (VD <code>SessionId = OrderId</code>). ASB sẽ <b>khóa độc quyền toàn bộ session đó cho 1 Consumer duy nhất</b> tại một thời điểm, đảm bảo:</p>
-          <ul>
-            <li>Xử lý đúng thứ tự <b>FIFO</b> theo từng nhóm nghiệp vụ (<code>Created → Paid → Shipped</code> của cùng 1 đơn hàng), trong khi các đơn hàng khác vẫn được nhiều worker xử lý song song!</li>
-            <li>Cho phép lưu <b>Session State</b> nhỏ đi kèm session và làm <i>Request-Reply pattern</i>.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>Message Session</b> cho phép gom nhóm các message có chung <code>SessionId</code> (như <code>OrderId</code>). ASB sẽ khóa độc quyền toàn bộ session đó cho 1 Consumer xử lý tuần tự theo đúng thứ tự <b>FIFO</b>, trong khi các session khác vẫn chạy song song trên nhiều Worker — giải quyết bài toán vừa giữ thứ tự vừa không làm chậm toàn hệ thống."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đồng bộ thay đổi nhân sự từ BambooHR sang hệ thống hợp đồng</div>
+                <p>Nhân viên A vừa được Tạo hồ sơ → Cập nhật phòng ban → Ký hợp đồng. Nếu 3 tin này chạy song song không theo thứ tự, bước Ký hợp đồng có thể lỗi vì hồ sơ chưa kịp tạo!</p>
+              </div>
+              <ul>
+                <li><b>Giải pháp:</b> Đặt <code>SessionId = EmployeeId</code> → mọi sự kiện của nhân viên A chạy tuần tự đúng thứ tự, trong khi nhân viên B, C, D vẫn được xử lý song song bình thường!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> <code>Message Session</code> = <b>FIFO theo từng nhóm <code>SessionId</code></b> + hỗ trợ lưu <b>Session State</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q04 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q04</span><span class="qa-q">Dead-Letter Queue (DLQ) trong ASB hoạt động thế nào &amp; cách xử lý message trong DLQ?</span><span class="qa-tags"><span class="chip">DLQ</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Mỗi Queue và Subscription trong ASB đều có sẵn 1 <b>sub-queue DLQ</b> (<code>queue-name/$deadletterqueue</code>). Message rơi vào DLQ khi: vượt quá <code>MaxDeliveryCount</code> (mặc định 10 lần lỗi), hết hạn TTL (khi bật <code>DeadLetteringOnMessageExpiration</code>), lỗi evaluate Subscription Filter, hoặc app chủ động gọi <code>DeadLetterMessageAsync(reason)</code>.</p>
-          <p><b>Quy trình xử lý DLQ chuẩn Production:</b> Gắn <b>Azure Monitor Alert</b> khi <code>DeadLetterMessageCount &gt; 0</code> → đọc lý do (<code>DeadLetterReason</code> / <code>ErrorDescription</code>) → sửa bug hoặc data lỗi → dùng <b>Service Bus Explorer</b> hoặc tool nội bộ <b>Resubmit (Replay)</b> lại vào Queue chính (hoặc archive nếu là tin rác).</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Mỗi Queue và Subscription trong ASB đều có sẵn một <b>sub-queue DLQ</b> đi kèm. Tin nhắn tự động rơi vào đây khi vượt quá số lần thử lại (<code>MaxDeliveryCount</code>, mặc định 10), hết hạn TTL hoặc bị code đẩy vào. Trên Production, mình gắn Azure Monitor Alert khi DLQ &gt; 0, xem trường <code>DeadLetterReason</code> để sửa lỗi rồi dùng Service Bus Explorer đẩy lại vào Queue chính."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Dịch vụ xuất hóa đơn bị lỗi NullReference với một khách hàng thiếu mã số thuế</div>
+                <p>ASB thử giao lại 10 lần không được bèn tự động chuyển tin đó vào <code>invoice-queue/$deadletterqueue</code> kèm lý do <i>MaxDeliveryCountExceeded</i>.</p>
+              </div>
+              <ul>
+                <li>Alert bắn về Slack cho team → Dev bổ sung mã số thuế cho khách hàng → Vào <b>Service Bus Explorer</b> bấm <b>Resubmit</b> để đẩy tin từ DLQ chạy lại thành công mà không mất đơn!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "DLQ là lưới an toàn cuối cùng — nhưng phải gắn Alert theo dõi chứ không để tin chết nằm im trong đó."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q05 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q05</span><span class="qa-q">ASB hỗ trợ kiểu message nào &amp; xử lý Message kích thước lớn (Large Messages) thế nào?</span><span class="qa-tags"><span class="chip">Claim-Check</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Body của ASB là mảng byte (<code>BinaryData</code> — thường serialize JSON, Protobuf, Avro, XML) kèm Application Properties (metadata để lọc filter). Giới hạn kích thước: <b>Standard tier: 256 KB</b>; <b>Premium tier: lên tới 100 MB</b> (khuyên vẫn giữ nhỏ &lt; 1MB để tối ưu throughput).</p>
-          <div class="qa-tip"><b>Xử lý Message lớn (Claim-Check Pattern):</b> Upload file/payload lớn (PDF, ảnh, báo cáo 50MB) lên <b>Azure Blob Storage</b> trước, rồi chỉ gửi đường dẫn <b>Blob URI / Reference ID</b> (vài trăm bytes) qua Azure Service Bus. Consumer nhận tin xong sẽ tải file từ Blob về xử lý!</div>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "ASB lưu payload dạng nhị phân (<code>BinaryData</code> — thường dùng JSON/Protobuf) với giới hạn <b>256KB</b> ở bản Standard và tối đa <b>100MB</b> ở bản Premium. Tuy nhiên best practice dù dùng bản nào cũng không nên nhét file nặng vào Broker, mà dùng <b>Claim-Check Pattern</b>: upload file lên <b>Azure Blob Storage</b> rồi chỉ gửi link Blob URI qua Service Bus."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Worker cần xử lý file Excel/PDF báo cáo nặng 35MB</div>
+                <p>Nếu gửi thẳng 35MB vào bản Standard sẽ văng lỗi <i>MessageSizeExceededException</i> ngay lập tức.</p>
+              </div>
+              <ul>
+                <li><b>Áp dụng Claim-Check:</b> Producer upload file lên Azure Blob (<code>reports/2026/r1.xlsx</code>) → Gửi 1 message JSON 200 bytes chứa <code>{ "blobUrl": "..." }</code> vào ASB → Worker nhận message rồi tải từ Blob về xử lý!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Thuật ngữ ăn điểm:</b> <b>Claim-Check Pattern</b> (giống gửi hành lý lấy thẻ giữ đồ, chỉ đưa thẻ qua hàng đợi).</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -138,57 +194,108 @@
       <small>Vận hành an toàn và chọn đúng công cụ trên Azure</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q06 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q06</span><span class="qa-q">Làm sao đảm bảo message xử lý đúng thứ tự (FIFO) trong Azure Service Bus?</span><span class="qa-tags"><span class="chip">FIFO</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Mặc định nếu có nhiều consumer chạy song song, thứ tự có thể bị đảo (Worker 2 xử lý tin #2 xong trước Worker 1 xử lý tin #1). Để đảm bảo <b>FIFO chuẩn</b>:</p>
-          <ul>
-            <li>Bật <b><code>RequiresSession = true</code></b> khi tạo Queue/Subscription.</li>
-            <li>Gán chung <b><code>SessionId</code></b> cho các message cần giữ thứ tự (VD <code>CustomerId</code> hoặc <code>OrderId</code>).</li>
-            <li>Dùng <code>ServiceBusSessionProcessor</code> (hỗ trợ <code>MaxConcurrentCallsPerSession = 1</code>) và không bật Partitioning không tương thích.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Mặc định nếu chạy nhiều Worker song song, thứ tự tin có thể bị đảo. Để đảm bảo <b>FIFO chuẩn</b> trong ASB, mình phải bật <b><code>RequiresSession = true</code></b> khi tạo Queue/Subscription, gán cùng <b><code>SessionId</code></b> cho nhóm tin cần giữ thứ tự, và đọc bằng <code>ServiceBusSessionProcessor</code> với <code>MaxConcurrentCallsPerSession = 1</code>."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Cập nhật trạng thái đơn hàng (Mới → Đang giao → Hoàn tất)</div>
+                <p>Không bật Session: Worker 1 nhận tin "Mới" (chạy mất 200ms), Worker 2 nhận tin "Hoàn tất" (chạy 20ms) → Đơn bị ghi trạng thái sai thành "Mới" đè lên "Hoàn tất"!</p>
+              </div>
+              <ul>
+                <li>Bật <code>RequiresSession = true</code> + gán <code>SessionId = OrderId</code> + <code>MaxConcurrentCallsPerSession = 1</code> → Đảm bảo 100% tin sau chỉ chạy sau khi tin trước của đơn đó đã <code>CompleteMessageAsync()</code>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Lưu ý kỹ thuật:</b> <code>RequiresSession</code> chỉ bật được lúc <b>tạo mới</b> Queue/Subscription, không sửa được sau khi đã tạo!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q07 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q07</span><span class="qa-q">Thiết kế kiến trúc Event-Driven với Azure Service Bus như thế nào?</span><span class="qa-tags"><span class="chip">EDA</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Kết hợp <b>Transactional Outbox Pattern</b> ở Producer (lưu DB + bảng Outbox cùng 1 transaction) → Worker đẩy Event lên <b>ASB Topic</b> theo chuẩn <b>CloudEvents</b> (kèm <code>CorrelationId</code>, <code>EventType</code>, <code>SchemaVersion</code>) → Các Microservices đăng ký <b>Subscription riêng có Correlation Filter</b> → Xử lý bất đồng bộ với <b>Idempotent Consumer</b> + <b>DLQ Alerting</b>.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Một kiến trúc Event-Driven chuẩn trên ASB gồm 4 mảnh ghép: Producer dùng <b>Transactional Outbox</b> để không mất tin lúc lưu DB → Đẩy lên <b>ASB Topic</b> kèm <code>CorrelationId</code> → Các Service đích dùng <b>Subscription riêng có Filter</b> để chỉ nhận đúng tin mình cần → Consumer xử lý với <b>Idempotency</b> và giám sát <b>DLQ</b>."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Quy trình ký hợp đồng điện tử giữa HR và Ứng viên</div>
+                <p>Khi hợp đồng chuyển trạng thái <code>Signed</code>, <code>ContractService</code> lưu DB + ghi bảng Outbox → Worker đẩy event <code>ContractSigned</code> lên Topic → <code>NotificationService</code> gửi PDF qua email, <code>PayrollService</code> mở tài khoản lương, và <code>AuditService</code> lưu log lưu trữ!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Outbox + Topic/Subscription + CorrelationId + Idempotent Consumer là bộ khung hoàn chỉnh nhất cho EDA.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q08 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q08</span><span class="qa-q">Retry Policy &amp; Peek-Lock mode trong Azure Service Bus hoạt động ra sao?</span><span class="qa-tags"><span class="chip">Retry</span><span class="chip">Peek-Lock</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Peek-Lock (Mặc định, An toàn):</b> Consumer khóa tạm message (<code>LockDuration</code>, VD 60s; SDK hỗ trợ tự động gia hạn <code>MaxAutoLockRenewalDuration</code>). Xử lý xong gọi <code>CompleteMessageAsync()</code>; nếu lỗi gọi <code>AbandonMessageAsync()</code> (tăng <code>DeliveryCount</code> để retry) hoặc đợi hết lock. Quá <code>MaxDeliveryCount</code> → tự đẩy vào DLQ.</li>
-            <li><b>Retry 2 tầng:</b> (1) <b>SDK Transport Retry</b> (Exponential Backoff cho lỗi mạng tạm thời tới ASB); (2) <b>Application Delayed Retry</b> (nếu lỗi downstream DB/API: gửi lại bằng <b>Scheduled Messages</b> với <code>ScheduledEnqueueTime</code> sau 1p, 5p, 15p để không chặn queue!).</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Ở chế độ <b>Peek-Lock</b> (mặc định, an toàn), Consumer khóa tạm tin nhắn (VD 60s, SDK tự gia hạn nếu xử lý lâu). Làm xong mới gọi <code>CompleteMessageAsync()</code>; nếu lỗi gọi <code>Abandon</code> để thử lại tới <code>MaxDeliveryCount</code> rồi vào DLQ. Về Retry mình chia 2 tầng: SDK tự retry lỗi mạng tạm thời, và dùng <b>Scheduled Messages</b> nếu cần đợi 1–15 phút khi dịch vụ đích bảo trì."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Worker gọi API thuế bị lỗi 503, nếu retry ngay 10 lần trong 1 giây sẽ văng vào DLQ oan!</div>
+                <p>Khi gặp lỗi tạm thời của bên thứ 3, thay vì gọi <code>Abandon</code> liên tục làm hết 10 lượt trong 2 giây:</p>
+              </div>
+              <ul>
+                <li>Worker chủ động gọi <code>ScheduleMessageAsync(msg, DateTimeOffset.UtcNow.AddMinutes(5))</code> (hẹn 5 phút sau mới hiện lại trên Queue) rồi <code>Complete</code> tin hiện tại! Nhờ đó vừa không chặn Queue, vừa đợi bên thuế hồi phục!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo thực chiến:</b> Kết hợp <b><code>ScheduledEnqueueTime</code></b> của ASB để làm Exponential Backoff Delay cực mượt!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q09 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q09</span><span class="qa-q">Xử lý tình huống Message bị Duplicate hoặc Mất message thế nào?</span><span class="qa-tags"><span class="chip">Idempotency</span><span class="chip">Dedup</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Chống Duplicate ở tầng Broker:</b> Bật <b><code>RequiresDuplicateDetection = true</code></b> + đặt <code>DuplicateDetectionHistoryTimeWindow</code> (VD 10 phút–7 ngày) và luôn gán <b><code>MessageId</code> xác định</b> ở Producer (VD <code>order-123-paid</code>). ASB tự động bỏ qua mọi tin trùng <code>MessageId</code> trong cửa sổ đó.</li>
-            <li><b>Chống Duplicate ở tầng Consumer (Bắt buộc!):</b> Vì ngoài cửa sổ dedup hoặc khi consumer crash sau khi lưu DB nhưng trước khi gọi <code>Complete</code> vẫn có thể nhận tin lặp → Consumer luôn phải <b>Idempotent</b> (lưu bảng <code>ProcessedMessages(MessageId PK)</code> trong cùng DB transaction).</li>
-            <li><b>Chống mất tin:</b> Dùng <b>Peek-Lock</b> (không dùng Receive-and-Delete), <b>Transactional Outbox</b> ở Producer, và bật <b>Zone Redundancy / Geo-Disaster Recovery</b> trên Premium tier.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để chống trùng tin, mình bật <b><code>RequiresDuplicateDetection = true</code></b> trên ASB kèm gán <b><code>MessageId</code> cố định</b> (Broker tự lọc trùng trong cửa sổ thời gian cấu hình), NHƯNG quan trọng hơn vẫn phải làm <b>Idempotent Consumer</b> (lưu bảng <code>ProcessedMessages</code>) phòng trường hợp hết cửa sổ dedup hoặc crash lúc chưa Complete. Để chống mất tin thì dùng Peek-Lock + Outbox + Zone Redundancy."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Producer gửi tin thanh toán đơn #555 hai lần vì mạng chập chờn</div>
+                <p>Cả 2 lần Producer đều gán <code>MessageId = "pay-555"</code>. Vì đã bật <code>RequiresDuplicateDetection = true</code> (cửa sổ 10 phút), ASB tự động vứt bỏ bản gửi lần 2 ngay ở cửa vào!</p>
+              </div>
+              <ul>
+                <li>Ở phía Consumer, dù có nhận lại do hết LockDuration trước khi kịp gọi <code>Complete</code>, Consumer kiểm tra bảng <code>ProcessedMessages</code> thấy <code>"pay-555"</code> đã xử lý rồi nên bỏ qua an toàn.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Bảo vệ 2 lớp: <b>Broker Dedup (MessageId)</b> + <b>Consumer Idempotency</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q10 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q10</span><span class="qa-q">So sánh Azure Service Bus với RabbitMQ, Kafka và Azure Event Grid — Khi nào chọn ASB?</span><span class="qa-tags"><span class="chip">Comparison</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Chọn Azure Service Bus:</b> Khi hệ thống chạy trên Azure (.NET/Enterprise), cần <b>độ tin cậy giao dịch cao</b> (tài chính, đơn hàng), cần sẵn <b>FIFO Sessions, Duplicate Detection, Scheduled Messages, DLQ</b> và muốn <b>Managed PaaS</b> không tốn nhân lực vận hành cluster.</li>
-            <li><b>Chọn Azure Event Grid:</b> Cho <b>reactive serverless events nhẹ</b> (VD: có file mới upload lên Blob → kích hoạt Azure Function), không cần FIFO hay transaction nặng.</li>
-            <li><b>Chọn Kafka / Azure Event Hubs:</b> Cho <b>Big Data / Telemetry / Event Streaming</b> hàng trăm nghìn – triệu events/giây và cần lưu log replay.</li>
-            <li><b>Chọn RabbitMQ:</b> Khi cần chạy multi-cloud/on-premise, muốn tự chủ tối đa hoặc cần định tuyến AMQP phức tạp.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Trên Azure có 3 dịch vụ dễ nhầm: <b>Azure Service Bus</b> cho nghiệp vụ doanh nghiệp cần FIFO/DLQ/Độ tin cậy cao; <b>Azure Event Grid</b> cho sự kiện phản ứng nhẹ (như có file mới lên Blob thì gọi Azure Function); còn <b>Azure Event Hubs / Kafka</b> cho Big Data Streaming triệu event/giây. Nếu cần chạy đa đám mây/on-premise thì chọn <b>RabbitMQ</b>."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Chọn dịch vụ Azure cho 3 luồng trong cùng 1 hệ thống</div>
+                <p>1. Khách upload ảnh đại diện lên Blob → Kích hoạt Function resize ảnh: dùng <b>Azure Event Grid</b> (rẻ, phản ứng tức thì).<br>
+                2. Khách đặt hàng &amp; thanh toán → Gửi lệnh trừ kho, xuất hóa đơn: dùng <b>Azure Service Bus</b> (tin cậy, DLQ, FIFO).<br>
+                3. Thu thập hàng triệu dòng telemetry từ thiết bị IoT: dùng <b>Event Hubs / Kafka</b>.</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Phân biệt rõ Messaging có đảm bảo nghiệp vụ (Service Bus) vs Event Notification nhẹ (Event Grid) vs Big Data Streaming (Event Hubs/Kafka)."</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>

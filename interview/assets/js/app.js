@@ -1180,7 +1180,7 @@ Chỉ báo ĐẠT khi mọi bước của đợt đều ✅ trong ${progress} (�
   const navBeDd = $("#navBackend"), navBeBtn = $("#navBeBtn");
   const navDataDd = $("#navDataBroker"), navDataBtn = $("#navDataBtn");
   const navPerfBtn = $("#navPerfBtn");
-  const navCultureBtn = $("#navCultureBtn"), navFeBtn = $("#navFeBtn");
+  const navCultureBtn = $("#navCultureBtn"), navFeBtn = $("#navFeBtn"), navAiSkillsBtn = $("#navAiSkillsBtn");
   const aiView = $("#aiSdlcView"), sysView = $("#systemDesignView");
   const sdCache = new Map();
   let curSdPage = "approach.html";
@@ -1199,7 +1199,8 @@ Chỉ báo ĐẠT khi mọi bước của đợt đều ✅ trong ${progress} (�
     "tools/git": { url: "pages/tools/git.html", view: "data-broker" },
     "performance": { url: "pages/performance/index.html", view: "performance" },
     "frontend": { url: "pages/frontend/index.html", view: "frontend" },
-    "culture": { url: "pages/culture/index.html", view: "culture" }
+    "culture": { url: "pages/culture/index.html", view: "culture" },
+    "ai-skills": { url: "pages/ai-skills/index.html", view: "ai-skills" }
   };
 
   function closeAllDd(){
@@ -1220,6 +1221,7 @@ Chỉ báo ĐẠT khi mọi bước của đợt đều ✅ trong ${progress} (�
     navPerfBtn?.classList.toggle("active", view === "performance");
     navFeBtn?.classList.toggle("active", view === "frontend");
     navCultureBtn?.classList.toggle("active", view === "culture");
+    navAiSkillsBtn?.classList.toggle("active", view === "ai-skills");
     closeAllDd();
   }
 
@@ -1243,6 +1245,9 @@ Chỉ báo ĐẠT khi mọi bước của đợt đều ✅ trong ${progress} (�
       buildPageToc(sysView);
       paintIcons();
       wireSdLinks();
+      if (typeof window.initAiSkillsPage === "function" && sysView.querySelector("#aiSkillsApp")) {
+        window.initAiSkillsPage(sysView);
+      }
       scrollTo({top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
     } catch (err) {
       // Fallback an toàn nếu mở trực tiếp qua file:// (trình duyệt chặn fetch CORS)
@@ -1390,6 +1395,7 @@ Chỉ báo ĐẠT khi mọi bước của đợt đều ✅ trong ${progress} (�
   if (navPerfBtn) navPerfBtn.onclick = () => loadModularPage("pages/performance/index.html", "performance", "performance");
   if (navCultureBtn) navCultureBtn.onclick = () => loadModularPage("pages/culture/index.html", "culture", "culture");
   if (navFeBtn) navFeBtn.onclick = () => loadModularPage("pages/frontend/index.html", "frontend", "frontend");
+  if (navAiSkillsBtn) navAiSkillsBtn.onclick = () => loadModularPage("pages/ai-skills/index.html", "ai-skills", "ai-skills");
 
   function bindDdToggle(dd, btn, backToAi=false){
     if (!dd || !btn) return;

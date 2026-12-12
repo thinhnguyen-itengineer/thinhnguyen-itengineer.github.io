@@ -28,7 +28,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="table-2" class="i"></i> Database · SQL Server &amp; Scale Playbook</span>
       <h1>SQL Server Tuning, Locking &amp; Thiết kế DB trăm triệu dòng</h1>
-      <p>Gộp toàn bộ bộ câu hỏi <b>SQL Server</b>, <b>Thiết kế Database 100M+ records</b> và các câu hỏi thực chiến (<b>Index</b>, <b>Execution Plan</b>, <b>Lock khi 2 user cùng sửa 1 record</b>, <b>Transaction Isolation Levels</b>) — giải thích dễ hiểu, có sơ đồ B-Tree minh họa.</p>
+      <p>Trả lời trực diện theo văn phong phỏng vấn Senior (Index, Execution Plan, Lock 2 users, Isolation Levels, DB 100M+ dòng), kèm sơ đồ B-Tree và mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới mỗi câu trả lời.</p>
     </div>
   </section>
 
@@ -46,14 +46,14 @@
     </div>
 
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
         <summary><span class="qa-no">Q01</span><span class="qa-q">Đánh Index có mấy loại? Phân biệt Clustered Index và Non-Clustered Index?</span><span class="qa-tags"><span class="chip">Index</span><span class="chip">B-Tree</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Các loại Index chính trong SQL Server:</b> Clustered, Non-Clustered, Unique, Composite (nhiều cột), Covering (dùng <code>INCLUDE</code>), Filtered (có <code>WHERE</code>), Full-Text (tìm kiếm văn bản) và Columnstore (phân tích OLAP hàng trăm triệu dòng).</p>
-
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Điểm khác biệt cốt lõi là <b>Clustered Index quyết định thứ tự lưu vật lý của dữ liệu thật</b> nên mỗi bảng chỉ có tối đa 1 cái (giống như thứ tự trang sách). Còn <b>Non-Clustered Index</b> là cấu trúc riêng lưu giá trị cột + con trỏ trỏ về bảng gốc nên 1 bảng có thể có nhiều cái (giống mục lục cuối sách). Ngoài ra thực tế mình hay dùng thêm <b>Covering Index (INCLUDE)</b>, <b>Composite</b>, <b>Unique</b>, <b>Filtered</b> và <b>Columnstore</b>."</div>
           <figure class="sd-figure">
             <svg class="sd-diagram" viewBox="0 0 760 215" role="img" aria-label="So sánh cấu trúc Clustered Index và Non-Clustered Index (Key Lookup)">
-              <!-- Clustered -->
               <rect x="18" y="16" width="352" height="184" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
               <text x="194" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Clustered Index (Tối đa 1 / bảng)</text>
               <rect x="134" y="54" width="120" height="28" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
@@ -66,9 +66,8 @@
               <rect x="210" y="114" width="142" height="46" rx="7" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.4"/>
               <text x="281" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ok)">Leaf = DATA THẬT</text>
               <text x="281" y="149" text-anchor="middle" font-size="9.5" fill="var(--muted)">Id=2 | Name | Email...</text>
-              <text x="194" y="185" text-anchor="middle" font-size="10" fill="var(--muted)">Sắp xếp vật lý dữ liệu bảng theo Key (như số trang sách)</text>
+              <text x="194" y="185" text-anchor="middle" font-size="10" fill="var(--muted)">Sắp xếp vật lý dữ liệu bảng theo Key</text>
 
-              <!-- Non-Clustered -->
               <rect x="390" y="16" width="352" height="184" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
               <text x="566" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Non-Clustered Index (Nhiều / bảng)</text>
               <rect x="506" y="54" width="120" height="28" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
@@ -81,51 +80,109 @@
               <rect x="616" y="114" width="112" height="46" rx="7" fill="var(--accent-soft)" stroke="var(--warn)"/>
               <text x="672" y="133" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--warn)">Key Lookup</text>
               <text x="672" y="149" text-anchor="middle" font-size="9" fill="var(--muted)">Về bảng gốc lấy cột</text>
-              <text x="566" y="185" text-anchor="middle" font-size="10" fill="var(--muted)">Như mục lục cuối sách; dùng INCLUDE(...) để tránh Key Lookup!</text>
+              <text x="566" y="185" text-anchor="middle" font-size="10" fill="var(--muted)">Dùng INCLUDE(...) để tránh Key Lookup!</text>
             </svg>
             <figcaption>Hình 1: Clustered Index lưu trực tiếp dữ liệu tại nút lá vs Non-Clustered lưu con trỏ trỏ về bảng gốc</figcaption>
           </figure>
-
-          <div class="qa-tip"><b>Mẹo tránh Key Lookup:</b> Dùng <b>Covering Index</b> (<code>CREATE INDEX IX_Orders_User ON Orders(UserId) INCLUDE (Total, Status)</code>) để SQL lấy đủ cột ngay tại Leaf của Non-Clustered Index mà không phải nhảy về Clustered Index!</div>
+          <div class="qa-tip"><b>Mẹo tránh Key Lookup:</b> Dùng <b>Covering Index</b> (<code>CREATE INDEX IX_Orders_User ON Orders(UserId) INCLUDE (Total, Status)</code>) để SQL lấy đủ cột ngay tại Non-Clustered Index mà không phải nhảy về bảng gốc!</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Trang "Lịch sử đơn hàng của tôi" chạy chậm dù đã đánh Index trên UserId</div>
+                <p>Query chạy: <code>SELECT OrderCode, TotalAmount, Status FROM Orders WHERE UserId = 101</code>. Dù có Non-Clustered Index trên <code>UserId</code>, nếu khách có 500 đơn hàng thì SQL phải thực hiện <b>500 lần Key Lookup</b> nhảy về Clustered Index để lấy 3 cột kia!</p>
+              </div>
+              <ul>
+                <li><b>Cách xử lý:</b> Tạo Covering Index: <code>CREATE INDEX IX_Orders_User ON Orders(UserId) INCLUDE (OrderCode, TotalAmount, Status)</code>.</li>
+                <li><b>Kết quả:</b> SQL chỉ đọc đúng Index là đủ dữ liệu trả về, bỏ hoàn toàn bước Key Lookup, giảm Logical Reads từ vài nghìn xuống còn vài trang!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Cách nói khi PV:</b> "Nếu thấy Execution Plan báo Key Lookup tốn Cost cao, em thường dùng <code>INCLUDE</code> để biến nó thành Covering Index."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q02</span><span class="qa-q">Index hoạt động thế nào (B-Tree) &amp; khi nào Index KHÔNG được dùng?</span><span class="qa-tags"><span class="chip">SARGable</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Index dùng cấu trúc <b>B-Tree (Balanced Tree)</b> giúp tìm kiếm trong độ phức tạp <b>O(log N)</b> — với bảng 10 triệu dòng chỉ cần đọc ~3–4 trang (page) thay vì quét toàn bộ bảng (Table Scan).</p>
-          <p><b>4 lỗi kinh điển khiến SQL bỏ qua Index (Non-SARGable):</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Index dùng cấu trúc cây cân bằng <b>B-Tree</b> nên tìm trên bảng 10 triệu dòng chỉ mất độ phức tạp <b>O(log N)</b> (đọc tầm 3–4 trang đĩa). Tuy nhiên SQL sẽ bỏ qua Index và quét cả bảng nếu câu query viết dạng <b>Non-SARGable</b> như bọc hàm lên cột, dùng <code>LIKE '%abc'</code>, lệch kiểu dữ liệu gây ép kiểu ngầm, hoặc <code>OR</code> khác cột."</div>
+          <p><b>4 lỗi kinh điển cần tránh để giữ Index hoạt động:</b></p>
           <ul>
-            <li>Bọc hàm lên cột có index: <code>WHERE YEAR(CreatedAt) = 2026</code> ❌ → Sửa thành <code>WHERE CreatedAt &gt;= '2026-01-01' AND CreatedAt &lt; '2027-01-01'</code> ✅.</li>
-            <li><code>LIKE '%abc'</code> (dấu <code>%</code> ở đầu).</li>
-            <li>Lệch kiểu dữ liệu gây <b>Implicit Conversion</b> (cột <code>VARCHAR</code> nhưng truyền tham số <code>NVARCHAR</code>).</li>
-            <li>Dùng <code>OR</code> trên 2 cột khác nhau không có index phù hợp.</li>
+            <li><b>Bọc hàm lên cột:</b> <code>WHERE YEAR(CreatedAt) = 2026</code> ❌ → Sửa thành <code>WHERE CreatedAt &gt;= '2026-01-01' AND CreatedAt &lt; '2027-01-01'</code> ✅.</li>
+            <li><b>Wildcard ở đầu:</b> <code>LIKE '%gmail.com'</code> ❌ (không tra từ điển theo chữ cái đầu được).</li>
+            <li><b>Implicit Conversion:</b> Cột là <code>VARCHAR</code> nhưng code truyền tham số <code>NVARCHAR</code> → SQL phải ép kiểu từng dòng nên mất Index!</li>
+            <li><b>Dùng <code>OR</code> khác cột</b> hoặc tính toán trực tiếp trên cột (<code>Price * 1.1 &gt; 100</code>).</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Báo cáo doanh thu tháng 12 bị chậm 8 giây dù cột OrderDate đã có Index</div>
+                <p>Dev viết trong Stored Procedure: <code>WHERE MONTH(OrderDate) = 12 AND YEAR(OrderDate) = 2026</code>.</p>
+              </div>
+              <ul>
+                <li>Vì bọc hàm <code>MONTH()</code> và <code>YEAR()</code> quanh cột <code>OrderDate</code>, SQL không thể dùng B-Tree Index Seek mà phải quét toàn bộ 5 triệu dòng để tính hàm cho từng dòng!</li>
+                <li>Đổi lại thành <code>WHERE OrderDate &gt;= '2026-12-01' AND OrderDate &lt; '2027-01-01'</code> → SQL chuyển sang <b>Index Seek</b>, chạy xong trong <b>15ms</b>.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Từ khóa ghi điểm:</b> Nhắc tới thuật ngữ <b>SARGable</b> (Search Argument-able) và <b>Implicit Conversion</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q03 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q03</span><span class="qa-q">Composite Index là gì? Quy tắc thứ tự cột (Leftmost Prefix)?</span><span class="qa-tags"><span class="chip">Composite Index</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Composite Index</b> là index tạo trên nhiều cột cùng lúc, VD: <code>(TenantId, Status, CreatedAt)</code>.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Composite Index là 1 index gộp nhiều cột, và nguyên tắc sống còn khi thiết kế là <b>Leftmost Prefix</b>: index trên <code>(A, B, C)</code> chỉ phục vụ tốt khi query lọc từ trái sang phải có chứa <code>A</code>. Khi sắp xếp cột, mình luôn đặt <b>cột so sánh bằng (<code>=</code>) lên trước, cột so sánh khoảng (<code>&gt;, &lt;, BETWEEN</code>) ra sau</b>."</div>
           <ul>
-            <li><b>Quy tắc Leftmost Prefix:</b> Index trên <code>(A, B, C)</code> hỗ trợ tốt cho <code>(A)</code>, <code>(A, B)</code>, <code>(A, B, C)</code> — nhưng <b>KHÔNG tối ưu</b> nếu chỉ lọc theo <code>(B)</code> hoặc <code>(C)</code> mà thiếu <code>A</code>.</li>
-            <li><b>Quy tắc sắp xếp cột (Equality → Range):</b> Đặt cột so sánh bằng (<code>=</code>) và có độ chọn lọc cao (high selectivity) lên trước, cột so sánh khoảng (<code>&gt;</code>, <code>&lt;</code>, <code>BETWEEN</code>) ra sau cùng!</li>
+            <li><b>Leftmost Prefix:</b> Index <code>(TenantId, Status, CreatedAt)</code> dùng được cho <code>(TenantId)</code>, <code>(TenantId, Status)</code>, và cả 3 cột — nhưng <b>không seek được</b> nếu query chỉ có <code>WHERE Status = 'Paid'</code>.</li>
+            <li><b>Equality → Range:</b> Đặt cột <code>=</code> lên trước để thu hẹp tập dữ liệu ngay từ gốc cây, rồi mới tới cột khoảng ngày/giá.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Query lọc đơn hàng của 1 Shop theo khoảng thời gian</div>
+                <p>Query: <code>SELECT * FROM Orders WHERE ShopId = 88 AND Status = 'SHIPPED' AND CreatedAt &gt;= '2026-12-01'</code>.</p>
+              </div>
+              <ul>
+                <li>Nếu đặt <code>(CreatedAt, ShopId, Status)</code>: <code>CreatedAt</code> là khoảng ngày (Range) nên có hàng triệu đơn trong tháng 12 của mọi shop nằm rải rác, index kém hiệu quả.</li>
+                <li>Đặt đúng thứ tự <b><code>(ShopId, Status, CreatedAt)</code></b>: SQL nhảy thẳng vào đúng <code>ShopId = 88</code> → đúng nhánh <code>SHIPPED</code> → rồi quét dải ngày rất nhỏ ở cuối!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Quy tắc nhớ:</b> <i>"Bằng trước — Khoảng sau, Chọn lọc cao trước — Chọn lọc thấp sau."</i></div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q04 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q04</span><span class="qa-q">Index Fragmentation &amp; Statistics là gì? Tối ưu Insert/Update/Delete trên bảng có nhiều Index?</span><span class="qa-tags"><span class="chip">Maintenance</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>Fragmentation</b> là tình trạng các trang dữ liệu bị phân mảnh rời rạc do Insert/Update (nhất là dùng GUID ngẫu nhiên), xử lý bằng <code>REORGANIZE</code> (5–30%) hoặc <code>REBUILD</code> (&gt;30%). Còn <b>Statistics</b> là thống kê phân phối dữ liệu giúp SQL chọn đúng Execution Plan; nếu Statistics cũ thì query có thể chậm đột ngột. Để tối ưu ghi, mình phải xóa index thừa và gom batch ghi."</div>
           <ul>
-            <li><b>Index Fragmentation (Phân mảnh):</b> Do Insert/Update/Delete (đặc biệt khi dùng <code>NEWID()</code> GUID ngẫu nhiên làm Clustered Key) gây <b>Page Split</b> làm các trang dữ liệu nằm rời rạc.
-              <br><i>Xử lý:</i> Kiểm tra bằng <code>sys.dm_db_index_physical_stats</code>; phân mảnh <b>5–30% → <code>REORGANIZE</code></b> (online, nhẹ), <b>&gt; 30% → <code>REBUILD</code></b> (dùng <code>ONLINE = ON</code> nếu Enterprise) và dùng <code>NEWSEQUENTIALID()</code> / <code>BIGINT IDENTITY</code> làm Clustered Key.</li>
-            <li><b>Statistics:</b> Chứa biểu đồ phân phối dữ liệu (Histogram) giúp Query Optimizer ước lượng số dòng trả về để chọn Index Seek hay Scan. Statistics lỗi thời → chọn sai Plan → query chậm đột ngột (cập nhật bằng <code>UPDATE STATISTICS</code>).</li>
-            <li><b>Tối ưu ghi trên bảng nhiều Index:</b> Mỗi lần Insert/Update phải cập nhật <b>tất cả</b> index → xóa index thừa/trùng lặp, gom batch ghi bằng <code>SqlBulkCopy</code> / TVP, dùng Filtered Index cho dữ liệu active.</li>
+            <li><b>Chống phân mảnh từ gốc:</b> Dùng <code>BIGINT IDENTITY</code> hoặc <code>NEWSEQUENTIALID()</code> / UUIDv7 làm Clustered Key thay vì <code>NEWID()</code> ngẫu nhiên gây Page Split liên tục.</li>
+            <li><b>Bảo trì định kỳ:</b> Chạy job kiểm tra <code>sys.dm_db_index_physical_stats</code> và cập nhật <code>UPDATE STATISTICS</code> cho bảng biến động lớn.</li>
+            <li><b>Tối ưu ghi:</b> Mỗi câu <code>INSERT/UPDATE</code> phải cập nhật mọi Index trên bảng → loại bỏ index trùng lặp, dùng <code>SqlBulkCopy</code> / TVP khi nạp dữ liệu lớn.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đêm qua mới import 2 triệu dòng, sáng ra API tìm kiếm bỗng chậm gấp 10 lần</div>
+                <p>Bảng <code>AuditLogs</code> vừa được nạp thêm 2 triệu dòng mới, nhưng SQL chưa kịp chạy Auto Update Statistics nên Query Optimizer vẫn tưởng bảng chỉ có 10.000 dòng và chọn sai plan (Nested Loops thay vì Hash Match).</p>
+              </div>
+              <ul>
+                <li><b>Cách xử lý:</b> Chạy <code>UPDATE STATISTICS AuditLogs WITH FULLSCAN;</code> → SQL cập nhật lại biểu đồ phân phối dữ liệu và chọn lại Execution Plan chuẩn ngay lập tức!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Khi thấy query bỗng dưng chậm bất thường dù code không đổi, hãy kiểm tra <b>Statistics</b> và <b>Index Fragmentation</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -136,86 +193,175 @@
       <small>Các câu hỏi thực chiến cực hay gặp khi hệ thống chịu tải cao</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q05 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q05</span><span class="qa-q">BE nhận quá nhiều requests làm DB chậm → Kiểm tra Execution Plan, Performance Cost &amp; công cụ gì?</span><span class="qa-tags"><span class="chip">Execution Plan</span><span class="chip">Câu hỏi thực chiến</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>1. Công cụ tìm Query chậm:</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Khi DB chậm dưới tải cao, mình sẽ bật <b>Query Store</b> hoặc tra <b>DMVs / <code>sp_WhoIsActive</code></b> để tìm đúng top query ngốn CPU/IO nhiều nhất hoặc đang block nhau (tránh bật Profiler trực tiếp lên Production). Sau đó mình mở <b>Actual Execution Plan</b> đọc từ phải sang trái để tìm các nút Cost cao như Table Scan, Key Lookup hay Spill ra TempDB, kết hợp đo <code>Logical Reads</code>."</div>
           <ul>
-            <li><b>Query Store (Khuyên dùng nhất từ SQL Server 2016+):</b> "Hộp đen máy bay" tự động lưu lịch sử query, CPU/IO, và phát hiện <i>Plan Regression</i> (tự động Force Plan tốt chỉ bằng 1 click).</li>
-            <li><b>Extended Events</b> (nhẹ hơn nhiều so với <b>SQL Server Profiler</b> cũ — Profiler tốn CPU nên tránh bật trực tiếp trên Production!).</li>
-            <li>DMVs như <code>sys.dm_exec_query_stats</code>, <code>sp_WhoIsActive</code> để xem query nào đang ngốn CPU/Reads hoặc đang block nhau.</li>
+            <li><b>Công cụ tìm thủ phạm:</b> <b>Query Store</b> (lưu lịch sử query &amp; hỗ trợ Force Plan tốt), <b>Extended Events</b>, <code>sp_WhoIsActive</code>.</li>
+            <li><b>Các dấu hiệu đỏ trên Execution Plan:</b>
+              <ul>
+                <li><b>Table Scan / Clustered Index Scan</b> (cần Index Seek).</li>
+                <li><b>Key Lookup</b> (cần Covering Index <code>INCLUDE</code>).</li>
+                <li><b>Chấm than vàng (Sort/Hash Spill to TempDB)</b> hoặc <b>Estimated vs Actual Rows lệch xa</b> (cần update Statistics).</li>
+              </ul>
+            </li>
+            <li>Luôn bật <code>SET STATISTICS IO, TIME ON</code> để đo <b>Logical Reads</b> trước và sau khi tối ưu.</li>
           </ul>
-          <p><b>2. Cách đọc Actual Execution Plan (Đọc từ phải sang trái):</b></p>
-          <ul>
-            <li>Soi các nút có <b>Cost % cao nhất</b> và mũi tên dày bất thường (nhiều dòng).</li>
-            <li>Tìm các dấu hiệu đỏ: <b>Table Scan / Clustered Index Scan</b> (quét cả bảng thay vì <i>Index Seek</i>), <b>Key Lookup</b> (cần thêm <code>INCLUDE</code>), <b>Sort / Hash Match Spill to TempDB</b> (chấm than vàng — thiếu RAM/Statistics sai), <b>Estimated vs Actual Rows lệch lớn</b>.</li>
-            <li>Kết hợp <code>SET STATISTICS IO, TIME ON</code> để đo chính xác số <b>Logical Reads</b> (giảm Logical Reads = tăng tốc thật sự).</li>
-          </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: CPU SQL Server vọt lên 98% vào khung giờ cao điểm</div>
+                <p>Bật <code>sp_WhoIsActive</code> thấy 40 session đang chạy cùng 1 câu query lấy danh sách thông báo chưa đọc.</p>
+              </div>
+              <ul>
+                <li>Mở Actual Execution Plan của query đó: thấy nút <b>Clustered Index Scan (Cost 89%)</b> và <b>Logical Reads = 120.000 trang</b> cho mỗi lần gọi!</li>
+                <li>Tạo Filtered Index: <code>CREATE INDEX IX_Notif_Unread ON Notifications(UserId) WHERE IsRead = 0</code>.</li>
+                <li><b>Kết quả:</b> Logical Reads giảm từ 120.000 xuống còn <b>4 trang</b>, CPU DB tụt ngay từ 98% về 12%.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Em đánh giá độ hiệu quả khi tune SQL bằng <b>Logical Reads</b> và <b>Actual Execution Plan</b> chứ không chỉ nhìn thời gian chạy 1 lần ở local."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q06 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q06</span><span class="qa-q">2 Users cùng thao tác sửa 1 Record cùng lúc → Lock thế nào? (Optimistic vs Pessimistic)</span><span class="qa-tags"><span class="chip">Concurrency</span><span class="chip">Câu hỏi thực chiến</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Nếu không khóa sẽ bị <b>Lost Update</b> (User B ghi đè mất thay đổi của User A, hoặc trừ tồn kho âm!). Có 2 chiến lược chuẩn:</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Nếu không xử lý sẽ bị lỗi <b>Lost Update</b> (người sau ghi đè mất dữ liệu người trước hoặc trừ tồn kho âm). Tùy ngữ cảnh mình chọn 1 trong 2 cách: <b>Optimistic Locking</b> (dùng cột <code>Version/RowVersion</code>, không giữ lock DB, phù hợp form sửa ít đụng độ) hoặc <b>Pessimistic Locking</b> (khóa dòng ngay bằng <code>UPDLOCK, ROWLOCK</code> khi tranh chấp cao như trừ tiền ví)."</div>
           <ul>
-            <li><b>1. Optimistic Locking (Khóa lạc quan — Không giữ lock DB lâu):</b> Thêm cột <code>Version (INT)</code> hoặc <code>RowVersion (TIMESTAMP)</code>. Khi update kiểm tra đúng version đã đọc:
+            <li><b>1. Optimistic Locking (Khóa lạc quan):</b>
               <pre><code>UPDATE Products SET Stock = Stock - 1, Version = Version + 1
 WHERE Id = @id AND Version = @expectedVersion AND Stock &gt; 0;
--- Nếu affected_rows == 0 → Báo 409 Conflict hoặc Retry đọc lại!</code></pre>
-              <i>Dùng khi:</i> Tần suất đụng độ thấp–trung bình, cần throughput cao (form chỉnh sửa, giỏ hàng).</li>
-            <li><b>2. Pessimistic Locking (Khóa bi quan — Khóa ngay lúc đọc):</b> Dùng <code>SELECT ... WITH (UPDLOCK, ROWLOCK)</code> trong SQL Server (hoặc <code>SELECT ... FOR UPDATE</code> trong PostgreSQL/MySQL) trong Transaction. User B phải chờ User A commit xong mới đọc/sửa được.
-              <br><i>Dùng khi:</i> Tranh chấp cực cao, bắt buộc tuyệt đối chính xác ngay lập tức (trừ tiền ví, đặt ghế cuối).</li>
+-- Nếu affected_rows == 0 → Trả 409 Conflict hoặc Retry!</code></pre>
+            </li>
+            <li><b>2. Pessimistic Locking (Khóa bi quan):</b> Dùng <code>SELECT ... WITH (UPDLOCK, ROWLOCK)</code> trong Transaction (PostgreSQL là <code>FOR UPDATE</code>) — User B phải đợi User A commit xong mới đọc/sửa được.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: 2 nhân viên kế toán cùng mở sửa 1 Hợp đồng vs 2 khách cùng trừ tiền 1 Ví chung</div>
+                <p>Đây là 2 bài toán khác nhau hoàn toàn về mức độ tranh chấp:</p>
+              </div>
+              <ul>
+                <li><b>Sửa Hợp đồng (Optimistic):</b> Nhân viên A và B cùng mở hợp đồng v1. A lưu trước thành v2. Khi B bấm lưu với điều kiện <code>WHERE Version = 1</code> → 0 dòng được update → App báo <i>"Hợp đồng vừa được người khác cập nhật, vui lòng tải lại!"</i>.</li>
+                <li><b>Trừ tiền Ví (Pessimistic):</b> Dùng Transaction + <code>WITH (UPDLOCK, ROWLOCK)</code> để xếp hàng tuần tự từng giao dịch trên đúng dòng ví đó, đảm bảo số dư không bao giờ âm!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Ít đụng độ → <b>Optimistic (RowVersion)</b>. Tiền bạc / Đụng độ liên tục → <b>Pessimistic (UPDLOCK / FOR UPDATE)</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q07 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q07</span><span class="qa-q">4 Transaction Isolation Levels trong SQL là gì? Bạn thường dùng mức nào?</span><span class="qa-tags"><span class="chip">Transactions</span><span class="chip">Câu hỏi thực chiến</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "SQL chuẩn có 4 mức cô lập tăng dần độ an toàn (và giảm dần hiệu năng): <b>Read Uncommitted → Read Committed → Repeatable Read → Serializable</b>. Thực tế 90% dự án mình dùng mặc định <b>Read Committed</b>, nhưng trên SQL Server mình luôn khuyến nghị bật thêm <b>RCSI (Read Committed Snapshot Isolation)</b> để đọc không chặn ghi như PostgreSQL."</div>
           <div class="sd-table-wrap">
             <table class="sd-table">
               <thead><tr><th>Isolation Level</th><th>Dirty Read</th><th>Non-Repeatable Read</th><th>Phantom Read</th><th>Ghi chú thực tế</th></tr></thead>
               <tbody>
-                <tr><td><b>Read Uncommitted</b></td><td>Có thể bị</td><td>Có thể bị</td><td>Có thể bị</td><td>Giống <code>NOLOCK</code> — đọc cả dữ liệu chưa commit (dễ sai số, chỉ dùng cho report xấp xỉ)</td></tr>
-                <tr><td><b>Read Committed</b></td><td>Chặn</td><td>Có thể bị</td><td>Có thể bị</td><td><b>Mặc định của SQL Server &amp; PostgreSQL</b> — cân bằng tốt nhất cho 90% hệ thống</td></tr>
-                <tr><td><b>Repeatable Read</b></td><td>Chặn</td><td>Chặn</td><td>Có thể bị</td><td>Giữ Shared Lock tới hết transaction (tăng nguy cơ Deadlock)</td></tr>
-                <tr><td><b>Serializable</b></td><td>Chặn</td><td>Chặn</td><td>Chặn</td><td>An toàn tuyệt đối nhưng khóa dải (Range Lock) → chậm nhất</td></tr>
+                <tr><td><b>Read Uncommitted</b></td><td>Có thể bị</td><td>Có thể bị</td><td>Có thể bị</td><td>Giống <code>NOLOCK</code> — đọc cả dữ liệu chưa commit</td></tr>
+                <tr><td><b>Read Committed</b></td><td>Chặn</td><td>Có thể bị</td><td>Có thể bị</td><td><b>Mặc định SQL Server &amp; PostgreSQL</b></td></tr>
+                <tr><td><b>Repeatable Read</b></td><td>Chặn</td><td>Chặn</td><td>Có thể bị</td><td>Giữ lock tới hết transaction (dễ Deadlock hơn)</td></tr>
+                <tr><td><b>Serializable</b></td><td>Chặn</td><td>Chặn</td><td>Chặn</td><td>An toàn tuyệt đối nhưng khóa dải → chậm nhất</td></tr>
               </tbody>
             </table>
           </div>
-          <div class="qa-tip"><b>Điểm cộng Senior SQL Server:</b> Nhắc tới <b><code>READ COMMITTED SNAPSHOT ISOLATION (RCSI)</code></b> — dùng cơ chế Row Versioning trong TempDB giúp <b>người đọc không chặn người ghi, người ghi không chặn người đọc</b> (tương tự MVCC của PostgreSQL), giảm cực mạnh Blocking &amp; Deadlock!</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Phân biệt 3 lỗi đọc dữ liệu (Dirty, Non-Repeatable, Phantom) qua ví dụ ngân hàng</div>
+                <p>Giả sử bạn đang làm báo cáo số dư:</p>
+              </div>
+              <ul>
+                <li><b>Dirty Read:</b> A chuyển 5 triệu nhưng chưa Commit (sau đó bị Rollback lỗi), B dùng <code>NOLOCK</code> đọc thấy có 5 triệu → sai sự thật!</li>
+                <li><b>Non-Repeatable Read:</b> Trong 1 transaction, bạn đọc số dư 2 lần: lần 1 là 10 triệu, ở giữa có người rút 2 triệu rồi Commit, lần 2 bạn đọc lại thấy còn 8 triệu.</li>
+                <li><b>Phantom Read:</b> Lần 1 đếm thấy có 5 đơn hàng mới; ở giữa có người chèn thêm đơn thứ 6 rồi Commit, lần 2 đếm lại thấy 6 đơn!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Bật <b>RCSI</b> trên SQL Server giúp câu <code>SELECT</code> đọc bản snapshot trước khi update nên không bị kẹt chờ câu <code>UPDATE</code>!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q08 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q08</span><span class="qa-q">Deadlock là gì? Cách phát hiện và xử lý Deadlock trong SQL Server?</span><span class="qa-tags"><span class="chip">Deadlock</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Deadlock</b> xảy ra khi Transaction A đang khóa Bảng 1 và chờ Bảng 2, trong khi Transaction B đang khóa Bảng 2 và chờ Bảng 1 → kẹt vĩnh viễn! SQL Server tự phát hiện sau ~5s và giết 1 bên (<i>Deadlock Victim</i> — lỗi 1205) để bên kia chạy tiếp.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Deadlock là khi 2 transaction khóa chéo tài nguyên của nhau và đứng chờ nhau mãi mãi (A giữ bảng 1 đợi bảng 2, B giữ bảng 2 đợi bảng 1). SQL Server sẽ tự giết 1 bên (lỗi 1205). Để xử lý triệt để, mình sẽ: giữ transaction thật ngắn, truy cập bảng theo <b>cùng một thứ tự</b>, tối ưu Index để khóa đúng dòng, bật RCSI và có retry cho lỗi 1205."</div>
           <ul>
-            <li><b>Phát hiện:</b> Xem <b>Deadlock Graph</b> trong Extended Events (<code>system_health</code> session bật sẵn) hoặc SQL Profiler.</li>
-            <li><b>4 cách triệt tiêu Deadlock:</b> (1) Truy cập bảng/dòng theo <b>cùng một thứ tự cố định</b> ở mọi query; (2) Giữ Transaction <b>ngắn nhất có thể</b> (không gọi HTTP API bên ngoài bên trong DB transaction!); (3) Tối ưu Index để khóa đúng 1 dòng thay vì khóa cả bảng; (4) Bật <b>RCSI</b> và viết <b>Retry logic</b> ở Backend cho lỗi 1205.</li>
+            <li><b>Phát hiện:</b> Xem <b>Deadlock Graph</b> trong Extended Events (<code>system_health</code> luôn bật sẵn).</li>
+            <li><b>Tuyệt đối tránh:</b> Không bao giờ gọi HTTP API / gửi email bên trong một DB Transaction đang mở!</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Chuyển tiền qua lại giữa 2 tài khoản cùng lúc gây Deadlock</div>
+                <p>Giao dịch 1: Chuyển tiền từ Ví A → Ví B (khóa dòng A trước, rồi xin khóa dòng B).<br>
+                Giao dịch 2 (cùng mili-giây): Chuyển tiền từ Ví B → Ví A (khóa dòng B trước, rồi xin khóa dòng A).</p>
+              </div>
+              <ul>
+                <li><b>Kết quả:</b> Cả 2 đứng chờ nhau → SQL Server báo lỗi <b>Deadlock Victim (Error 1205)</b>!</li>
+                <li><b>Cách fix cực hay:</b> Luôn sắp xếp <code>AccountId</code> theo thứ tự tăng dần trước khi khóa (<code>min(A, B)</code> khóa trước, <code>max(A, B)</code> khóa sau) → Cả 2 giao dịch đều xin khóa Ví A trước → Không bao giờ khóa chéo được nữa!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Khóa tài nguyên theo <b>thứ tự nhất quán (Consistent Ordering)</b> là cách diệt Deadlock kinh điển nhất.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q09 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q09</span><span class="qa-q">Kinh nghiệm tối ưu hóa Stored Procedure (Parameter Sniffing, SET NOCOUNT ON)?</span><span class="qa-tags"><span class="chip">Stored Proc</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Khi viết hoặc tune Stored Procedure, mình luôn đặt <code>SET NOCOUNT ON</code> để giảm gói tin dư thừa, tránh Cursor/Scalar UDF trong vòng lặp để chuyển sang Set-based, dùng <code>#TempTable</code> thay cho <code>@TableVariable</code> khi dữ liệu lớn, và xử lý <b>Parameter Sniffing</b> bằng <code>OPTION (RECOMPILE)</code> hoặc <code>OPTIMIZE FOR UNKNOWN</code>."</div>
           <ul>
-            <li><b><code>SET NOCOUNT ON</code>:</b> Chặn gửi thông báo "X rows affected" qua mạng sau mỗi câu lệnh.</li>
-            <li><b>Xử lý Parameter Sniffing:</b> SQL cache Execution Plan theo tham số gọi đầu tiên; nếu lần đầu gọi cho user có 2 dòng, lần sau user có 2 triệu dòng dùng lại plan đó sẽ cực chậm → dùng <code>OPTION (RECOMPILE)</code> cho query ít chạy nhưng lệch phân phối lớn, hoặc <code>OPTION (OPTIMIZE FOR UNKNOWN)</code>.</li>
-            <li>Tránh dùng <b>Cursor</b> và <b>Scalar UDF</b> trong <code>SELECT</code>/<code>WHERE</code> (chạy từng dòng cực chậm) — thay bằng <b>Set-based operations</b> (JOIN, CTE, Window Functions) và dùng <code>#TempTable</code> (có statistics) thay vì <code>@TableVariable</code> khi dữ liệu &gt; 100 dòng.</li>
+            <li><b>Parameter Sniffing là gì?</b> SQL Server biên dịch và cache Execution Plan dựa trên tham số của lần chạy <b>đầu tiên</b>. Nếu lần 1 chạy cho khách hàng nhỏ (5 dòng), SQL chọn Index Seek + Nested Loop; lần 2 chạy cho khách lớn (2 triệu dòng) lại dùng nhầm Plan cũ đó nên chậm thê thảm!</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Stored Procedure xuất báo cáo cho nhiều Tenant (công ty nhỏ 10 dòng vs tập đoàn 5 triệu dòng)</div>
+                <p>Sáng sớm công ty nhỏ chạy báo cáo trước → SQL cache Plan dạng <i>Nested Loops</i>. Trưa tập đoàn lớn bấm xuất báo cáo → dùng lại Plan đó mất tới <b>45 giây</b>!</p>
+              </div>
+              <ul>
+                <li><b>Cách fix:</b> Gắn thêm <code>OPTION (RECOMPILE)</code> vào câu query báo cáo đó (vì chỉ chạy vài lần mỗi phút nhưng dữ liệu lệch nhau quá lớn) → SQL tự chọn Plan <i>Hash Match</i> tối ưu cho tập đoàn, chạy còn <b>1.2 giây</b>.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Biết giải thích <b>Parameter Sniffing</b> và khi nào dùng <code>#TempTable</code> (có Statistics) vs <code>@TableVariable</code> là điểm cộng rất mạnh cho Senior SQL.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q10 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q10</span><span class="qa-q">Dùng Cache (Redis) giảm tải DB khi nào là hợp lý?</span><span class="qa-tags"><span class="chip">Caching</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Hợp lý khi dữ liệu <b>đọc cực nhiều, ít thay đổi (Read-heavy)</b> và chấp nhận độ trễ nhất quán vài giây–phút (VD: danh mục sản phẩm, profile, bảng xếp hạng, cấu hình). <b>KHÔNG</b> dùng cache làm nguồn sự thật duy nhất cho dữ liệu tài chính/số dư đòi hỏi ACID tuyệt đối.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Mình chỉ đưa lên Redis Cache khi dữ liệu có tính chất <b>đọc cực nhiều, ít thay đổi (Read-heavy)</b> và chấp nhận được độ trễ nhất quán vài giây đến vài phút (như danh mục, cấu hình, profile). Còn dữ liệu đòi hỏi ACID tuyệt đối như số dư ví hoặc trừ tồn kho thật thì DB vẫn là nguồn sự thật cuối cùng."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Website tin tức / Học tập vs Ví thanh toán</div>
+                <p>1. <b>Nên Cache:</b> Trang danh sách khóa học, bài viết, thông tin user profile (10.000 lượt đọc mới có 1 lượt sửa) → Đặt lên Redis Cache giúp giảm 95% query vào SQL.<br>
+                2. <b>Không dùng Cache làm nguồn chính:</b> Kiểm tra số dư trước khi rút tiền → Bắt buộc kiểm tra và trừ trực tiếp trong Transaction của Database.</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Câu chốt:</b> "Cache để tăng tốc đọc và giảm tải DB, không thay thế tính toàn vẹn ACID của Database."</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -226,64 +372,135 @@ WHERE Id = @id AND Version = @expectedVersion AND Stock &gt; 0;
       <small>Tư duy Data Architecture cấp độ Senior / Staff</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q11 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q11</span><span class="qa-q">Thiết kế tổng thể Database để xử lý 100M+ bản ghi hiệu quả &amp; chọn SQL hay NoSQL?</span><span class="qa-tags"><span class="chip">Large Scale</span><span class="chip">SQL vs NoSQL</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Chọn Relational (SQL) hay NoSQL?</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "100 triệu dòng không phải là quá lớn với SQL (PostgreSQL/SQL Server) nếu đánh Index, chọn kiểu dữ liệu gọn và Partitioning chuẩn. Mình sẽ chọn <b>SQL</b> cho giao dịch cốt lõi cần ACID/JOIN, và dùng <b>NoSQL</b> (MongoDB/Cassandra/Elasticsearch) cho logs, tìm kiếm full-text hoặc dữ liệu phi cấu trúc — tức mô hình <b>Polyglot Persistence</b>."</div>
           <ul>
-            <li><b>Relational (PostgreSQL / SQL Server / MySQL):</b> Khi cần <b>ACID transactions</b>, quan hệ rõ ràng, báo cáo JOIN linh hoạt (E-commerce Orders, Banking, ERP). SQL hiện đại chạy trăm triệu – vài tỷ dòng hoàn toàn mượt nếu đánh Index &amp; Partition chuẩn!</li>
-            <li><b>NoSQL (MongoDB / Cassandra / DynamoDB / Elasticsearch):</b> Khi schema biến đổi liên tục, cần <b>ghi cực lớn (Write-heavy logs/IoT/time-series)</b> hoặc scale ngang toàn cầu dễ dàng. Thực tế Senior hay dùng <b>Polyglot Persistence</b> (SQL cho giao dịch lõi + Redis cho cache + Elasticsearch cho tìm kiếm).</li>
+            <li><b>Tối ưu Storage:</b> Chọn đúng kiểu dữ liệu nhỏ nhất (<code>INT/BIGINT</code>, <code>DECIMAL</code>, tránh lạm dụng <code>NVARCHAR(MAX)</code>), bật Page Compression, dùng ID tăng dần theo thời gian (<b>UUIDv7 / Snowflake ID</b>) để tránh phân mảnh Index.</li>
           </ul>
-          <p><b>Tối ưu Storage &amp; Schema hỗ trợ Scale-out:</b> Chọn đúng kiểu dữ liệu nhỏ nhất (<code>INT</code>/<code>BIGINT</code>, <code>DECIMAL</code>, <code>DATE</code> thay vì <code>NVARCHAR(MAX)</code>), bật <b>Page/Row Compression</b>, tránh khóa ngoại chéo sang bảng cực lớn khi chuẩn bị sharding, dùng ID phân tán có thứ tự thời gian (<b>UUIDv7 / Snowflake ID</b>) thay vì auto-increment cục bộ.</p>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Thiết kế hệ thống E-commerce có 200 triệu đơn hàng và 500 triệu dòng log hành vi</div>
+                <p>Không nhét tất cả vào 1 loại DB duy nhất:</p>
+              </div>
+              <ul>
+                <li><b>PostgreSQL / SQL Server:</b> Lưu Đơn hàng, Thanh toán, Tồn kho (cần ACID tuyệt đối, chia Partition theo tháng).</li>
+                <li><b>Elasticsearch:</b> Đồng bộ sản phẩm &amp; đơn hàng sang để tìm kiếm mờ/lọc nhiều tiêu chí trong 20ms.</li>
+                <li><b>ClickHouse / Cassandra / S3 Parquet:</b> Lưu 500 triệu dòng log click chuột để phân tích hành vi.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Thuật ngữ ăn điểm:</b> <b>Polyglot Persistence</b> (dùng đúng loại DB cho đúng loại dữ liệu).</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q12 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q12</span><span class="qa-q">Partitioning vs Sharding khác nhau gì? Khi nào áp dụng từng kỹ thuật?</span><span class="qa-tags"><span class="chip">Partitioning</span><span class="chip">Sharding</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>Partitioning</b> là chia nhỏ 1 bảng lớn thành nhiều phần nhưng vẫn nằm <b>trên cùng 1 DB Server</b> (thường chia theo tháng/năm để query nhanh và xóa dữ liệu cũ tức thì). Còn <b>Sharding</b> là tách dữ liệu ra <b>nhiều DB Server độc lập</b> khi 1 máy chủ đã kịch trần CPU/IOPS. Sharding rất phức tạp nên mình chỉ làm sau khi đã tối ưu Index, Cache, Read Replica và Partitioning."</div>
           <ul>
-            <li><b>Table Partitioning (Trong CÙNG 1 DB Server):</b> Chia 1 bảng 200 triệu dòng thành nhiều phân vùng nhỏ theo tháng/năm (Range Partitioning theo <code>CreatedAt</code>).
-              <br><i>Lợi ích:</i> <b>Partition Pruning</b> (chỉ quét đúng tháng cần tìm), và <b>xóa dữ liệu cũ tức thì trong 1ms</b> bằng <code>SWITCH / DROP PARTITION</code> thay vì chạy <code>DELETE</code> khóa bảng hàng giờ!</li>
-            <li><b>Sharding (Chia dữ liệu ra NHIỀU DB Server độc lập):</b> Khi 1 máy chủ DB đã kịch trần CPU/Disk/Write IOPS. Chọn <b>Shard Key</b> phân bổ đều (VD <code>TenantId</code> hoặc <code>UserId</code>) để tránh <i>Hot Shard</i>. <i>Lưu ý:</i> Sharding rất phức tạp (mất JOIN &amp; Transaction chéo shard) → chỉ làm sau khi đã tối ưu Index, Read Replica, Cache và Partitioning!</li>
+            <li><b>Partitioning:</b> Tận dụng <i>Partition Pruning</i> (chỉ quét đúng phân vùng tháng cần tìm) và xóa dữ liệu cũ trong 1ms bằng <code>DROP/SWITCH PARTITION</code>.</li>
+            <li><b>Sharding:</b> Phải chọn <b>Shard Key</b> phân bổ đều (như <code>TenantId</code>, <code>UserId</code>) để tránh dồn hết tải vào 1 shard (Hot Shard).</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Xóa 50 triệu dòng Log cũ hơn 1 năm mà không làm treo DB</div>
+                <p>Nếu chạy <code>DELETE FROM Logs WHERE CreatedAt &lt; '2025-12-01'</code> trên 1 bảng không Partition, SQL sẽ khóa bảng và ghi đầy Transaction Log suốt nhiều giờ!</p>
+              </div>
+              <ul>
+                <li><b>Khi dùng Range Partitioning theo tháng:</b> Mỗi tháng là 1 partition riêng (<code>Logs_2025_11</code>, <code>Logs_2025_12</code>...).</li>
+                <li>Muốn xóa toàn bộ dữ liệu tháng 11/2025, chỉ cần chạy 1 lệnh <code>DROP TABLE Logs_2025_11</code> (hoặc <code>SWITCH</code>) → hoàn tất trong <b>1 mili-giây</b>, không khóa bảng chính!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Partitioning giúp quản lý &amp; đọc bảng lớn mượt trên 1 server; Sharding dùng để scale ngang khi 1 server hết chịu nổi."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q13 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q13</span><span class="qa-q">Khi nào dùng Materialized View (PostgreSQL) / Indexed View (SQL Server)?</span><span class="qa-tags"><span class="chip">Analytics</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Dùng khi có các truy vấn báo cáo/dashboard <b>tính toán tổng hợp nặng</b> (<code>SUM</code>, <code>COUNT</code>, <code>GROUP BY</code> trên hàng chục triệu dòng) nhưng đọc nhiều hơn ghi:</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "View thường chỉ là câu lệnh SQL lưu sẵn, mỗi lần gọi vẫn phải tính lại từ đầu. Khi có những màn hình Dashboard/Báo cáo phải <code>SUM/COUNT/GROUP BY</code> trên hàng chục triệu dòng mà không cần real-time từng giây, mình dùng <b>Materialized View</b> (lưu cứng kết quả đã tính sẵn xuống đĩa) để đọc ra trong vài mili-giây."</div>
           <ul>
-            <li><b>Indexed View (SQL Server):</b> Tự động cập nhật đồng bộ mỗi khi bảng gốc thay đổi → đọc tức thì nhưng làm chậm thao tác ghi.</li>
-            <li><b>Materialized View (PostgreSQL):</b> Lưu sẵn kết quả xuống đĩa và làm mới định kỳ bằng <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> (không khóa luồng đọc!).</li>
+            <li><b>Indexed View (SQL Server):</b> Tự động cập nhật đồng bộ mỗi khi bảng gốc đổi → đọc tức thì nhưng làm chậm thao tác ghi.</li>
+            <li><b>Materialized View (PostgreSQL):</b> Chủ động làm mới định kỳ bằng <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> (không khóa người đọc).</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Trang Dashboard Giám đốc xem Tổng doanh thu theo từng Tỉnh/Thành mỗi sáng</div>
+                <p>Mỗi lần Giám đốc F5 lại chạy <code>SUM(Total) ... GROUP BY City</code> trên 30 triệu đơn hàng mất 10 giây.</p>
+              </div>
+              <ul>
+                <li>Tạo <b>Materialized View</b> tính sẵn bảng tổng hợp doanh thu theo ngày/tỉnh, đặt cronjob 15 phút refresh 1 lần.</li>
+                <li>Khi mở Dashboard, API chỉ <code>SELECT * FROM mv_daily_revenue</code> (chỉ có 63 dòng!) → phản hồi trong <b>2ms</b>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Đánh đổi độ tươi vài phút để đổi lấy tốc độ đọc báo cáo tăng hàng nghìn lần.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q14 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q14</span><span class="qa-q">Xử lý Backup &amp; Restore cho Database lớn không gây Downtime như thế nào?</span><span class="qa-tags"><span class="chip">Backup / DR</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để backup DB lớn mà không làm chậm hay sập app đang chạy, mình áp dụng chiến lược 3 lớp (<b>Full + Differential + Transaction Log</b> để hỗ trợ Point-in-Time Recovery), kết hợp chạy backup trên <b>Secondary Read Replica</b> hoặc dùng <b>Storage Snapshot</b> ở tầng Cloud. Và quan trọng nhất là phải định kỳ diễn tập Restore thử."</div>
           <ul>
-            <li><b>Chiến lược 3 lớp (Full + Differential + Transaction Log):</b> Full Backup hàng tuần, Differential hàng đêm, Transaction Log mỗi 5–15 phút → hỗ trợ <b>PITR (Point-in-Time Recovery)</b> khôi phục chính xác tới từng giây trước khi gặp sự cố!</li>
-            <li><b>Không gây Downtime:</b> Bật <b>Copy-Only / Online Backup</b> chạy trên <b>Secondary Read Replica</b> (Always On Availability Groups) hoặc dùng <b>Storage Snapshot</b> (AWS RDS / Azure SQL) để không làm chậm Primary. Luôn định kỳ diễn tập Restore để chắc chắn file backup không bị hỏng.</li>
+            <li><b>PITR (Point-in-Time Recovery):</b> Full backup hàng tuần + Differential hàng đêm + Transaction Log mỗi 5–15 phút → khôi phục chính xác tới đúng giây trước khi xảy ra sự cố (như lỡ tay <code>DELETE</code> nhầm không có <code>WHERE</code>!).</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: 14:23 chiều thứ 4, Dev chạy nhầm lệnh <code>UPDATE Users SET IsActive = 0</code> quên WHERE!</div>
+                <p>Database nặng 500GB, có bản Full Backup từ Chủ nhật và Transaction Log backup mỗi 5 phút.</p>
+              </div>
+              <ul>
+                <li>DBA khôi phục bản Full Chủ nhật + các bản Differential/Log lên một DB tạm, dừng đúng mốc thời gian <b><code>14:22:50</code></b> (10 giây trước lúc chạy nhầm lệnh) rồi copy lại dữ liệu sạch sang DB chính!</li>
+                <li>Nhờ chạy Backup trên <b>Read Replica</b> nên trong suốt quá trình backup ban ngày, người dùng thật không bị giật lag.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu nói hay khi PV:</b> "Một bản Backup chưa từng được test Restore thì coi như chưa có Backup."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q15 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q15</span><span class="qa-q">Quản lý Dữ liệu Lịch sử (Hot vs Cold) &amp; kỹ thuật ETL/ELT cho dữ liệu lớn?</span><span class="qa-tags"><span class="chip">Archiving</span><span class="chip">ETL / ELT</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để DB chính luôn nhẹ và Index nằm gọn trong RAM, mình tách <b>Hot Data</b> (6–12 tháng gần nhất giữ trên DB OLTP) và định kỳ archive <b>Cold Data</b> sang bảng lịch sử hoặc Object Storage (S3/Blob dạng Parquet). Còn về đồng bộ sang Data Warehouse, xu hướng hiện đại dùng <b>ELT</b> (đẩy thẳng dữ liệu thô qua CDC/Kafka rồi transform bằng SQL/dbt) thay cho ETL truyền thống."</div>
           <ul>
-            <li><b>Tách Hot / Warm / Cold Data:</b> Giữ 6–12 tháng gần nhất (Hot) trên SSD/OLTP DB chính; dữ liệu cũ (Cold) định kỳ archive sang bảng lưu trữ nén hoặc Object Storage (Parquet trên S3/Azure Data Lake) để giữ Index của DB chính luôn nhỏ gọn trong RAM.</li>
-            <li><b>ETL vs ELT:</b>
-              <ul>
-                <li><b>ETL (Extract → Transform → Load):</b> Biến đổi dữ liệu ở tầng trung gian (SSIS, Spark, Airbyte) trước khi nạp vào Data Warehouse.</li>
-                <li><b>ELT (Extract → Load → Transform):</b> Nạp thẳng dữ liệu thô qua <b>CDC (Debezium / Kafka)</b> vào Cloud Data Warehouse (BigQuery, Snowflake, ClickHouse), rồi dùng <b>dbt + SQL</b> để transform siêu nhanh.</li>
-              </ul>
-            </li>
+            <li><b>ETL (Extract → Transform → Load):</b> Biến đổi dữ liệu ở server trung gian trước khi nạp vào kho.</li>
+            <li><b>ELT (Extract → Load → Transform):</b> Nạp thẳng dữ liệu thô qua <b>CDC (Debezium / Kafka)</b> vào Cloud Data Warehouse (BigQuery, ClickHouse, Snowflake) rồi transform cực nhanh.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Hệ thống đặt xe có 5 năm lịch sử chuyến đi chiếm 2TB ổ đĩa SSD đắt đỏ</div>
+                <p>99% người dùng và tài xế chỉ xem lại chuyến đi trong 3–6 tháng gần nhất; nhưng vì giữ cả 5 năm chung 1 bảng nên chi phí SSD Cloud tăng vọt và backup mất 4 tiếng.</p>
+              </div>
+              <ul>
+                <li><b>Giải pháp:</b> Giữ 6 tháng gần nhất trên PostgreSQL SSD (Hot); mỗi tháng chạy job chuyển dữ liệu cũ hơn 1 năm sang file <b>Parquet nén trên S3 / Azure Blob (Cold)</b> (chi phí rẻ hơn 10 lần). Khi khách cần xem lại chuyến đi từ 3 năm trước, API đọc từ kho Cold (chậm hơn 1–2s nhưng chấp nhận được).</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Phân tầng <b>Hot / Cold</b> vừa giúp DB chính chạy nhanh, vừa giảm mạnh chi phí hạ tầng Cloud.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>

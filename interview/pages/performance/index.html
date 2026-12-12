@@ -26,7 +26,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="gauge" class="i"></i> Full-Stack Performance Playbook</span>
       <h1>Cẩm nang Tối ưu Hiệu năng Toàn diện (FE · BE · DB · Cache · Network)</h1>
-      <p>Hệ thống hóa <b>12 chủ đề tối ưu hiệu năng xuyên suốt từ Trình duyệt đến Database</b> theo tư duy Senior: luôn <b>Đo lường trước → Khoanh vùng nút thắt → Tối ưu đúng tầng → Kiểm chứng bằng số liệu</b>. Kèm 2 sơ đồ trực quan để vẽ và giải thích cực mượt khi phỏng vấn.</p>
+      <p>Hệ thống hóa <b>12 chủ đề tối ưu hiệu năng xuyên suốt từ Trình duyệt đến Database</b> theo văn phong trả lời phỏng vấn Senior (Measure → Isolate → Fix → Verify), kèm 2 sơ đồ và mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới mỗi câu trả lời.</p>
     </div>
   </section>
 
@@ -46,7 +46,6 @@
           <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
         </marker>
       </defs>
-      <!-- Boxes -->
       <rect x="14" y="28" width="128" height="114" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
       <text x="78" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">1. Frontend</text>
       <text x="78" y="72" text-anchor="middle" font-size="9.5" fill="var(--ink)">LCP &lt; 2.5s</text>
@@ -100,36 +99,60 @@
       <small>Mở đầu mọi câu hỏi performance bằng dữ liệu — tuyệt đối không đoán mò</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
         <summary><span class="qa-no">Q01</span><span class="qa-q">Quy trình 4 bước xử lý khi hệ thống bị chậm &amp; tại sao phải nhìn P95/P99 thay vì Average?</span><span class="qa-tags"><span class="chip">Methodology</span><span class="chip">P95 / P99</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Quy trình 4 bước chuẩn Senior (Measure → Isolate → Fix → Verify):</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Khi xử lý chậm, mình tuyệt đối không đoán mò mà đi theo 4 bước: <b>Measure</b> (đo mốc hiện tại) → <b>Isolate</b> (dùng Trace khoanh vùng xem chậm ở FE, Mạng, API hay DB) → <b>Fix</b> (đập nút thắt lớn nhất trước) → <b>Verify</b> (đo lại). Và mình luôn nhìn <b>P95/P99</b> thay vì Average vì Average hay che giấu những ca chậm kinh khủng của khách hàng quan trọng."</div>
           <ol>
-            <li><b>Measure (Đo lường Baseline):</b> Ghi nhận chính xác P50/P95/P99 latency, throughput (RPS), error rate, CPU/RAM/DB IOPS trước khi sửa bất kỳ dòng code nào.</li>
-            <li><b>Isolate (Khoanh vùng nút thắt):</b> Dùng Distributed Tracing (OpenTelemetry/APM) tách thời gian từng chặng (Browser vs Network vs API Compute vs Redis vs SQL Query vs 3rd-party) để tìm đúng <b>Bottleneck lớn nhất</b>.</li>
-            <li><b>Fix (Tối ưu có trọng tâm):</b> Sửa điểm nghẽn có tác động lớn nhất trước (VD thêm 1 Covering Index giảm từ 2.4s → 15ms thay vì ngồi micro-optimize vòng lặp tiết kiệm 0.2ms).</li>
-            <li><b>Verify (Kiểm chứng):</b> Chạy lại Load Test / đo RUM sau deploy để xác nhận cải thiện thật và không phát sinh hồi quy (regression).</li>
+            <li><b>Measure:</b> Ghi nhận P50/P95/P99 latency, RPS, error rate, CPU/RAM trước khi sửa.</li>
+            <li><b>Isolate:</b> Dùng Distributed Tracing (OpenTelemetry/APM) tách thời gian từng chặng để tìm Bottleneck lớn nhất.</li>
+            <li><b>Fix:</b> Tập trung sửa điểm nghẽn ăn 80% thời gian trước (VD thêm Index giảm từ 2.4s → 15ms).</li>
+            <li><b>Verify:</b> Chạy Load Test hoặc đo lại trên Production để chắc chắn cải thiện thật.</li>
           </ol>
-          <div class="qa-tip"><b>Tại sao KHÔNG chỉ nhìn Average Latency?</b> Nếu 99 request chạy 20ms và 1 request chạy 10.000ms, Average chỉ là ~120ms (nhìn có vẻ ổn) nhưng khách hàng VIP hoặc người mua nhiều mặt hàng đang phải chờ <b>10 giây (P99 = 10s)</b>! Luôn tối ưu <b>P95 và P99</b>.</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Average Latency báo 110ms (tưởng ngon) nhưng khách VIP liên tục than trang Checkout treo 10 giây!</div>
+                <p>99 khách mua 1–2 món chỉ mất 20ms, nhưng 1 khách VIP mua giỏ 80 món bị dính lỗi N+1 Query mất <b>9.000ms</b> → Trung bình cộng vẫn là ~109ms, nhưng <b>P99 = 9 giây</b>!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Average chỉ là con số đánh lừa; P95 và P99 mới phản ánh trải nghiệm thật của nhóm khách hàng khó tính nhất."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q02</span><span class="qa-q">Bộ công cụ Profiling, Monitoring &amp; Load Testing theo từng tầng?</span><span class="qa-tags"><span class="chip">Toolchain</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Mỗi tầng mình dùng bộ công cụ chuyên biệt: <b>Frontend</b> dùng Chrome DevTools Performance + Lighthouse + React Profiler; <b>Backend .NET</b> dùng OpenTelemetry/App Insights + <code>dotnet-counters/trace/dump</code>; <b>Database</b> dùng Query Store (SQL Server) hoặc <code>EXPLAIN (ANALYZE, BUFFERS)</code> (PostgreSQL); và <b>Load Test</b> dùng <b>k6</b> trước khi lên Production."</div>
           <div class="sd-table-wrap">
             <table class="sd-table">
               <thead><tr><th>Tầng</th><th>Công cụ chuẩn thực chiến</th><th>Mục đích chính</th></tr></thead>
               <tbody>
-                <tr><td><b>Frontend</b></td><td>Chrome DevTools (Performance, Memory, Coverage), Lighthouse, WebPageTest, React Profiler</td><td>Đo LCP/INP/CLS, tìm Long Tasks &gt; 50ms, bundle thừa, re-render thừa</td></tr>
-                <tr><td><b>Backend (.NET/Node)</b></td><td>OpenTelemetry + Grafana/Jaeger, Application Insights, <code>dotnet-counters/trace/dump</code>, BenchmarkDotNet</td><td>Trace phân tán, CPU Flamegraph, Memory Leak, ThreadPool Starvation</td></tr>
-                <tr><td><b>Database</b></td><td>SQL Server Query Store / Extended Events, PostgreSQL <code>EXPLAIN (ANALYZE, BUFFERS)</code> &amp; <code>pg_stat_statements</code></td><td>Tìm Slow Queries, Index Scan/Key Lookup, Blocking &amp; Deadlock</td></tr>
-                <tr><td><b>Load Test</b></td><td><b>k6</b>, Artillery, Apache JMeter, Locust</td><td>Giả lập tải thực tế (Smoke, Load, Stress, Spike, Soak test) trước ngày ra mắt</td></tr>
+                <tr><td><b>Frontend</b></td><td>Chrome DevTools, Lighthouse, React Profiler</td><td>Đo LCP/INP/CLS, Long Tasks &gt; 50ms, re-render thừa</td></tr>
+                <tr><td><b>Backend (.NET)</b></td><td>OpenTelemetry, App Insights, <code>dotnet-counters/trace/dump</code>, BenchmarkDotNet</td><td>Trace phân tán, CPU Flamegraph, Memory Leak</td></tr>
+                <tr><td><b>Database</b></td><td>Query Store, Extended Events, <code>EXPLAIN (ANALYZE, BUFFERS)</code></td><td>Tìm Slow Queries, Index Scan, Key Lookup, Blocking</td></tr>
+                <tr><td><b>Load Test</b></td><td><b>k6</b>, JMeter, Locust</td><td>Giả lập tải lớn (Spike/Stress/Soak test)</td></tr>
               </tbody>
             </table>
           </div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Chạy Load Test bằng k6 giả lập 1.000 user trước ngày mở bán</div>
+                <p>Viết script k6 bắn 1.000 VU (Virtual Users) vào luồng Đăng nhập → Xem sản phẩm → Đặt hàng. Mở Grafana thấy P95 tăng vọt ở bước Đặt hàng và <code>dotnet-counters</code> báo ThreadPool Queue Length tăng cao → phát hiện kịp 1 hàm gọi HTTP dùng <code>.Result</code> chặn thread trước khi ra mắt thật!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Phối hợp <b>k6</b> (tạo tải) + <b>Grafana/OpenTelemetry/dotnet-counters</b> (soi nội tạng) là combo chuẩn Senior.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -140,42 +163,78 @@
       <small>Giúp trang tải dưới 2 giây và phản hồi mượt 60fps trên mọi thiết bị</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q03 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q03</span><span class="qa-q">Cách tối ưu 3 chỉ số Core Web Vitals (LCP, INP, CLS) cụ thể từng bước?</span><span class="qa-tags"><span class="chip">LCP</span><span class="chip">INP</span><span class="chip">CLS</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Mình bám sát 3 ngưỡng chuẩn của Google: <b>LCP &lt; 2.5s</b> (ảnh hero phải preload, dùng WebP/AVIF và tuyệt đối không lazy-load ảnh đầu trang); <b>INP &lt; 200ms</b> (chặt nhỏ các hàm JS chạy lâu &gt; 50ms trên Main Thread, dùng <code>useTransition</code>/Web Worker); và <b>CLS &lt; 0.1</b> (luôn set sẵn <code>width/height</code> hoặc <code>aspect-ratio</code> cho ảnh/skeleton để trang không bị nhảy layout)."</div>
           <ul>
-            <li><b>LCP (Largest Contentful Paint — mục tiêu &lt; 2.5s):</b> Thời gian hiển thị phần tử lớn nhất (ảnh hero / tiêu đề).
-              <br><i>Cách tối ưu:</i> Giảm TTFB bằng SSR/CDN; đặt <code>&lt;link rel="preload" as="image"&gt;</code> và <code>fetchpriority="high"</code> cho ảnh hero; <b>KHÔNG</b> gắn <code>loading="lazy"</code> cho ảnh nằm trên màn hình đầu (above-the-fold); chuyển ảnh sang <b>WebP/AVIF</b>; inline Critical CSS.</li>
-            <li><b>INP (Interaction to Next Paint — mục tiêu &lt; 200ms):</b> Độ trễ từ lúc bấm nút/gõ phím tới khi màn hình vẽ khung hình mới.
-              <br><i>Cách tối ưu:</i> Cắt nhỏ <b>Long Tasks (&gt; 50ms)</b> chặn Main Thread (dùng <code>scheduler.yield()</code> / <code>setTimeout</code> / <b>Web Worker</b>); giảm kích thước DOM (&lt; 1.500 nodes); dùng <code>useTransition</code> trong React 18+ cho filter/search nặng.</li>
-            <li><b>CLS (Cumulative Layout Shift — mục tiêu &lt; 0.1):</b> Độ nhảy bố cục gây bấm nhầm.
-              <br><i>Cách tối ưu:</i> Luôn khai báo rõ <code>width</code>/<code>height</code> hoặc <code>aspect-ratio</code> cho ảnh/video/skeleton/quảng cáo; dùng <code>font-display: swap</code> + font fallback khớp kích thước; không chèn banner động đẩy nội dung xuống sau khi trang đã vẽ.</li>
+            <li><b>LCP (&lt; 2.5s):</b> Giảm TTFB bằng CDN/SSR, <code>fetchpriority="high"</code> + <code>preload</code> cho ảnh hero, chuyển sang WebP/AVIF.</li>
+            <li><b>INP (&lt; 200ms):</b> Cắt Long Tasks (&gt; 50ms), giảm số lượng DOM nodes (&lt; 1.500), dùng <code>useTransition</code> khi lọc danh sách lớn.</li>
+            <li><b>CLS (&lt; 0.1):</b> Giữ chỗ sẵn bằng <code>aspect-ratio</code> / <code>width/height</code>, dùng <code>font-display: swap</code>.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Trang Landing Page bị điểm Lighthouse đỏ (LCP = 4.8s, CLS = 0.35)</div>
+                <p>1. Ảnh banner đầu trang nặng 2.2MB PNG lại gắn <code>loading="lazy"</code> → đổi sang <b>WebP 95KB</b>, bỏ <code>lazy</code> và thêm <code>fetchpriority="high"</code> → LCP rớt xuống <b>1.3s</b>!<br>
+                2. Ảnh sản phẩm chưa đặt <code>aspect-ratio</code> nên lúc ảnh tải xong đẩy toàn bộ nút "Mua ngay" tụt xuống làm user bấm hụt → thêm <code>aspect-ratio: 4/3</code> → CLS về <b>0.01</b>!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Câu bẫy hay hỏi:</b> "Có nên gắn <code>loading="lazy"</code> cho mọi ảnh không?" → <b>KHÔNG!</b> Ảnh màn hình đầu (Hero/Above-the-fold) gắn lazy sẽ làm chậm LCP!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q04 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q04</span><span class="qa-q">Tối ưu Bundle JS, Media Assets &amp; Rendering trên Trình duyệt?</span><span class="qa-tags"><span class="chip">Bundle</span><span class="chip">Rendering</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để trang mở nhanh và cuộn mượt 60fps, mình làm 3 việc chính: <b>giảm kích thước JS Bundle</b> (Code Splitting theo route, Tree-shaking, thay thư viện nặng bằng bản nhẹ), <b>chỉ render những dòng đang nhìn thấy</b> (Virtualization cho bảng/list dài), và <b>animation chỉ dùng <code>transform</code> / <code>opacity</code></b> để chạy trên GPU thay vì gây Reflow."</div>
           <ul>
-            <li><b>Giảm JS Bundle:</b> Route-based <b>Code Splitting</b> (<code>React.lazy</code> + <code>Suspense</code>), <b>Tree-shaking</b> (import ESM đích danh), soi bundle bằng <code>webpack-bundle-analyzer</code> / <code>rollup-plugin-visualizer</code> để thay thư viện nặng (Moment.js → Day.js/Intl, Lodash full → <code>lodash-es</code>).</li>
-            <li><b>Tối ưu Script bên thứ 3:</b> Gắn <code>defer</code>/<code>async</code>, trì hoãn chat widget/analytics sau khi trang tương tác xong (hoặc chạy trên Web Worker với Partytown).</li>
-            <li><b>Rendering 60fps:</b> Với danh sách 1.000+ dòng dùng <b>Windowing / Virtualization</b> (<code>@tanstack/react-virtual</code>); animation chỉ dùng <b><code>transform</code> &amp; <code>opacity</code></b> (chạy trên GPU Compositor, tránh sửa <code>top/left/width</code> gây <i>Layout Thrashing / Reflow</i>).</li>
+            <li><b>Bundle:</b> <code>React.lazy</code> + <code>Suspense</code>, soi bundle bằng analyzer để bỏ thư viện nặng (Moment.js → Day.js).</li>
+            <li><b>Script bên thứ 3:</b> Gắn <code>defer/async</code>, hoãn chat widget tới sau khi trang tương tác được.</li>
+            <li><b>60fps Rendering:</b> Danh sách 1.000+ dòng dùng <code>@tanstack/react-virtual</code>; tránh đọc/ghi DOM xen kẽ gây Layout Thrashing.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Bảng danh sách 3.000 dòng dữ liệu làm trình duyệt đơ 3 giây khi mở và giật khi cuộn</div>
+                <p>Render 3.000 thẻ <code>&lt;tr&gt;</code> tạo ra 30.000 DOM nodes cùng lúc!</p>
+              </div>
+              <ul>
+                <li>Áp dụng <b>List Virtualization (<code>@tanstack/react-virtual</code>)</b>: tại mọi thời điểm chỉ render đúng ~15 dòng đang lọt vào khung nhìn màn hình! Thời gian mở bảng giảm từ 3s xuống <b>40ms</b>, cuộn mượt 60fps.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Bảng/List dài &gt; 200 dòng trên 1 màn hình → nghĩ ngay đến <b>Virtualization (Windowing)</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q05 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q05</span><span class="qa-q">Checklist tối ưu React App quy mô lớn (Tránh Re-render &amp; Quản lý Data)?</span><span class="qa-tags"><span class="chip">React Perf</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ol>
-            <li><b>Kiến trúc trước Memoization:</b> Đẩy state xuống component con gần nhất (<i>Push State Down</i>) và dùng <code>props.children</code> để cha re-render không kéo con nặng re-render theo.</li>
-            <li><b>Memoize có chọn lọc:</b> Chỉ dùng <code>React.memo</code>, <code>useMemo</code>, <code>useCallback</code> ở các điểm nóng đo được từ React Profiler.</li>
-            <li><b>Tách Context / Dùng Selector Store:</b> Không nhét state đổi liên tục vào 1 Context khổng lồ — tách Context hoặc dùng <b>Zustand / Redux Toolkit</b>.</li>
-            <li><b>Server State Caching:</b> Dùng <b>TanStack Query / SWR</b> để tự deduplicate request trùng, cache theo <code>staleTime</code>, prefetch khi hover link và Optimistic UI Update giúp cảm giác nhanh tức thì!</li>
-          </ol>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Trước khi vội bọc <code>React.memo</code> khắp nơi, mình tối ưu cấu trúc component trước: <b>đẩy state xuống component con nhỏ nhất</b> và tận dụng <code>children</code> để cô lập re-render. Sau đó mới dùng React Profiler tìm điểm nóng để gắn <code>useMemo/useCallback</code>, tách nhỏ Context (hoặc dùng Zustand selector), và dùng <b>TanStack Query</b> để cache + deduplicate API."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Gõ 1 chữ vào ô Search làm cả trang Dashboard (kèm 5 biểu đồ nặng) lag theo từng phím!</div>
+                <p>Vì state <code>searchText</code> đặt ở component cha <code>DashboardPage</code>, mỗi lần gõ 1 ký tự là cả 5 biểu đồ bên dưới bị re-render theo!</p>
+              </div>
+              <ul>
+                <li><b>Cách fix cực gọn (Push State Down):</b> Tách riêng component <code>&lt;SearchBox /&gt;</code> tự giữ state <code>searchText</code> của nó (hoặc debounce trước khi báo lên cha) → 5 biểu đồ đứng yên hoàn toàn, gõ phím mượt tức thì!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Nhấn mạnh "Kiến trúc cô lập State trước, Memoization sau" thể hiện bạn hiểu sâu cơ chế Render của React.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -186,41 +245,70 @@
       <small>Tăng gấp nhiều lần RPS trên cùng phần cứng và giữ P99 latency ổn định</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q06 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q06</span><span class="qa-q">6 kỹ thuật cốt lõi tăng Throughput &amp; giảm Latency cho Backend API?</span><span class="qa-tags"><span class="chip">API Tuning</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ol>
-            <li><b>Async I/O xuyên suốt (Non-blocking):</b> Dùng <code>async/await</code> đúng chuẩn cho mọi lời gọi DB/Redis/HTTP — tuyệt đối không <code>.Result</code>/<code>.Wait()</code> gây cạn ThreadPool.</li>
-            <li><b>Gọi song song các tác vụ độc lập:</b> Thay vì <code>await getProfile(); await getOrders(); await getVouchers();</code> (tốn 3× thời gian), chạy song song bằng <code>Task.WhenAll(...)</code> / <code>Promise.all(...)</code>!</li>
-            <li><b>Connection Pooling:</b> Tái sử dụng kết nối DB và dùng <code>IHttpClientFactory</code> (tránh tạo mới <code>HttpClient</code> gây <i>Socket Exhaustion / TIME_WAIT</i>).</li>
-            <li><b>Thu gọn Payload &amp; Nén:</b> Projection sang DTO gọn (không trả field thừa), bật <b>Brotli / Gzip</b> cho response &gt; 1KB, dùng <b>Cursor Pagination</b> thay cho <code>OFFSET</code> sâu.</li>
-            <li><b>Batching:</b> Thay vì gọi 100 request lẻ (hoặc 100 câu INSERT lẻ), gộp thành 1 Bulk API / Bulk Insert.</li>
-            <li><b>Giao tiếp nội bộ tốc độ cao:</b> Dùng <b>gRPC (HTTP/2 + Protobuf)</b> thay cho REST/JSON giữa các microservice gọi nhau tần suất cao.</li>
-          </ol>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Ở tầng Backend API, mình tập trung vào 6 điểm: <b>Async I/O xuyên suốt</b> (tránh chặn ThreadPool), <b>chạy song song các lời gọi độc lập</b> (<code>Task.WhenAll</code>), <b>Connection Pooling</b> (<code>IHttpClientFactory</code>), <b>thu gọn &amp; nén Payload</b> (DTO + Brotli + Cursor Paging), <b>Batching</b> và dùng <b>gRPC</b> cho giao tiếp nội bộ."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: API Trang cá nhân phải gọi 3 nguồn độc lập (Profile, Orders, Vouchers)</div>
+                <p>Code cũ viết tuần tự: <code>await getProfile()</code> (120ms) → <code>await getOrders()</code> (150ms) → <code>await getVouchers()</code> (100ms) = <b>370ms</b>.</p>
+              </div>
+              <ul>
+                <li>Đổi sang chạy song song: <code>await Task.WhenAll(profileTask, ordersTask, vouchersTask)</code> → tổng thời gian bằng cái chậm nhất = <b>150ms</b> (nhanh hơn gấp đôi chỉ bằng 2 dòng code)!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Luôn kiểm tra xem có các lời gọi I/O độc lập nào đang bị <code>await</code> nối đuôi tuần tự không!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q07 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q07</span><span class="qa-q">Tối ưu bằng Async Offloading (Message Queue) &amp; Bảo vệ tài nguyên (Backpressure)?</span><span class="qa-tags"><span class="chip">Async Queue</span><span class="chip">Resilience</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Cắt khỏi Critical Path:</b> Những việc không cần kết quả ngay (gửi email, sinh hóa đơn PDF, resize ảnh, đồng bộ CRM, tính điểm thưởng) → đẩy vào <b>Kafka / RabbitMQ / Azure Service Bus</b> và trả ngay <b><code>202 Accepted</code></b> trong &lt; 30ms!</li>
-            <li><b>Hấp thụ Burst Traffic (Load Leveling):</b> Khi Flash Sale vọt lên 50.000 QPS, Queue đóng vai trò bộ đệm giúp Worker tiêu thụ đều đặn (VD 2.000 msg/s) bảo vệ DB không bị sập.</li>
-            <li><b>Timeout + Circuit Breaker + Bulkhead:</b> 1 bên thứ 3 chậm (treo 30s) có thể làm nghẽn sạch thread của API chính → đặt timeout ngắn (2–3s) và cô lập pool kết nối.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Cách tăng tốc API ngoạn mục nhất là <b>cắt bớt việc không cần thiết khỏi luồng chính (Critical Path)</b>: những tác vụ như gửi email, xuất PDF, xử lý ảnh đều đẩy qua Message Queue (RabbitMQ/Kafka/ASB) rồi trả ngay <code>202 Accepted</code>. Queue còn giúp làm bộ đệm (Load Leveling) hấp thụ lượng traffic tăng vọt lúc cao điểm để DB không bị sập."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Người dùng bấm "Nộp bài thi" phải chờ 4 giây mới thấy kết quả!</div>
+                <p>Vì trong API nộp bài, code đang làm đồng bộ: lưu bài thi (50ms) + chấm điểm AI (2.5s) + tạo chứng nhận PDF (1s) + gửi email (500ms).</p>
+              </div>
+              <ul>
+                <li><b>Tách luồng:</b> API chỉ lưu bài thi + đẩy job vào Queue rồi trả về ngay sau <b>60ms</b> ("Đã ghi nhận bài thi, đang chấm điểm"). Worker chạy ngầm chấm xong đẩy thông báo qua SignalR!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Việc gì user không cần thấy ngay trong 1 giây → đẩy ra Background Queue."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q08 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q08</span><span class="qa-q">Tối ưu Memory, GC &amp; Serialization ở tầng Runtime (.NET / Node.js / JVM)?</span><span class="qa-tags"><span class="chip">Memory / GC</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Giảm Garbage Collection Pause:</b> Tái sử dụng buffer bằng <code>ArrayPool&lt;T&gt;</code>, cắt chuỗi/byte không cấp phát bộ nhớ mới bằng <code>Span&lt;T&gt;</code>/<code>Memory&lt;T&gt;</code>, và dùng <b>Streaming (<code>IAsyncEnumerable</code> / Node Streams)</b> khi xuất file lớn thay vì đọc hết vào RAM.</li>
-            <li><b>Serialization nhanh:</b> Trong .NET dùng <code>System.Text.Json</code> kèm <b>Source Generators</b> (nhanh hơn và ít cấp phát RAM hơn Newtonsoft.Json gấp 2–3x).</li>
-            <li><b>Compiled Regex &amp; Tránh Boxing:</b> Compile sẵn Regex dùng lặp lại (chống ReDoS backtracking) và tránh boxing value types trong vòng lặp nóng.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Ở tầng Runtime .NET, muốn giảm hiện tượng khựng do Garbage Collector (GC Pause), mình hạn chế cấp phát object tạm ở vòng lặp nóng bằng <code>Span&lt;T&gt;</code> và <code>ArrayPool&lt;T&gt;</code>, dùng <code>IAsyncEnumerable</code> để stream dữ liệu lớn thay vì ôm hết vào RAM, và ưu tiên <code>System.Text.Json</code> với Source Generator vì nó nhanh và ít tốn RAM hơn Newtonsoft.Json gấp nhiều lần."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Chuyển đổi Serializer từ Newtonsoft.Json sang System.Text.Json Source Generator</div>
+                <p>Một Microservice xử lý 5.000 JSON message/giây bị CPU cao và GC Gen 2 chạy liên tục do Newtonsoft.Json dùng Reflection tạo nhiều object trung gian.</p>
+              </div>
+              <ul>
+                <li>Chuyển sang <code>System.Text.Json</code> + <code>[JsonSerializable]</code> Source Generator → CPU giảm ~30%, lượng RAM cấp phát giảm hơn 50%, không còn hiện tượng giật lag khi GC dọn rác!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> <code>System.Text.Json</code> Source Generator + <code>Span&lt;T&gt;</code> + <code>IAsyncEnumerable</code> là bộ 3 tối ưu Runtime .NET rất hiệu quả.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -231,32 +319,51 @@
       <small>80% bài toán Backend chậm xuất phát từ Database — sửa đúng chỗ cải thiện 10x–100x</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q09 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q09</span><span class="qa-q">Top 6 kỹ thuật tối ưu SQL Query &amp; Index hiệu quả tức thì?</span><span class="qa-tags"><span class="chip">SQL Tuning</span><span class="chip">Index</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ol>
-            <li><b>Diệt sạch N+1 Query:</b> Thay vòng lặp gọi SQL từng item bằng <code>JOIN</code> / <code>.Include()</code> / <code>WHERE Id IN (...)</code> + <code>AsNoTracking()</code> cho query chỉ đọc.</li>
-            <li><b>Đánh đúng Composite &amp; Covering Index:</b> Tuân thủ quy tắc <b>Equality → Range</b> và dùng <code>INCLUDE (...)</code> để đạt <i>Index-Only Scan</i> (không phải Key Lookup về bảng gốc).</li>
-            <li><b>Viết SARGable Query:</b> Không bọc hàm lên cột đã đánh index (<code>WHERE YEAR(CreatedAt)=2026</code> ❌ → <code>CreatedAt &gt;= '2026-01-01' AND CreatedAt &lt; '2027-01-01'</code> ✅), tránh <code>LIKE '%abc'</code>.</li>
-            <li><b>Không dùng <code>SELECT *</code>:</b> Chỉ lấy đúng cột cần dùng (giảm Disk I/O, RAM Buffer Pool và băng thông mạng).</li>
-            <li><b>Giữ Transaction cực ngắn:</b> Không bao giờ gọi HTTP API hay xử lý file bên trong DB Transaction để tránh giữ Lock gây Blocking/Deadlock.</li>
-            <li><b>Cập nhật Statistics &amp; Bảo trì Index:</b> Đảm bảo Query Optimizer luôn chọn đúng Execution Plan tốt nhất.</li>
-          </ol>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "80% lỗi API chậm nằm ở Database. 6 việc cho hiệu quả ngay lập tức là: (1) diệt sạch <b>N+1 Query</b>; (2) đánh đúng <b>Composite + Covering Index</b> (<code>INCLUDE</code>); (3) viết query chuẩn <b>SARGable</b> (không bọc hàm lên cột); (4) bỏ <code>SELECT *</code>, thêm <code>AsNoTracking()</code> khi chỉ đọc; (5) giữ Transaction thật ngắn; và (6) cập nhật Statistics định kỳ."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: API load danh sách bài học chậm 1.8 giây do 3 lỗi SQL gộp lại</div>
+                <p>1. Bị <b>N+1 Query</b> (load 30 bài + 30 query lấy từ vựng con).<br>
+                2. Dùng <code>SELECT *</code> kéo cả cột nội dung bài viết dài 50KB dù danh sách chỉ hiện Tiêu đề.<br>
+                3. Quên <code>AsNoTracking()</code> nên EF Core mất công tạo Change Tracker cho hàng nghìn object.</p>
+              </div>
+              <ul>
+                <li>Sửa bằng 1 dòng LINQ Projection: <code>db.Lessons.AsNoTracking().Select(l =&gt; new LessonSummaryDto(...)).ToListAsync()</code> → thời gian giảm từ 1.800ms xuống <b>12ms</b>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Combo <code>AsNoTracking() + Select(DTO)</code> giải quyết cùng lúc cả N+1, <code>SELECT *</code> và EF Change Tracking overhead!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q10 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q10</span><span class="qa-q">Tối ưu kiến trúc Database khi dữ liệu đạt 100M+ dòng &amp; tải đọc/ghi cực cao?</span><span class="qa-tags"><span class="chip">DB Scaling</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Read/Write Splitting (Read Replicas):</b> Đẩy báo cáo, tìm kiếm, trang danh sách sang <b>Read Replicas</b>; giữ Primary chuyên xử lý giao dịch ghi (chú ý Replication Lag vài chục ms).</li>
-            <li><b>Table Partitioning + Hot/Cold Archiving:</b> Chia bảng theo tháng (Range Partitioning) để query chỉ quét đúng tháng cần (Partition Pruning) và archive dữ liệu cũ &gt; 1 năm sang Cold Storage/ClickHouse/BigQuery.</li>
-            <li><b>Connection Pooler (PgBouncer / RDS Proxy):</b> Bảo vệ DB khỏi cơn bão kết nối khi Microservices auto-scale lên hàng chục pods.</li>
-            <li><b>Giảm Lock Contention:</b> Bật <b>RCSI</b> trên SQL Server (hoặc tận dụng <b>MVCC</b> mặc định của PostgreSQL) để đọc không chặn ghi; dùng <b>Optimistic Locking</b> thay vì khóa cứng khi đụng độ vừa phải.</li>
-            <li><b>Tách Search &amp; Analytics:</b> Đẩy tìm kiếm full-text sang <b>Elasticsearch/OpenSearch</b> và báo cáo tổng hợp sang <b>Materialized View / OLAP DB</b>.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Khi DB phình tới 100 triệu dòng và tải cao, mình mở rộng theo lộ trình từ dễ đến khó: tách luồng đọc sang <b>Read Replicas</b>, đặt <b>Connection Pooler (PgBouncer)</b>, chia bảng theo tháng (<b>Partitioning + Archiving Cold Data</b>), dùng <b>MVCC / RCSI</b> giảm Lock, và đẩy tìm kiếm Full-Text sang <b>Elasticsearch</b> / báo cáo sang <b>Materialized View</b>."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đội CSKH và Kế toán xuất báo cáo lớn làm nghẽn cả luồng khách hàng đặt đơn!</div>
+                <p>Mọi query báo cáo nặng đều chạy chung trên 1 con Primary DB đang nhận đơn hàng.</p>
+              </div>
+              <ul>
+                <li><b>Giải pháp:</b> Dựng 1 <b>Read Replica</b> riêng chỉ để chạy báo cáo, xuất Excel và Dashboard; giữ <b>Primary DB</b> rảnh rang 100% cho các giao dịch <code>INSERT/UPDATE</code> đặt đơn của khách hàng!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Tách <b>Read Replica</b> là bước scale kiến trúc DB nhanh, rẻ và ít rủi ro nhất trước khi nghĩ tới Sharding.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -315,33 +422,46 @@
     </figure>
 
     <div class="qa-list">
+
+      <!-- Q11 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q11</span><span class="qa-q">Thiết kế Multi-Layer Caching (Browser, CDN, L1, L2) &amp; Cache Hit Ratio chuẩn?</span><span class="qa-tags"><span class="chip">Multi-Layer Cache</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>Browser &amp; CDN Edge:</b> Đặt <code>Cache-Control: public, max-age=31536000, immutable</code> cho static assets có hash; dùng <code>s-maxage=60, stale-while-revalidate=300</code> cho trang/API công khai trên Cloudflare/CloudFront.</li>
-            <li><b>L1 (In-Memory) + L2 (Redis) — <code>HybridCache</code>:</b> Dữ liệu hot được phục vụ trong 0.01ms từ L1; nếu miss L1 thì lấy từ L2 Redis (1ms); khi update DB → xóa L2 và bắn <b>Redis Pub/Sub</b> xóa L1 trên mọi server khác.</li>
-            <li><b>Chỉ số theo dõi:</b> Theo dõi <b>Cache Hit Ratio</b> (mục tiêu &gt; 85–95% cho hot endpoints) và Eviction Rate trên Redis để biết khi nào cần tăng RAM hoặc tinh chỉnh TTL.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để chặn 90–95% traffic trước khi chạm tới DB, mình thiết kế Cache 4 lớp: <b>Browser</b> (<code>Cache-Control + ETag</code>) → <b>CDN Edge</b> (ảnh, JS/CSS, public API) → <b>L1 In-Memory</b> (siêu nhanh 0.01ms trên RAM app) → <b>L2 Redis</b> (chia sẻ toàn cụm). Khi sửa dữ liệu thì xóa L2 và bắn Redis Pub/Sub xóa L1 ở các server khác, luôn theo dõi <b>Cache Hit Ratio</b> đạt &gt; 85%."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Hệ thống đọc 50.000 req/s nhưng Redis bắt đầu bị nghẽn băng thông mạng!</div>
+                <p>Mỗi request đọc dữ liệu cấu hình hệ thống (nặng 20KB) đều gọi qua mạng sang Redis → 50.000 × 20KB = 1GB/s ngốn sạch card mạng Redis!</p>
+              </div>
+              <ul>
+                <li><b>Thêm tầng L1 (In-Memory TTL 30s)</b> ngay trong RAM của từng App Server → 99% request lấy thẳng từ L1 trong 0.01ms, lưu lượng mạng tới Redis giảm gấp 100 lần!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Kết hợp <b>L1 (In-Memory) + L2 (Redis)</b> vừa giảm latency xuống 0.01ms vừa giảm tải mạng cho Redis Cluster.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q12 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q12</span><span class="qa-q">Phòng chống 3 thảm họa Cache (Stampede, Penetration, Avalanche) &amp; Tối ưu tầng Network?</span><span class="qa-tags"><span class="chip">Stampede</span><span class="chip">HTTP/3</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>1. Phòng chống 3 thảm họa Cache:</b></p>
-          <ul>
-            <li><b>Cache Stampede (1 Hot Key hết hạn → vạn request dồn xuống DB):</b> Dùng <b>Singleflight / Distributed Mutex Lock</b> (chỉ 1 request được phép query DB) hoặc <b>Background Refresh</b> gia hạn ngầm trước khi hết TTL.</li>
-            <li><b>Cache Penetration (Spam ID không tồn tại):</b> Cache giá trị rỗng (Null Cache TTL ngắn 60s) + đặt <b>Bloom Filter</b> chặn ID ảo.</li>
-            <li><b>Cache Avalanche (Hàng loạt key hết hạn cùng lúc):</b> Cộng thêm <b>Random Jitter</b> vào TTL (<code>baseTTL + random(0..15%)</code>) và bật Redis HA.</li>
-          </ul>
-          <p><b>2. Tối ưu tầng Network:</b></p>
-          <ul>
-            <li>Bật <b>HTTP/2</b> (Multiplexing trên 1 kết nối TCP, nén header HPACK) hoặc <b>HTTP/3 (QUIC)</b> (không bị Head-of-Line Blocking trên mạng di động chập chờn).</li>
-            <li>Bật <b>TLS 1.3</b> (giảm 1 RTT bắt tay), <b>HTTP Keep-Alive</b>, đặt Server gần người dùng (Multi-region / Edge CDN) và dùng <code>preconnect</code>/<code>dns-prefetch</code> trên trình duyệt.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Với 3 thảm họa Cache: <b>Stampede</b> (hot key hết hạn) mình chặn bằng <b>Singleflight / Mutex Lock</b>; <b>Penetration</b> (spam ID ảo) chặn bằng <b>Null Cache + Bloom Filter</b>; <b>Avalanche</b> (hết hạn hàng loạt) chặn bằng <b>TTL Jitter + Redis HA</b>. Còn ở tầng Network, mình bật <b>HTTP/2-3 + TLS 1.3 + Keep-Alive + CDN gần người dùng</b>."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Bật HTTP/2 + TLS 1.3 + CDN trên mạng 4G chập chờn giúp trang web tải nhanh gấp đôi</div>
+                <p>Với HTTP/1.1 cũ, trình duyệt phải mở nhiều kết nối TCP và bị tắc hàng đợi (Head-of-Line Blocking). Khi chuyển sang <b>HTTP/2–3 + TLS 1.3</b> qua Cloudflare Edge gần Việt Nam, thời gian bắt tay mạng giảm từ 250ms xuống còn ~25ms!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> Tối ưu hiệu năng là bài toán toàn trình từ Network/CDN → Browser → API → Cache → Database.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>

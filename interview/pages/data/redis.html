@@ -28,7 +28,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="zap" class="i"></i> Data · Redis &amp; Caching Playbook</span>
       <h1>Bộ 7 câu hỏi Redis &amp; Chiến lược Caching (Chuẩn Senior)</h1>
-      <p>Đầy đủ toàn bộ câu hỏi từ tab <b>Redis</b> kết hợp câu hỏi thực chiến <b>"So sánh Redis vs In-Memory Cache"</b> — kèm sơ đồ Cache-Aside và cách phòng chống Cache Stampede, Penetration, Avalanche.</p>
+      <p>Trả lời trực diện theo văn phong phỏng vấn Senior (Redis vs In-Memory, Cache-Aside, Invalidation, TTL, Stampede, RDB/AOF), kèm sơ đồ và mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới mỗi câu trả lời.</p>
     </div>
   </section>
 
@@ -43,44 +43,73 @@
       <small>Hiểu rõ khi nào dùng Redis và chọn đúng pattern đồng bộ dữ liệu</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
         <summary><span class="qa-no">Q01</span><span class="qa-q">Redis là gì? Bạn đã dùng Redis để làm gì trong dự án thực tế?</span><span class="qa-tags"><span class="chip">Redis Core</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Redis (Remote Dictionary Server)</b> là cơ sở dữ liệu <b>In-Memory Key-Value</b> siêu nhanh (độ trễ dưới 1ms, hàng trăm nghìn ops/giây) nhờ chạy trên RAM và kiến trúc Event Loop single-threaded (không tốn lock contention).</p>
-          <p><b>6 ứng dụng thực chiến phổ biến nhất:</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Redis là một In-Memory Key-Value store chạy trên RAM với độ trễ dưới 1ms. Ngoài việc dùng làm <b>Cache</b> giảm tải cho DB, trong dự án thực tế mình còn dùng Redis cho: <b>Rate Limiting</b>, <b>Distributed Lock</b> (săn voucher/tránh xử lý trùng), <b>Session/Token Blacklist</b>, <b>Bảng xếp hạng (Sorted Set)</b> và làm <b>Backplane cho SignalR</b>."</div>
           <ul>
-            <li><b>1. Caching (String / Hash):</b> Giảm 80–95% tải đọc xuống Database.</li>
-            <li><b>2. Distributed Lock &amp; Atomic Counter (Lua Script / <code>SET NX EX</code>):</b> Săn Voucher Flash Sale, chống trừ tiền trùng.</li>
-            <li><b>3. Rate Limiting (Sliding Window / Token Bucket):</b> Chặn spam API tại Gateway.</li>
-            <li><b>4. Leaderboard / Delayed Queue (Sorted Set — <code>ZSET</code>):</b> Bảng xếp hạng real-time hoặc hủy đơn quá hạn 15 phút.</li>
-            <li><b>5. Session / Token Blacklist:</b> Chia sẻ session &amp; thu hồi JWT trên nhiều server.</li>
-            <li><b>6. Pub/Sub &amp; Redis Streams:</b> Làm Backplane cho SignalR/WebSocket hoặc hàng đợi nhẹ.</li>
+            <li><b>String / Hash:</b> Lưu cache JSON hoặc từng field của object (Profile, Product).</li>
+            <li><b><code>SET NX EX</code> / Lua Script:</b> Distributed Lock và đếm tồn kho Flash Sale atomic.</li>
+            <li><b>Sorted Set (<code>ZSET</code>):</b> Bảng xếp hạng điểm số real-time hoặc Delayed Queue theo timestamp.</li>
+            <li><b>Pub/Sub:</b> Đồng bộ tin nhắn giữa nhiều server (SignalR Backplane) hoặc xóa L1 Cache.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Xây bảng xếp hạng Top 100 học viên có điểm cao nhất mỗi tuần</div>
+                <p>Nếu mỗi lần mở app lại chạy <code>SELECT ... ORDER BY Score DESC LIMIT 100</code> trên SQL có 500.000 user, DB sẽ bị nghẽn.</p>
+              </div>
+              <ul>
+                <li>Dùng Redis <b>Sorted Set (<code>ZSET</code>)</b>: mỗi khi học viên làm xong bài, gọi <code>ZINCRBY leaderboard:week1 10 user:42</code>.</li>
+                <li>Lấy Top 100 chỉ cần <code>ZREVRANGE leaderboard:week1 0 99 WITHSCORES</code> → trả kết quả trong <b>0.5ms</b>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Kể ra ít nhất 3–4 công dụng của Redis ngoài Caching (Lock, Rate Limit, ZSET, Pub/Sub) sẽ thể hiện kinh nghiệm thực chiến rất rõ.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q02</span><span class="qa-q">So sánh Redis (Distributed Cache) vs In-Memory Cache (IMemoryCache)?</span><span class="qa-tags"><span class="chip">Comparison</span><span class="chip">Câu hỏi thực chiến</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>In-Memory Cache</b> nhanh nhất (~0.01ms) vì nằm ngay trong RAM của App, nhưng nó bị cô lập theo từng server — khi chạy nhiều Pods, Pod A sửa dữ liệu thì Pod B không biết, và restart app là mất sạch. Còn <b>Redis</b> chậm hơn xíu (~1ms qua mạng) nhưng đồng bộ chung cho toàn cụm server và không mất khi restart app. Thực tế mình hay kết hợp cả hai (<b>HybridCache L1 + L2</b>)."</div>
           <div class="sd-table-wrap">
             <table class="sd-table">
-              <thead><tr><th>Tiêu chí</th><th>In-Memory Cache (VD: .NET IMemoryCache)</th><th>Redis (Distributed Cache)</th></tr></thead>
+              <thead><tr><th>Tiêu chí</th><th>In-Memory Cache (IMemoryCache)</th><th>Redis (Distributed Cache)</th></tr></thead>
               <tbody>
-                <tr><td><b>Tốc độ</b></td><td>Cực nhanh (<b>~0.01ms</b> — trực tiếp trong RAM app, không qua mạng)</td><td>Rất nhanh (<b>~0.5–2ms</b> — có network hop + serialize/deserialize)</td></tr>
-                <tr><td><b>Scale nhiều Server</b></td><td><b>Không đồng bộ</b> — Server A cập nhật, Server B vẫn giữ data cũ!</td><td><b>Đồng bộ toàn cụm</b> — mọi instance đọc chung 1 nguồn cache</td></tr>
-                <tr><td><b>Khi App restart</b></td><td>Mất sạch cache (Cold start)</td><td><b>Vẫn còn nguyên</b> (có thêm RDB/AOF persistence)</td></tr>
-                <tr><td><b>Tài nguyên</b></td><td>Chiếm trực tiếp RAM của App Server (dễ tăng áp lực GC)</td><td>Tách riêng server Redis, không ảnh hưởng GC của app</td></tr>
-                <tr><td><b>Khi nào chọn</b></td><td>Dữ liệu rất nhỏ, ít đổi (config, lookup list) hoặc tầng L1</td><td>Hệ thống nhiều instance (K8s), session, rate limit, distributed lock</td></tr>
+                <tr><td><b>Tốc độ</b></td><td>~0.01ms (trực tiếp trong RAM app)</td><td>~0.5–2ms (qua mạng + serialize)</td></tr>
+                <tr><td><b>Nhiều Server</b></td><td><b>Lệch dữ liệu</b> giữa các server</td><td><b>Đồng bộ 100%</b> toàn cụm</td></tr>
+                <tr><td><b>Restart App</b></td><td>Mất hết cache</td><td><b>Còn nguyên</b> (có RDB/AOF)</td></tr>
+                <tr><td><b>Chọn khi nào</b></td><td>Danh mục nhỏ, ít đổi, hoặc tầng L1</td><td>Hệ thống nhiều Pod, Session, Rate Limit, Lock</td></tr>
               </tbody>
             </table>
           </div>
-          <div class="qa-tip"><b>Best Practice Senior (Multi-level / HybridCache):</b> Kết hợp <b>L1 (In-Memory TTL ngắn 30s)</b> + <b>L2 (Redis TTL 10 phút)</b> + dùng Redis Pub/Sub bắn tín hiệu xóa L1 ở các server khác khi dữ liệu đổi!</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Admin sửa giá sản phẩm, nhưng khách F5 lúc thấy giá mới lúc thấy giá cũ!</div>
+                <p>Hệ thống chạy 3 server sau Load Balancer, dev dùng <code>IMemoryCache</code> trên từng server.</p>
+              </div>
+              <ul>
+                <li>Request sửa giá của Admin đi vào <b>Server 1</b> → xóa cache trên Server 1. Nhưng Server 2 và 3 vẫn giữ giá cũ trong RAM! Khách F5 nhảy sang Server 2 lại thấy giá cũ!</li>
+                <li><b>Cách giải quyết:</b> Chuyển sang <b>Redis</b> dùng chung, hoặc dùng <b>HybridCache</b> (L1 trên RAM + L2 trên Redis, khi sửa giá thì bắn Redis Pub/Sub xóa L1 ở cả 3 server).</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Từ khóa ghi điểm:</b> <b>Multi-level Cache (L1 + L2)</b> hoặc <b><code>HybridCache</code></b> (.NET 9+).</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q03 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q03</span><span class="qa-q">Cache-Aside là gì? So sánh với Write-Through và Write-Behind?</span><span class="qa-tags"><span class="chip">Caching Patterns</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Phổ biến và an toàn nhất là <b>Cache-Aside (Lazy Loading)</b>: App hỏi Redis trước, nếu Miss mới query DB rồi nạp lại vào Redis kèm TTL (Redis có sập thì App vẫn chạy qua DB được). Còn <b>Write-Through</b> ghi đồng bộ cả Cache lẫn DB cùng lúc (đọc luôn mới nhưng ghi chậm); <b>Write-Behind</b> ghi vào Cache rồi trả 200 OK ngay, lát sau Worker mới đẩy xuống DB (ghi siêu nhanh nhưng rủi ro mất nếu Cache sập)."</div>
           <figure class="sd-figure">
             <svg class="sd-diagram" viewBox="0 0 760 185" role="img" aria-label="Luồng hoạt động Cache-Aside Pattern (Cache Hit và Cache Miss)">
               <defs>
@@ -117,14 +146,20 @@
             </svg>
             <figcaption>Hình 1: Cache-Aside (Lazy Loading) — Pattern phổ biến và an toàn nhất trong thực tế</figcaption>
           </figure>
-
-          <ul>
-            <li><b>Cache-Aside (Lazy Loading — Phổ biến nhất):</b> App kiểm tra Cache trước → Miss thì đọc DB rồi ghi vào Cache kèm TTL. <i>Ưu:</i> Chỉ cache dữ liệu thực sự được đọc; Redis sập thì app vẫn chạy qua DB.</li>
-            <li><b>Write-Through:</b> Mỗi lần ghi, App ghi đồng bộ vào cả Cache và DB. <i>Ưu:</i> Cache luôn mới; <i>Nhược:</i> Ghi chậm hơn (2 bước) và tốn RAM cho dữ liệu ghi xong ít ai đọc.</li>
-            <li><b>Write-Behind (Write-Back):</b> Ghi vào Cache trước, trả 200 OK ngay rồi Worker gom batch ghi xuống DB sau (như luồng săn Voucher 50k QPS). <i>Ưu:</i> Tốc độ ghi cực cao; <i>Nhược:</i> Có rủi ro mất dữ liệu nếu Cache crash trước khi flush xuống DB.</li>
-          </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đọc thông tin sản phẩm (Cache-Aside) vs Đếm lượt xem Video (Write-Behind)</div>
+                <p>1. <b>Chi tiết sản phẩm:</b> Dùng <b>Cache-Aside</b> — 100.000 sản phẩm nhưng thực tế chỉ 5.000 sản phẩm hot được xem nhiều → chỉ 5.000 sản phẩm đó nằm trên RAM Redis.<br>
+                2. <b>Đếm lượt xem video (10.000 view/giây):</b> Dùng <b>Write-Behind</b> — mỗi view tăng <code>INCR video:view:123</code> trên Redis trong 0.2ms, rồi cứ mỗi 10 giây có Worker gom tổng số tăng ghi xuống PostgreSQL 1 lần thay vì bắn 10.000 câu <code>UPDATE</code>/giây!</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Chọn <b>Cache-Aside</b> làm mặc định cho 90% bài toán đọc; chỉ dùng <b>Write-Behind</b> cho dữ liệu đếm/tracking chấp nhận trễ vài giây.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -134,57 +169,99 @@
       <small>Các bài toán khó nhất khi dùng Redis ở quy mô Production</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q04 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q04</span><span class="qa-q">Cache Invalidation là gì? Bạn xử lý đồng bộ Cache &amp; DB như thế nào?</span><span class="qa-tags"><span class="chip">Invalidation</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>Cache Invalidation</b> là bài toán đảm bảo dữ liệu trong Cache không bị cũ (stale) khi dữ liệu gốc trong DB thay đổi.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Cache Invalidation là đảm bảo Cache không bị giữ dữ liệu cũ khi DB thay đổi. Quy tắc chuẩn mình luôn làm là: <b>Update Database trước, sau đó Xóa (<code>DEL</code>) key trên Redis</b> (thay vì ghi đè giá trị mới lên Cache để tránh race condition), luôn gắn thêm <b>TTL</b> dự phòng, và với hệ thống lớn có thể dùng <b>CDC (Debezium)</b> tự động xóa cache khi DB đổi."</div>
           <ul>
-            <li><b>1. Update DB trước, Xóa (DEL) Cache sau:</b> An toàn hơn cập nhật đè Cache (tránh 2 request ghi song song làm cache giữ bản cũ hơn DB). Luôn gắn kèm <b>TTL</b> làm lưới an toàn cuối cùng.</li>
-            <li><b>2. Event-Driven / CDC (Debezium):</b> Khi nhiều service cùng sửa DB, dùng Debezium đọc DB binlog bắn event để Worker xóa cache tự động — không lo sót chỗ quên xóa trong code!</li>
-            <li><b>3. Versioned Keys (Cache Busting):</b> Đưa version vào key (<code>product:42:v3</code>) khi cần đổi schema hoặc invalidate hàng loạt theo nhóm (Tag).</li>
+            <li><b>Tại sao xóa (DEL) tốt hơn ghi đè (SET)?</b> Nếu 2 request sửa song song, request chậm hơn có thể ghi đè giá trị cũ vào Redis sau khi request mới đã ghi vào DB!</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Người dùng đổi ảnh đại diện &amp; tên hiển thị</div>
+                <p>User cập nhật tên mới → Backend chạy <code>UPDATE Users SET Name = 'Thịnh'</code> vào PostgreSQL xong → Gọi ngay <code>redis.KeyDelete("user:profile:42")</code>.</p>
+              </div>
+              <ul>
+                <li>Request tiếp theo thấy Cache Miss → đọc tên mới nhất từ DB rồi nạp lại vào Redis. Nếu chẳng may lệnh xóa Redis bị rớt mạng, TTL 10 phút cũng sẽ tự dọn key cũ!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Update DB trước → <code>DEL</code> Cache sau + luôn có TTL làm lưới an toàn."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q05 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q05</span><span class="qa-q">TTL trong Redis là gì? Khi nào nên đặt TTL ngắn hoặc dài?</span><span class="qa-tags"><span class="chip">TTL</span><span class="chip">Eviction</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>TTL (Time-To-Live)</b> là thời gian sống của một key trước khi Redis tự xóa (bằng cơ chế Lazy Expiration khi đọc + Active Expiration quét định kỳ).</p>
-          <ul>
-            <li><b>TTL ngắn (10s – 5 phút):</b> Dữ liệu biến động nhanh hoặc đòi hỏi độ tươi cao (giá flash sale, tồn kho hiển thị, tỷ giá, OTP).</li>
-            <li><b>TTL dài (1 giờ – 24 giờ+):</b> Dữ liệu ít đổi (danh mục, bài viết, thông tin tỉnh/thành, cấu hình hệ thống) kết hợp xóa chủ động khi Admin sửa.</li>
-          </ul>
-          <div class="qa-tip"><b>Mẹo tránh Cache Avalanche:</b> Không đặt cùng 1 TTL tròn (VD <code>3600s</code>) cho hàng vạn key → luôn cộng thêm <b>Random Jitter</b> (<code>3600 + random(0..300)s</code>) để các key hết hạn rải rác!</div>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<b>TTL (Time-To-Live)</b> là hạn sử dụng của key trước khi Redis tự xóa. Mình đặt <b>TTL ngắn (10s–5 phút)</b> cho dữ liệu biến động nhanh như giá flash sale, tỷ giá, OTP; và <b>TTL dài (1–24 giờ)</b> cho dữ liệu ít đổi như danh mục sản phẩm (kèm xóa chủ động khi sửa). Lưu ý quan trọng là luôn cộng thêm <b>Random Jitter</b> vào TTL để tránh hàng loạt key hết hạn cùng một giây."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đêm 00:00 vừa nạp 50.000 sản phẩm vào Redis với cùng TTL = 3600 giây</div>
+                <p>Đúng 01:00 sáng, cả 50.000 key đồng loạt hết hạn cùng 1 giây → mọi request lúc đó đều miss và đâm thẳng xuống SQL (lỗi <b>Cache Avalanche</b>)!</p>
+              </div>
+              <ul>
+                <li><b>Cách fix cực đơn giản:</b> Đặt <code>ttl = 3600 + Random.Next(0, 300)</code> giây → 50.000 key hết hạn rải rác trong 5 phút, DB hoàn toàn bình ổn!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Không bao giờ set TTL tròn giống hệt nhau cho một batch lớn — luôn cộng thêm <b>Random Jitter</b>!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q06 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q06</span><span class="qa-q">Cache Stampede (Thundering Herd) là gì? Xử lý thế nào? (Kèm Penetration &amp; Avalanche)</span><span class="qa-tags"><span class="chip">Cache Stampede</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Đây là 3 sự cố kinh điển của Cache: <b>Stampede</b> là 1 hot key vừa hết hạn khiến hàng nghìn request cùng đâm xuống DB; mình xử lý bằng <b>Mutex Lock / Singleflight</b> (chỉ 1 request đi DB nạp lại cache) hoặc gia hạn ngầm. <b>Penetration</b> là hacker spam ID không tồn tại xuyên qua cache; mình chặn bằng <b>Null Cache (TTL ngắn)</b> hoặc <b>Bloom Filter</b>. Còn <b>Avalanche</b> thì chống bằng <b>TTL Jitter + Redis HA</b>."</div>
           <ul>
-            <li><b>1. Cache Stampede (Hot Key hết hạn):</b> 1 key cực hot (VD trang chủ 11.11) vừa hết TTL → 10.000 requests đồng thời bị Cache Miss và <b>cùng đâm thẳng xuống DB</b> làm sập DB!
-              <br><b>Cách xử lý:</b>
-              <ul>
-                <li><b>Mutex Lock / Singleflight:</b> Chỉ cho phép <b>1 request duy nhất</b> lấy được lock (<code>SET lock:key 1 NX EX 5</code>) xuống DB nạp lại cache; 9.999 request còn lại chờ vài ms rồi đọc từ cache.</li>
-                <li><b>Stale-While-Revalidate / Background Refresh:</b> Gia hạn cache ngầm trước khi hết hạn (VD còn 10% TTL thì 1 job nền âm thầm refresh).</li>
-              </ul>
-            </li>
-            <li><b>2. Cache Penetration (Request ID không tồn tại):</b> Kẻ tấn công spam <code>/product/-99999</code> làm mọi request xuyên thủng cache xuống DB → <b>Giải pháp:</b> Cache cả giá trị rỗng (Null Cache TTL ngắn 60s) hoặc đặt <b>Bloom Filter</b> chặn ID không tồn tại trước khi hỏi DB.</li>
-            <li><b>3. Cache Avalanche:</b> Hàng loạt key hết hạn cùng lúc hoặc Redis sập → thêm <b>TTL Jitter</b>, chạy Redis HA (Sentinel/Cluster) và Circuit Breaker bảo vệ DB.</li>
+            <li><b>1. Stampede:</b> Dùng <code>SET lock:key 1 NX EX 5</code> (chỉ 1 luồng giữ lock đi DB) hoặc gia hạn ngầm trước khi hết TTL.</li>
+            <li><b>2. Penetration:</b> Lưu cả giá trị rỗng <code>"NULL"</code> (TTL 60s) hoặc check <b>Bloom Filter</b>.</li>
+            <li><b>3. Avalanche:</b> Thêm TTL Jitter + chạy Redis HA + Circuit Breaker bảo vệ DB.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Đúng giờ Flash Sale, key <code>homepage:flashsale</code> vừa hết hạn TTL!</div>
+                <p>Ngay tích tắc đó có 5.000 user cùng bấm F5 trang chủ. Cả 5.000 request thấy Cache Miss và cùng bắn 5.000 câu query nặng xuống SQL Server → DB sập ngay lập tức!</p>
+              </div>
+              <ul>
+                <li><b>Áp dụng Mutex Lock / Singleflight:</b> Chỉ duy nhất <b>Request #1</b> lấy được khóa <code>lock:homepage</code> để xuống DB query trong 50ms và nạp lại vào Redis. 4.999 request còn lại chờ vài chục ms rồi đọc kết quả tươi từ Redis (tổng cộng DB chỉ nhận đúng <b>1 query</b>!).</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Từ khóa ăn điểm:</b> <b>Mutex Lock / Singleflight</b> (chống Stampede), <b>Bloom Filter / Null Cache</b> (chống Penetration), <b>TTL Jitter</b> (chống Avalanche).</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q07 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q07</span><span class="qa-q">Persistence (RDB vs AOF), Eviction Policy &amp; High Availability (Sentinel vs Cluster)?</span><span class="qa-tags"><span class="chip">RDB / AOF</span><span class="chip">HA</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <ul>
-            <li><b>RDB (Snapshot):</b> Chụp toàn bộ RAM ra file định kỳ (nhẹ, khôi phục nhanh, có thể mất vài phút dữ liệu gần nhất). <b>AOF (Append-Only File):</b> Ghi từng lệnh ghi (mất tối đa 1s với <code>everysec</code>, file lớn hơn). Production thường bật cả hai.</li>
-            <li><b>Eviction Policy (khi đầy RAM):</b> Dùng <b><code>allkeys-lru</code></b> hoặc <b><code>allkeys-lfu</code></b> cho Cache (tự đẩy key ít dùng nhất ra).</li>
-            <li><b>Redis Sentinel</b> (tự động Failover Master–Replica cho 1 shard) vs <b>Redis Cluster</b> (tự động chia 16.384 hash slots ra nhiều node để scale RAM &amp; throughput ngang).</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để không mất dữ liệu khi Redis restart, Redis có <b>RDB</b> (chụp snapshot định kỳ, khởi động lại nhanh) và <b>AOF</b> (ghi từng lệnh ghi, mất tối đa ~1s với <code>everysec</code>) — Production thường bật cả hai. Khi đầy RAM dùng Cache, mình chọn Eviction Policy <b><code>allkeys-lru</code> / <code>allkeys-lfu</code></b>. Để High Availability dùng <b>Redis Sentinel</b> (tự failover Master–Replica) hoặc <b>Redis Cluster</b> (chia sharding 16.384 slots)."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Redis hết RAM 4GB khi lưu cache 5 triệu sản phẩm</div>
+                <p>Nếu để chính sách mặc định <code>noeviction</code>, khi đầy 4GB RAM, mọi lệnh <code>SET</code> mới đều văng lỗi <i>OOM command not allowed</i> làm crash các API ghi session/rate limit!</p>
+              </div>
+              <ul>
+                <li><b>Cách cấu hình đúng cho Cache:</b> Đặt <code>maxmemory-policy allkeys-lru</code> → khi RAM chạm 4GB, Redis tự động đẩy các key lâu rồi chưa ai đọc ra ngoài để nhường chỗ cho dữ liệu mới đang hot.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Dùng Redis làm Cache → chọn <b><code>allkeys-lru</code></b>. Dùng Redis làm Queue/Lock không được mất → giữ <b><code>noeviction</code></b> + theo dõi RAM sát sao!</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>

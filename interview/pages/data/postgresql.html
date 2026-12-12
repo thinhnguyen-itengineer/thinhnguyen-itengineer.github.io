@@ -28,7 +28,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="database-zap" class="i"></i> Database · PostgreSQL Playbook</span>
       <h1>Bộ 8 câu hỏi PostgreSQL chuyên sâu (MVCC, Index, JSONB &amp; Tuning)</h1>
-      <p>Những kiến thức đắt giá nhất của PostgreSQL thường bị hỏi xoáy ở cấp độ Mid/Senior: cơ chế <b>MVCC &amp; VACUUM</b>, chọn đúng loại Index (B-Tree, GIN, BRIN), <b>JSONB</b>, đọc <b>EXPLAIN ANALYZE</b>, Connection Pooling (PgBouncer) và so sánh với SQL Server.</p>
+      <p>Trả lời trực diện theo văn phong phỏng vấn Senior (MVCC &amp; VACUUM, B-Tree/GIN/BRIN, JSONB, EXPLAIN ANALYZE, PgBouncer), kèm mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới mỗi câu trả lời.</p>
     </div>
   </section>
 
@@ -43,14 +43,12 @@
       <small>Hiểu rõ kiến trúc bên dưới giúp trả lời sâu hơn 90% ứng viên</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
         <summary><span class="qa-no">Q01</span><span class="qa-q">MVCC trong PostgreSQL hoạt động thế nào? Tại sao cần VACUUM / Autovacuum?</span><span class="qa-tags"><span class="chip">MVCC</span><span class="chip">VACUUM</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p><b>MVCC (Multi-Version Concurrency Control):</b> Khi bạn chạy <code>UPDATE</code> hoặc <code>DELETE</code> trong PostgreSQL, Postgres <b>KHÔNG ghi đè trực tiếp lên dòng cũ</b> — mà đánh dấu dòng cũ là hết hạn (<code>xmax</code> = Dead Tuple) và <b>tạo 1 phiên bản dòng mới</b> (<code>xmin</code>).</p>
-          <ul>
-            <li><b>Lợi ích cực lớn:</b> <b>Người đọc KHÔNG BAO GIỜ chặn người ghi, và người ghi KHÔNG chặn người đọc</b> (Readers never block writers).</li>
-            <li><b>Hệ quả → Cần VACUUM:</b> Các <i>Dead Tuples</i> tích tụ dần sẽ gây phình dung lượng bảng/index (<b>Table Bloat</b>) làm query chậm dần. <b>Autovacuum</b> chạy nền để đánh dấu vùng trống cho lần ghi sau tái sử dụng và ngăn lỗi nguy hiểm <b>Transaction ID Wraparound</b>.</li>
-          </ul>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Điểm hay nhất của PostgreSQL là cơ chế <b>MVCC</b>: khi <code>UPDATE/DELETE</code>, Postgres không ghi đè trực tiếp lên dòng cũ mà tạo một phiên bản dòng mới, còn dòng cũ bị đánh dấu là rác (<i>Dead Tuple</i>). Nhờ vậy <b>người đọc và người ghi không bao giờ chặn nhau</b>. Nhưng vì tạo rác liên tục nên Postgres cần <b>Autovacuum</b> chạy ngầm để dọn Dead Tuples, tránh phình bảng (Bloat) và lỗi Transaction ID Wraparound."</div>
 
           <figure class="sd-figure">
             <svg class="sd-diagram" viewBox="0 0 760 165" role="img" aria-label="Cơ chế MVCC và VACUUM trong PostgreSQL">
@@ -84,47 +82,107 @@
             <figcaption>Hình 1: Cơ chế MVCC tạo phiên bản dòng mới và Autovacuum thu hồi Dead Tuples trong PostgreSQL</figcaption>
           </figure>
 
-          <div class="qa-avoid"><b>Cảnh báo:</b> Tránh chạy <code>VACUUM FULL</code> trên bảng lớn ở giờ cao điểm vì nó <b>khóa toàn bộ bảng (AccessExclusiveLock)</b>! Nếu cần thu hồi dung lượng về OS không downtime, hãy dùng extension <b><code>pg_repack</code></b>.</div>
+          <div class="qa-avoid"><b>Cảnh báo Production:</b> Tránh chạy <code>VACUUM FULL</code> trên bảng lớn ở giờ cao điểm vì nó <b>khóa toàn bộ bảng</b>! Muốn thu hồi dung lượng về OS không downtime, hãy dùng extension <b><code>pg_repack</code></b>.</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Bảng chỉ có 100.000 dòng nhưng dung lượng đĩa phình lên tới 15GB!</div>
+                <p>Một bảng lưu trạng thái <code>JobStatus</code> bị worker update liên tục mỗi giây, trong khi cấu hình Autovacuum mặc định chạy quá chậm không dọn kịp.</p>
+              </div>
+              <ul>
+                <li>Hàng triệu phiên bản cũ (Dead Tuples) nằm đầy trên đĩa → câu lệnh <code>SELECT COUNT(*)</code> quét qua toàn bộ 15GB rác nên chậm tới 12 giây!</li>
+                <li><b>Cách xử lý:</b> Chỉnh <code>autovacuum_vacuum_scale_factor = 0.02</code> cho bảng hay update đó để Autovacuum dọn thường xuyên hơn, và dùng <code>pg_repack</code> để thu gọn bảng về đúng 50MB mà không downtime.</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Nhắc tới <b>Dead Tuples</b>, <b>Table Bloat</b> và <b><code>pg_repack</code></b> khi nói về PostgreSQL là điểm cộng rất lớn.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q02</span><span class="qa-q">Các loại Index đặc trưng trong PostgreSQL (B-Tree, GIN, GiST, BRIN, Partial)?</span><span class="qa-tags"><span class="chip">Index Types</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Ngoài <b>B-Tree</b> mặc định cho so sánh <code>=, &gt;, &lt;</code>, PostgreSQL rất mạnh ở hệ sinh thái Index đa dạng: <b>GIN</b> cho JSONB/Array/Full-text, <b>GiST</b> cho tọa độ địa lý PostGIS, <b>BRIN</b> siêu nhẹ cho bảng Log tăng dần theo thời gian, và <b>Partial Index</b> để chỉ đánh index đúng tập dữ liệu cần lọc."</div>
           <ul>
-            <li><b>B-Tree (Mặc định):</b> Cho so sánh <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>ORDER BY</code>.</li>
-            <li><b>GIN (Generalized Inverted Index):</b> Cực mạnh cho <b>JSONB</b> (<code>@&gt;</code>), <b>Array</b>, và <b>Full-Text Search</b> (<code>tsvector</code>).</li>
-            <li><b>GiST:</b> Dùng cho dữ liệu không gian địa lý (<b>PostGIS</b> — tìm quán gần nhất), khoảng thời gian (Range types), và tìm kiếm gần đúng (<code>pg_trgm</code>).</li>
-            <li><b>BRIN (Block Range Index):</b> Siêu nhỏ (chỉ vài KB cho bảng hàng trăm triệu dòng!) — hoàn hảo cho dữ liệu <b>chỉ append theo thời gian</b> như Logs, Sensor, Events theo <code>created_at</code>.</li>
-            <li><b>Partial Index (<code>WHERE status = 'PENDING'</code>):</b> Chỉ đánh index đúng tập con dữ liệu cần lọc, giảm 90% dung lượng index.</li>
+            <li><b>B-Tree:</b> Mặc định, cho <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>ORDER BY</code>.</li>
+            <li><b>GIN:</b> Tìm kiếm bên trong <code>JSONB</code> (<code>@&gt;</code>), <code>Array</code>, hoặc Full-Text Search (<code>tsvector</code>).</li>
+            <li><b>GiST:</b> Tọa độ địa lý <b>PostGIS</b>, khoảng thời gian (Range), tìm kiếm gần đúng (<code>pg_trgm</code>).</li>
+            <li><b>BRIN:</b> Chỉ tốn vài KB cho bảng trăm triệu dòng — cực hợp cho cột <code>created_at</code> của bảng Logs/Events.</li>
+            <li><b>Partial Index (<code>WHERE status = 'PENDING'</code>):</b> Giảm 90% kích thước index vì bỏ qua hàng triệu dòng đã xong.</li>
           </ul>
           <div class="qa-tip"><b>Mẹo Production:</b> Luôn dùng <b><code>CREATE INDEX CONCURRENTLY</code></b> để tạo index mà không khóa luồng ghi (INSERT/UPDATE) trên bảng đang chạy!</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Bảng Orders 50 triệu dòng, nhưng Worker chỉ quan tâm ~2.000 đơn đang 'PENDING'</div>
+                <p>Nếu đánh Index thường lên cột <code>status</code>, index sẽ phình to chứa cả 50 triệu dòng (99.9% là 'COMPLETED' không bao giờ lọc tới).</p>
+              </div>
+              <ul>
+                <li>Dùng <b>Partial Index</b>: <code>CREATE INDEX CONCURRENTLY idx_orders_pending ON Orders(created_at) WHERE status = 'PENDING';</code></li>
+                <li>Index chỉ nặng vài chục KB, nằm gọn trong RAM, worker quét đơn chờ xử lý mất chưa tới <b>1ms</b>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Em luôn dùng <code>CREATE INDEX CONCURRENTLY</code> trên Production để tránh chặn ghi làm treo API."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q03 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q03</span><span class="qa-q">JSON vs JSONB trong PostgreSQL khác nhau gì? Khi nào dùng JSONB?</span><span class="qa-tags"><span class="chip">JSONB</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "<code>JSON</code> chỉ lưu nguyên chuỗi text thô nên mỗi lần query phải parse lại và không đánh được GIN Index. Còn <b><code>JSONB</code></b> lưu dạng nhị phân đã parse sẵn, hỗ trợ <b>GIN Index</b> nên lọc cực nhanh. Thực tế 99% mình chọn <code>JSONB</code> cho các dữ liệu bán cấu trúc như metadata sản phẩm, cấu hình rule hoặc webhook payload."</div>
           <ul>
-            <li><b><code>JSON</code>:</b> Lưu nguyên văn chuỗi text gốc (giữ khoảng trắng, thứ tự key) — ghi nhanh hơn chút nhưng mỗi lần query phải parse lại từ đầu, <b>không đánh được GIN index</b>.</li>
-            <li><b><code>JSONB</code> (Binary JSON — Khuyên dùng 99% trường hợp):</b> Lưu dạng nhị phân đã parse sẵn, loại bỏ key trùng, <b>hỗ trợ GIN Index</b> để lọc cực nhanh bằng toán tử <code>@&gt;</code> (VD: <code>WHERE rules @&gt; '{"min_order": 100000}'</code>).</li>
-            <li><i>Phù hợp cho:</i> Thuộc tính linh hoạt (rules của voucher, metadata sản phẩm, webhook payload) kết hợp sức mạnh ACID của SQL.</li>
+            <li><b>Toán tử lọc cực mạnh với GIN Index:</b> <code>WHERE rules @&gt; '{"min_order": 100000}'</code>.</li>
+            <li><b>Lưu ý:</b> Không lạm dụng <code>JSONB</code> thay cho cột quan hệ chuẩn (<code>UserId</code>, <code>Status</code>, <code>Total</code> vẫn phải tách cột riêng để JOIN &amp; ràng buộc khóa ngoại).</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Lưu thông số kỹ thuật khác nhau của Điện thoại, Quần áo, Sách trên cùng 1 bảng Products</div>
+                <p>Điện thoại có RAM/Pin/Chip; Quần áo có Size/Màu/Chất liệu; Sách có Tác giả/Số trang. Nếu tách hàng chục bảng EAV sẽ rất khó query.</p>
+              </div>
+              <ul>
+                <li>Cột cố định (<code>id, name, price, category_id</code>) giữ dạng cột SQL chuẩn; riêng thuộc tính đặc thù lưu vào cột <code>attributes JSONB</code> kèm <b>GIN Index</b>.</li>
+                <li>Lọc ngay lập tức: <code>SELECT * FROM products WHERE attributes @&gt; '{"ram": "16GB"}'</code> tốc độ ngang cột thường!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> <code>JSONB + GIN Index</code> giúp PostgreSQL giải quyết bài toán linh hoạt của NoSQL ngay trong SQL có ACID!</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q04 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q04</span><span class="qa-q">Cách đọc EXPLAIN (ANALYZE, BUFFERS) để tối ưu query PostgreSQL?</span><span class="qa-tags"><span class="chip">Query Tuning</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Chạy <code>EXPLAIN (ANALYZE, BUFFERS) SELECT ...</code> (chú ý: với UPDATE/DELETE hãy bọc trong <code>BEGIN; ... ROLLBACK;</code> vì <code>ANALYZE</code> thực thi thật!).</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Để debug query chậm trong Postgres, mình chạy <code>EXPLAIN (ANALYZE, BUFFERS)</code> để xem kế hoạch chạy thật (nếu là UPDATE/DELETE thì bọc trong <code>BEGIN; ... ROLLBACK;</code>). Mình tập trung soi 3 thứ: có bị <b>Seq Scan</b> trên bảng lớn không, tỷ lệ <b><code>shared hit</code> vs <code>read</code></b> (RAM vs Đĩa), và <b>Estimated vs Actual rows</b> có lệch nhau nhiều không."</div>
           <ul>
-            <li><b>Seq Scan vs Index Scan vs Index Only Scan:</b> Mục tiêu trên bảng lớn là đạt <i>Index Scan</i> hoặc <i>Index Only Scan</i>.</li>
-            <li><b>Buffers (<code>shared hit</code> vs <code>read</code>):</b> <code>hit</code> là đọc từ RAM (Shared Buffers), <code>read</code> là phải đọc từ ổ đĩa (chậm).</li>
-            <li><b>Actual rows vs Estimated rows:</b> Nếu lệch 10x–100x → chạy <code>ANALYZE table_name</code> để cập nhật Statistics.</li>
-            <li>Bật extension <b><code>pg_stat_statements</code></b> để tự động gom top câu query tốn tổng thời gian nhất trên Production.</li>
+            <li><b>Seq Scan vs Index Scan / Index Only Scan:</b> Trên bảng lớn phải đạt <i>Index Scan</i> hoặc <i>Index Only Scan</i>.</li>
+            <li><b>Buffers:</b> <code>shared hit</code> là đọc từ RAM (nhanh), <code>shared read</code> là phải đọc từ ổ đĩa (chậm).</li>
+            <li><b>Actual vs Estimated lệch 10x–100x:</b> Statistics bị cũ → chạy <code>ANALYZE table_name;</code>.</li>
+            <li>Bật <b><code>pg_stat_statements</code></b> để tự động bắt top câu query tốn tổng thời gian nhất trên Production.</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Soi <code>EXPLAIN (ANALYZE, BUFFERS)</code> thấy <code>Rows Removed by Filter: 950.000</code></div>
+                <p>Query chỉ trả về 10 dòng nhưng Postgres báo phải quét và vứt bỏ tới 950.000 dòng do <code>Seq Scan</code> vì thiếu Index trên cột lọc <code>user_id</code>.</p>
+              </div>
+              <ul>
+                <li>Sau khi tạo Index trên <code>user_id</code>, chạy lại <code>EXPLAIN (ANALYZE, BUFFERS)</code> thấy chuyển thành <b>Index Scan</b>, <code>Buffers: shared hit=4</code>, thời gian giảm từ 850ms xuống <b>0.4ms</b>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo thực chiến:</b> Luôn thêm tham số <b><code>BUFFERS</code></b> vào <code>EXPLAIN ANALYZE</code> để biết query đang tốn I/O đĩa hay đọc từ RAM.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -134,52 +192,108 @@
       <small>Kinh nghiệm vận hành PostgreSQL ở quy mô Production</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q05 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q05</span><span class="qa-q">Tại sao PostgreSQL cần Connection Pooler (PgBouncer / RDS Proxy)?</span><span class="qa-tags"><span class="chip">PgBouncer</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Kiến trúc PostgreSQL là <b>Process-per-Connection</b> (mỗi kết nối tạo 1 OS process tốn ~5–10MB RAM + chi phí context switch). Nếu 50 microservice mỗi service mở 50 connections = 2.500 connections → DB sẽ sập CPU/RAM!</p>
-          <p><b>Giải pháp:</b> Đặt <b>PgBouncer</b> (chế độ <b>Transaction Pooling</b>) ở giữa để gom hàng nghìn kết nối ứng dụng dồn vào chỉ ~50–200 kết nối vật lý tối ưu xuống PostgreSQL.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Khác với SQL Server dùng Thread, PostgreSQL dùng kiến trúc <b>Process-per-Connection</b> — mỗi kết nối tốn 1 OS process riêng (~5–10MB RAM). Nếu hệ thống có nhiều Microservices hoặc Lambda mở hàng nghìn kết nối cùng lúc thì DB sẽ sập RAM/CPU. Đặt <b>PgBouncer (Transaction Pooling)</b> ở giữa giúp gom hàng nghìn kết nối ảo thành vài chục kết nối thật xuống Postgres."</div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Hệ thống scale lên 30 Pods Kubernetes, mỗi Pod mở pool 20 kết nối → Chạm ngưỡng <code>max_connections</code></div>
+                <p>30 Pods × 20 = 600 connections vào con PostgreSQL nhỏ (4 vCPU, 8GB RAM). 90% số connection đó chỉ ngồi rảnh (Idle) nhưng vẫn ngốn RAM và làm CPU chuyển ngữ cảnh liên tục.</p>
+              </div>
+              <ul>
+                <li><b>Khi gắn PgBouncer (Transaction Mode):</b> 30 Pods vẫn mở thoải mái 600 kết nối vào PgBouncer, nhưng PgBouncer chỉ giữ <b>50 kết nối thật</b> xuống PostgreSQL và luân phiên chia sẻ cho từng transaction chạy xong trong vài ms!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Câu chốt PV:</b> "Postgres dùng Process-per-connection nên rất kỵ nhiều connection nhàn rỗi; dùng <b>PgBouncer</b> là chuẩn mực khi scale."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q06 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q06</span><span class="qa-q">Declarative Partitioning trong PostgreSQL hoạt động như thế nào?</span><span class="qa-tags"><span class="chip">Partitioning</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
-          <p>Hỗ trợ 3 kiểu native: <b>RANGE</b> (theo ngày/tháng — phổ biến nhất cho orders/logs), <b>LIST</b> (theo region/tenant), và <b>HASH</b> (chia đều theo ID). Dùng extension <b><code>pg_partman</code></b> để tự động tạo partition tháng mới và detach/drop partition cũ.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Từ Postgres 10+, mình có thể dùng <b>Declarative Partitioning</b> ngay trong SQL (theo <b>RANGE</b> ngày/tháng, <b>LIST</b> theo vùng/tenant, hoặc <b>HASH</b> theo ID). Nhờ đó query chỉ quét đúng phân vùng cần (<i>Partition Pruning</i>) và xóa dữ liệu cũ chỉ tốn 1ms bằng lệnh <code>DROP/DETACH PARTITION</code>, kết hợp <b><code>pg_partman</code></b> để tự động tạo bảng tháng mới."</div>
           <pre><code>CREATE TABLE events (id BIGINT, created_at TIMESTAMPTZ NOT NULL, payload JSONB)
 PARTITION BY RANGE (created_at);
 CREATE TABLE events_2026_12 PARTITION OF events
   FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');</code></pre>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Bảng lịch sử học tập &amp; Tracking đạt 120 triệu dòng</div>
+                <p>App luôn chỉ truy vấn dữ liệu trong tháng hiện tại (<code>WHERE created_at &gt;= '2026-12-01'</code>).</p>
+              </div>
+              <ul>
+                <li>Khi chia bảng theo tháng bằng <code>PARTITION BY RANGE (created_at)</code>, Postgres tự động bỏ qua toàn bộ 35 tháng cũ (Partition Pruning) và chỉ đụng đúng vào bảng nhỏ <code>events_2026_12</code>!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Query phải luôn kèm <b>Partition Key</b> (như <code>created_at</code>) trong <code>WHERE</code> thì Partition Pruning mới phát huy tác dụng.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q07 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q07</span><span class="qa-q">Transaction Isolation Levels &amp; Row-Level Locking trong PostgreSQL có gì đặc biệt?</span><span class="qa-tags"><span class="chip">Concurrency</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Có 2 điểm rất hay ở PostgreSQL: thứ nhất là nhờ MVCC nên Postgres <b>không bao giờ bị Dirty Read</b> (kể cả chọn Read Uncommitted) và mức <code>Repeatable Read</code> đã chặn luôn Phantom Read. Thứ hai là cú pháp <b><code>FOR UPDATE SKIP LOCKED</code></b> cực kỳ lợi hại để xây hàng đợi Job Worker song song mà không bị tranh chấp lock."</div>
           <ul>
-            <li>PostgreSQL <b>KHÔNG bao giờ xảy ra Dirty Read</b> (kể cả chọn <code>Read Uncommitted</code>, Postgres tự nâng lên <code>Read Committed</code>).</li>
-            <li>Mức <code>Repeatable Read</code> trong Postgres thực chất là <b>Snapshot Isolation</b> (chặn luôn cả Phantom Read!).</li>
-            <li><b>Queue / Job Worker pattern cực hay trong Postgres:</b> <code>SELECT * FROM jobs WHERE status='PENDING' LIMIT 1 FOR UPDATE SKIP LOCKED</code> — cho phép hàng chục worker lấy job song song mà không tranh chấp lock nhau!</li>
+            <li><b><code>FOR UPDATE</code>:</b> Khóa bi quan dòng đang đọc (chặn transaction khác sửa dòng đó).</li>
+            <li><b><code>FOR UPDATE SKIP LOCKED</code>:</b> Nếu dòng 1 đang bị Worker A khóa để xử lý, Worker B tự động <b>nhảy qua lấy dòng 2</b> mà không đứng chờ!</li>
           </ul>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Xây hệ thống 10 Background Worker cùng rút Job gửi Email từ bảng PostgreSQL</div>
+                <p>Nếu dùng <code>SELECT TOP 1</code> thông thường, cả 10 Worker sẽ bốc trúng cùng 1 job và gửi 10 email giống hệt nhau cho khách!</p>
+              </div>
+              <ul>
+                <li><b>Giải pháp 1 dòng SQL:</b> <code>SELECT * FROM jobs WHERE status='PENDING' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED;</code></li>
+                <li>Worker 1 khóa job #1, Worker 2 lập tức bỏ qua #1 và bốc ngay job #2 → 10 Worker chạy song song tối đa công suất mà không trùng lặp và không cần cài thêm Redis/RabbitMQ cho bài toán nhỏ!</li>
+              </ul>
+              <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Nhắc tới <code>FOR UPDATE SKIP LOCKED</code> chứng tỏ bạn rất rành xử lý concurrency thực tế trong PostgreSQL.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q08 -->
       <details class="qa-item">
         <summary><span class="qa-no">Q08</span><span class="qa-q">So sánh nhanh PostgreSQL và SQL Server — Khi nào chọn cái nào?</span><span class="qa-tags"><span class="chip">Comparison</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Cả hai đều là RDBMS rất mạnh cho .NET. Mình chọn <b>PostgreSQL</b> cho dự án mới, Cloud-native/Docker, Microservices hoặc cần <code>JSONB</code>, <code>pgvector</code> (AI) vì nó miễn phí license và MVCC mặc định mượt mà. Còn mình chọn <b>SQL Server</b> khi doanh nghiệp đã mua sẵn license Microsoft, cần hệ sinh thái BI (SSIS/SSRS/Power BI) hoặc maintain hệ thống .NET Enterprise lâu đời."</div>
           <div class="sd-table-wrap">
             <table class="sd-table">
               <thead><tr><th>Tiêu chí</th><th>PostgreSQL</th><th>SQL Server</th></tr></thead>
               <tbody>
-                <tr><td><b>Chi phí &amp; License</b></td><td><b>Open-source miễn phí</b> — cực tiết kiệm khi chạy Docker/K8s/Cloud</td><td>Thương mại (License Enterprise khá đắt)</td></tr>
-                <tr><td><b>Concurrency</b></td><td>MVCC mặc định (đọc không chặn ghi)</td><td>Locking mặc định (nên bật RCSI để đạt MVCC)</td></tr>
-                <tr><td><b>Hệ sinh thái nổi bật</b></td><td>JSONB, PostGIS, <b>pgvector (AI/RAG)</b>, TimescaleDB, Full-text</td><td>Tích hợp cực sâu .NET/Azure, Query Store, SSIS/SSRS/BI</td></tr>
-                <tr><td><b>Khi nào chọn</b></td><td>Startup, Cloud-native, Microservices, AI/Vector, cần tối ưu chi phí</td><td>Doanh nghiệp dùng hệ sinh thái Microsoft/.NET lâu đời, cần BI/Enterprise support</td></tr>
+                <tr><td><b>Chi phí &amp; License</b></td><td><b>Open-source miễn phí</b> — tối ưu Docker/K8s/VPS</td><td>Thương mại (License Enterprise đắt)</td></tr>
+                <tr><td><b>Concurrency</b></td><td>MVCC mặc định (đọc không chặn ghi)</td><td>Locking mặc định (nên bật RCSI)</td></tr>
+                <tr><td><b>Tính năng nổi bật</b></td><td>JSONB, PostGIS, <b>pgvector (AI/RAG)</b>, TimescaleDB</td><td>Tích hợp sâu Azure/BI, Query Store</td></tr>
               </tbody>
             </table>
           </div>
+          <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+                <div class="qa-ex-box-title">Tình huống: Chọn DB cho dự án cá nhân (PTL English) vs Dự án Enterprise (Auvenir)</div>
+                <p>1. Với dự án cá nhân <b>PTL English</b> (.NET + ReactJS deploy trên Oracle VPS): Chọn <b>PostgreSQL</b> vì miễn phí, nhẹ RAM trên Linux Docker, không lo giới hạn 10GB của SQL Server Express.<br>
+                2. Với hệ thống kiểm toán doanh nghiệp lớn như <b>Auvenir</b> dùng sẵn Azure + Power BI + báo cáo tài chính phức tạp: <b>SQL Server</b> kết hợp EF Core &amp; Query Store phát huy tối đa sức mạnh.</p>
+              </div>
+              <div class="qa-ex-takeaway"><b>Cách trả lời khéo:</b> Không chê cái nào cả — hãy nói rõ chọn công nghệ dựa trên <b>bài toán chi phí, hạ tầng Linux/Windows và hệ sinh thái của dự án</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>

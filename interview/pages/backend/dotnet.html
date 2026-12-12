@@ -28,7 +28,7 @@
     <div class="sd-hero-copy">
       <span class="sd-eyebrow"><i data-lucide="braces" class="i"></i> Backend · .NET &amp; C# Playbook</span>
       <h1>Bộ 16 câu hỏi .NET, C# &amp; Tối ưu hiệu năng (Chuẩn Senior)</h1>
-      <p>Tổng hợp đầy đủ từ bộ câu hỏi <b>.NET / C#</b>, <b>SOLID</b>, <b>Performance</b> và <b>Câu hỏi thực chiến</b> (Unit of Work, SignalR). Giải thích dễ hiểu, có ví dụ code C# ngắn gọn và sơ đồ minh họa để ghi nhớ nhanh khi phỏng vấn.</p>
+      <p>Giải thích theo tư duy <b>"Trả lời trực diện khi phỏng vấn"</b>, có bảng so sánh trực quan, sơ đồ SVG và mục <b>Ví dụ thực tế</b> mở rộng ngay bên dưới cho từng câu hỏi để bạn hình dung ngay và trả lời tự tin.</p>
     </div>
   </section>
 
@@ -45,76 +45,169 @@
       <small>Kiến thức cốt lõi đánh giá tư duy thiết kế và chọn công nghệ</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q01 -->
       <details class="qa-item" open>
-        <summary><span class="qa-no">Q01</span><span class="qa-q">Sự khác nhau giữa .NET Framework, .NET Core và .NET 5/6/8+ là gì?</span><span class="qa-tags"><span class="chip">Platform</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q01</span>
+          <span class="qa-q">Sự khác nhau giữa .NET Framework, .NET Core và .NET 5/6/8+ là gì?</span>
+          <span class="qa-tags"><span class="chip">Platform</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> <b>.NET Framework</b> giống chiếc xe chỉ chạy được trên đường Windows (cũ, nặng, đã dừng phát triển tính năng). <b>.NET Core</b> là thế hệ đập đi xây lại để chạy đa nền tảng (Linux/Docker cực nhẹ). Còn <b>.NET 5/6/8+</b> là bước hợp nhất: bỏ chữ "Core", dùng 1 nền tảng duy nhất cho Web, Cloud, Mobile, AI.</div>
           <div class="sd-table-wrap">
             <table class="sd-table">
               <thead><tr><th>Tiêu chí</th><th>.NET Framework (tới 4.8)</th><th>.NET Core (1.0–3.1)</th><th>.NET 5/6/8/9+ (Unified)</th></tr></thead>
               <tbody>
-                <tr><td><b>Hệ điều hành</b></td><td>Chỉ chạy trên <b>Windows</b></td><td>Đa nền tảng (Windows, Linux, macOS)</td><td>Đa nền tảng, tối ưu Docker / Cloud-native</td></tr>
-                <tr><td><b>Hiệu năng &amp; Kiến trúc</b></td><td>Monolithic, phụ thuộc IIS, nặng</td><td>Modular (NuGet), Kestrel server cực nhanh</td><td>Hợp nhất 1 nền tảng duy nhất (Web, Cloud, MAUI, AI), Native AOT</td></tr>
-                <tr><td><b>Trạng thái</b></td><td>Chỉ bảo trì (không thêm tính năng mới)</td><td>Đã hết vòng đời (EOL)</td><td><b>Chuẩn hiện tại</b> (chọn bản LTS: .NET 8 / .NET 10)</td></tr>
+                <tr><td><b>Chạy ở đâu?</b></td><td>Chỉ chạy trên <b>Windows + IIS</b></td><td>Windows, Linux, macOS (Docker)</td><td>Đa nền tảng, tối ưu Cloud &amp; Native AOT</td></tr>
+                <tr><td><b>Kiến trúc</b></td><td>Cài chung 1 cục khổng lồ vào Windows</td><td>Gọn nhẹ, đóng gói theo từng NuGet</td><td>1 SDK chung cho Web, Desktop, Mobile, AI</td></tr>
+                <tr><td><b>Trạng thái</b></td><td>Chỉ vá lỗi bảo mật (Legacy)</td><td>Đã hết vòng đời (EOL)</td><td><b>Chuẩn hiện tại</b> (chọn bản LTS: .NET 8 / 10)</td></tr>
               </tbody>
             </table>
           </div>
-          <div class="qa-tip"><b>Mẹo trả lời:</b> Dự án mới luôn chọn <b>.NET LTS (.NET 8+)</b> vì hiệu năng cao, chạy Linux container rẻ hơn Windows nhiều và hỗ trợ dài hạn. Chỉ giữ .NET Framework khi maintain hệ thống legacy (WCF, WebForms).</div>
-        </div>
-      </details>
-
-      <details class="qa-item">
-        <summary><span class="qa-no">Q02</span><span class="qa-q">Giải thích 5 nguyên lý SOLID kèm ví dụ thực tế dễ nhớ?</span><span class="qa-tags"><span class="chip">SOLID</span><span class="chip">Clean Code</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
-        <div class="qa-ans">
+          <div class="qa-tip"><b>Mẹo trả lời:</b> Dự án mới luôn chọn <b>.NET LTS (.NET 8+)</b> vì chạy Linux container rẻ hơn Windows nhiều, hiệu năng cao và hỗ trợ dài hạn. Chỉ giữ .NET Framework khi maintain hệ thống cũ (WebForms, WCF).</div>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Chuyển hệ thống công ty từ Windows sang Linux Docker</div>
+            <p>Một công ty tài chính có app Web API viết bằng <b>.NET Framework 4.7.2</b> chạy trên 10 máy chủ Windows Server (tốn tiền license Windows + RAM nặng nề, mỗi server chỉ chạy nổi 2–3 instance).</p>
+          </div>
+          <p><b>Khi nâng cấp lên .NET 8:</b></p>
           <ul>
-            <li><b>S — Single Responsibility (SRP):</b> 1 class chỉ có <b>1 lý do duy nhất để thay đổi</b>. <i>VD:</i> Tách <code>OrderService</code> (nghiệp vụ), <code>OrderRepository</code> (DB) và <code>EmailSender</code> (gửi mail) thay vì nhét chung 1 class 1.000 dòng.</li>
-            <li><b>O — Open/Closed (OCP):</b> <b>Mở để mở rộng, đóng để chỉnh sửa</b>. <i>VD:</i> Tính giảm giá bằng interface <code>IDiscountStrategy</code> (<code>PercentDiscount</code>, <code>VipDiscount</code>) — thêm loại mới chỉ tạo class mới, không sửa chuỗi <code>if/else</code> cũ.</li>
-            <li><b>L — Liskov Substitution (LSP):</b> Class con phải <b>thay thế được class cha</b> mà không làm sai hành vi. <i>VD:</i> Đừng cho <code>ReadOnlyRepository</code> kế thừa <code>IRepository.Delete()</code> rồi ném <code>NotImplementedException</code>.</li>
-            <li><b>I — Interface Segregation (ISP):</b> Tách interface nhỏ theo nhu cầu, không ép class implement hàm không dùng. <i>VD:</i> Tách <code>IOrderReader</code> và <code>IOrderWriter</code> thay vì 1 interface khổng lồ.</li>
-            <li><b>D — Dependency Inversion (DIP):</b> Module cấp cao phụ thuộc vào <b>abstraction (interface)</b>, không phụ thuộc trực tiếp class cụ thể. <i>VD:</i> <code>OrderService</code> inject <code>IPaymentGateway</code> thay vì <code>new StripeGateway()</code>.</li>
+            <li>App đóng gói thành <b>Docker Image Alpine/Linux</b> nặng ~110MB thay vì cài đặt trên Windows Server.</li>
+            <li>Deploy lên Kubernetes (Linux nodes) → khởi động trong <b>&lt; 1 giây</b>, giảm 40–50% chi phí thuê server cloud và bỏ hoàn toàn phí license Windows.</li>
           </ul>
+          <div class="qa-ex-takeaway"><b>Câu chốt khi phỏng vấn:</b> "Em ưu tiên .NET 8 LTS vì vừa tối ưu chi phí hạ tầng Linux/Docker, vừa tận dụng các cải tiến hiệu năng của Kestrel và GC mới."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q02 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q03</span><span class="qa-q">IEnumerable và IQueryable khác nhau thế nào? (Kèm ToList vs AsEnumerable)</span><span class="qa-tags"><span class="chip">LINQ</span><span class="chip">Performance</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q02</span>
+          <span class="qa-q">Giải thích 5 nguyên lý SOLID kèm ví dụ thực tế dễ nhớ?</span>
+          <span class="qa-tags"><span class="chip">SOLID</span><span class="chip">Clean Code</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> SOLID là 5 quy tắc giúp code giống như <b>lắp ghép Lego</b> — muốn thay hoặc thêm 1 mảnh ghép mới thì chỉ cần cắm vào khớp nối, không phải đập nguyên mô hình ra sửa lại.</div>
+          <ul>
+            <li><b>S — Single Responsibility (1 việc thôi):</b> 1 class chỉ lo đúng 1 trách nhiệm. Đừng nhét logic tính tiền + lưu DB + gửi email vào chung 1 class 1.000 dòng.</li>
+            <li><b>O — Open/Closed (Mở rộng, không sửa cũ):</b> Muốn thêm tính năng mới thì tạo class mới kế thừa/implement interface, hạn chế sửa đi sửa lại chuỗi <code>if/else</code> đang chạy ổn.</li>
+            <li><b>L — Liskov Substitution (Con thay được Cha):</b> Class con kế thừa class cha thì phải dùng được ở mọi chỗ đang dùng class cha mà không bị văng lỗi bất ngờ (VD: <code>NotImplementedException</code>).</li>
+            <li><b>I — Interface Segregation (Chia nhỏ hợp đồng):</b> Đừng tạo 1 interface khổng lồ bắt mọi class phải implement cả những hàm nó không xài; hãy tách thành nhiều interface nhỏ vừa vặn.</li>
+            <li><b>D — Dependency Inversion (Phụ thuộc vào Interface):</b> Class nghiệp vụ chỉ gọi qua <code>interface</code> (nhờ DI truyền vào), không tự <code>new ConcreteClass()</code> bên trong để dễ đổi implementation và viết Unit Test.</li>
+          </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Tính năng thanh toán đơn hàng (Shopee / E-commerce)</div>
+            <p>Ban đầu web chỉ có thanh toán <b>COD</b>. Sau đó sếp yêu cầu thêm <b>VNPay</b>, <b>MoMo</b>, rồi <b>ZaloPay</b>.</p>
+          </div>
+          <ul>
+            <li><b>S:</b> Tách <code>OrderService</code> (tạo đơn) khỏi <code>PaymentService</code> (trừ tiền) và <code>NotificationService</code> (gửi thông báo).</li>
+            <li><b>O &amp; D:</b> Tạo interface <code>IPaymentGateway</code>. Mỗi ví là 1 class (<code>VnPayGateway</code>, <code>MomoGateway</code>). Thêm ZaloPay chỉ cần tạo class mới, <code>OrderService</code> không cần sửa dòng nào!</li>
+            <li><b>I:</b> Tách <code>IRefundable</code> riêng khỏi <code>IPaymentGateway</code> vì COD không có hoàn tiền qua cổng thanh toán online.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Mẹo nhớ:</b> Nhờ SOLID, khi thêm cổng thanh toán mới không làm vỡ luồng COD cũ và mock <code>IPaymentGateway</code> để test cực dễ.</div>
+            </div>
+          </details>
+        </div>
+      </details>
+
+      <!-- Q03 -->
+      <details class="qa-item">
+        <summary>
+          <span class="qa-no">Q03</span>
+          <span class="qa-q">IEnumerable và IQueryable khác nhau thế nào? (Kèm ToList vs AsEnumerable)</span>
+          <span class="qa-tags"><span class="chip">LINQ</span><span class="chip">Performance</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
+        <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> <b>IEnumerable</b> giống như <i>chở hết 1 triệu quyển sách từ kho về nhà rồi mới ngồi lọc</i> (lọc trên RAM). <b>IQueryable</b> giống như <i>gọi điện cho thủ kho bảo "lấy đúng 10 quyển sách IT" rồi mới chở về</i> (lọc ngay tại Database).</div>
           <div class="sd-table-wrap">
             <table class="sd-table">
               <thead><tr><th>Tiêu chí</th><th>IEnumerable&lt;T&gt;</th><th>IQueryable&lt;T&gt;</th></tr></thead>
               <tbody>
-                <tr><td><b>Nơi lọc dữ liệu</b></td><td>Lọc trong <b>RAM (in-memory)</b> — kéo toàn bộ bảng về rồi mới lọc!</td><td>Dịch thành <b>SQL (Expression Tree)</b> và lọc ngay tại <b>Database</b>.</td></tr>
-                <tr><td><b>Phù hợp cho</b></td><td>Collection đã nằm sẵn trong RAM (List, Array).</td><td>Truy vấn DB (EF Core) cần <code>WHERE</code>, <code>TOP</code>, <code>SKIP/TAKE</code>.</td></tr>
+                <tr><td><b>Nơi lọc dữ liệu</b></td><td>Trong <b>RAM</b> (In-Memory)</td><td>Dịch thành <b>SQL (WHERE, TOP)</b> chạy tại <b>Database</b></td></tr>
+                <tr><td><b>Khi nào dùng</b></td><td>Dữ liệu đã nằm sẵn trong RAM (<code>List</code>, <code>Array</code>)</td><td>Đang truy vấn DB qua EF Core / LINQ</td></tr>
               </tbody>
             </table>
           </div>
-          <p><b>ToList() vs AsEnumerable() ảnh hưởng performance ra sao?</b></p>
+          <p><b>Cẩn thận với <code>ToList()</code> và <code>AsEnumerable()</code>:</b></p>
           <ul>
-            <li><b><code>ToList()</code> (Immediate Execution):</b> Chạy query xuống DB <b>ngay lập tức</b>, đổ toàn bộ kết quả vào List trên RAM. Gọi quá sớm trước <code>.Where()</code>/<code>.Take()</code> sẽ kéo hàng triệu dòng gây tràn RAM!</li>
-            <li><b><code>AsEnumerable()</code> (Deferred Execution):</b> Chưa chạy query ngay, nhưng <b>ngắt dịch SQL</b> từ điểm đó trở đi — các phép lọc sau sẽ chạy trên RAM (dùng khi cần gọi hàm C# mà SQL không dịch được, nhưng chỉ gọi <i>sau</i> khi đã <code>Where</code>/<code>Take</code> bằng SQL).</li>
+            <li><b><code>ToList()</code>:</b> Bắn SQL xuống DB <b>ngay lập tức</b> và đổ kết quả vào RAM. Đặt <code>ToList()</code> trước <code>Where()</code> là tự sát hiệu năng!</li>
+            <li><b><code>AsEnumerable()</code>:</b> Chưa chạy SQL ngay, nhưng từ sau nó mọi phép lọc sẽ chạy bằng C# trên RAM (chỉ dùng <i>sau khi</i> đã <code>Where</code>/<code>Take</code> thu gọn dữ liệu ở DB).</li>
           </ul>
           <pre><code>// ❌ SAI: Kéo hết 1 triệu user về RAM rồi mới lấy 10 người
 var bad = db.Users.ToList().Where(u => u.IsActive).Take(10);
 
 // ✅ ĐÚNG: Dịch thành SELECT TOP 10 ... WHERE IsActive = 1 tại DB
 var good = await db.Users.AsNoTracking().Where(u => u.IsActive).Take(10).ToListAsync();</code></pre>
-        </div>
-      </details>
-
-      <details class="qa-item">
-        <summary><span class="qa-no">Q04</span><span class="qa-q">Abstract Class khác gì Interface? Khi nào dùng cái nào?</span><span class="qa-tags"><span class="chip">OOP</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
-        <div class="qa-ans">
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Trang quản trị tìm kiếm 10 đơn hàng gần nhất</div>
+            <p>Bảng <code>Orders</code> trong PostgreSQL/SQL Server có <b>2.000.000 dòng</b>. Dev viết API phân trang nhưng lỡ khai báo biến nhận kết quả kiểu <code>IEnumerable&lt;Order&gt;</code> trước khi lọc ngày.</p>
+          </div>
           <ul>
-            <li><b>Abstract Class (quan hệ "is-a"):</b> Dùng để chia sẻ <b>code dùng chung, fields/state, constructor</b> cho các class cùng họ. Trong C#, 1 class chỉ kế thừa được <b>1 abstract class</b>. <i>VD:</i> <code>BaseEntity</code> (chứa <code>Id</code>, <code>CreatedAt</code>) hoặc <code>BasePaymentProcessor</code>.</li>
-            <li><b>Interface (quan hệ "can-do" / hợp đồng):</b> Định nghĩa <b>hành vi/khả năng</b>, không giữ instance fields/constructor. 1 class có thể implement <b>nhiều interface</b>. (C# 8+ có default interface method nhưng chủ yếu để tương thích ngược). <i>VD:</i> <code>IDisposable</code>, <code>ICacheService</code>, <code>INotifiable</code>.</li>
+            <li><b>Chuyện gì xảy ra?</b> EF Core chạy <code>SELECT * FROM Orders</code> kéo cả 2 triệu dòng (~1.5GB) qua mạng vào RAM của Web API, rồi C# mới lọc lấy 10 dòng → App bị <b>OutOfMemoryException</b> và sập pod!</li>
+            <li><b>Cách sửa:</b> Giữ nguyên kiểu <code>IQueryable&lt;Order&gt;</code> cho tới khi gắn đủ <code>.Where()</code>, <code>.OrderByDescending()</code>, <code>.Take(10)</code> rồi mới gọi <code>ToListAsync()</code> → DB chỉ trả về đúng 10 dòng trong 5ms.</li>
           </ul>
-          <div class="qa-tip"><b>Quy tắc chọn nhanh:</b> Cần chia sẻ logic + state giữa các class cùng bản chất → <b>Abstract Class</b>. Cần định nghĩa contract cho DI / Unit Test / đa khả năng → <b>Interface</b>.</div>
+          <div class="qa-ex-takeaway"><b>Bài học:</b> Luôn giữ <code>IQueryable</code> khi build query động và chỉ gọi <code>ToListAsync()</code> ở bước cuối cùng.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q04 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q05</span><span class="qa-q">Dependency Injection (DI) và 3 vòng đời (Singleton, Scoped, Transient) trong ASP.NET Core?</span><span class="qa-tags"><span class="chip">DI</span><span class="chip">ASP.NET Core</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q04</span>
+          <span class="qa-q">Abstract Class khác gì Interface? Khi nào dùng cái nào?</span>
+          <span class="qa-tags"><span class="chip">OOP</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p><b>DI</b> là kỹ thuật tiêm các dependency (qua constructor) từ bên ngoài thay vì tự khởi tạo bằng <code>new</code>, giúp code lỏng lẻo (loose coupling) và dễ mock khi viết Unit Test.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> <b>Abstract Class</b> là <i>"huyết thống / bản chất" (Is-A)</i> — dùng để chia sẻ code và dữ liệu chung cho các class cùng họ. <b>Interface</b> là <i>"chứng chỉ kỹ năng" (Can-Do)</i> — quy định class làm được việc gì, 1 class có thể có nhiều chứng chỉ.</div>
+          <ul>
+            <li><b>Abstract Class:</b> Có thể chứa fields, constructor, và hàm viết sẵn code dùng chung. Trong C#, mỗi class chỉ kế thừa được <b>1</b> abstract class.</li>
+            <li><b>Interface:</b> Chỉ định nghĩa khung hàm (contract), không giữ trạng thái (instance fields). Một class có thể implement <b>nhiều</b> interface cùng lúc.</li>
+          </ul>
+          <div class="qa-tip"><b>Quy tắc chọn nhanh:</b> Cần chia sẻ thuộc tính + logic nền cho các class cùng họ → <b>Abstract Class</b>. Cần DI / Mock Test / gắn thêm hành vi cho nhiều class khác họ → <b>Interface</b>.</div>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Thiết kế Entity và Export dữ liệu trong hệ thống ERP</div>
+            <p>Hệ thống có các bảng <code>Product</code>, <code>Order</code>, <code>Invoice</code> và nhu cầu xuất báo cáo PDF/Excel.</p>
+          </div>
+          <ul>
+            <li><b>Dùng Abstract Class <code>BaseEntity</code>:</b> Chứa sẵn <code>Id</code>, <code>CreatedAt</code>, <code>UpdatedBy</code> và hàm <code>MarkDeleted()</code> vì bảng nào cũng là một Entity (Is-A).</li>
+            <li><b>Dùng Interface <code>IExportable</code>, <code>IAuditable</code>:</b> Chỉ <code>Order</code> và <code>Invoice</code> cần xuất file &amp; ghi audit log, còn <code>Product</code> thì không → gắn interface cho đúng class có khả năng đó (Can-Do).</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Trong .NET hiện đại, dùng <b>Interface</b> cho tầng Service/Repository để DI &amp; Test, còn <b>Abstract Class</b> cho BaseEntity/BaseHandler có logic lặp lại.</div>
+            </div>
+          </details>
+        </div>
+      </details>
+
+      <!-- Q05 -->
+      <details class="qa-item">
+        <summary>
+          <span class="qa-no">Q05</span>
+          <span class="qa-q">Dependency Injection (DI) và 3 vòng đời (Singleton, Scoped, Transient) trong ASP.NET Core?</span>
+          <span class="qa-tags"><span class="chip">DI</span><span class="chip">ASP.NET Core</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
+        <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Thay vì mỗi nhân viên tự mua máy in riêng (<code>new Printer()</code>), công ty (DI Container) chuẩn bị sẵn và phát cho khi cần. Tùy loại đồ dùng mà tuổi thọ khác nhau: <b>Singleton</b> (dùng chung cả công ty), <b>Scoped</b> (phát riêng cho mỗi lượt khách vào), <b>Transient</b> (xài 1 lần rồi bỏ).</div>
 
           <figure class="sd-figure">
             <svg class="sd-diagram" viewBox="0 0 760 205" role="img" aria-label="So sánh 3 vòng đời DI trong ASP.NET Core: Singleton, Scoped và Transient">
@@ -157,9 +250,24 @@ var good = await db.Users.AsNoTracking().Where(u => u.IsActive).Take(10).ToListA
             <figcaption>Hình 1: 3 vòng đời Dependency Injection trong ASP.NET Core</figcaption>
           </figure>
 
-          <div class="qa-avoid"><b>Bẫy Captive Dependency (Hay bị hỏi xoáy!):</b> Tuyệt đối <b>KHÔNG inject Scoped service (như DbContext) vào Singleton service</b> — vì Scoped sẽ bị giữ sống mãi gây lỗi concurrency và memory leak. Muốn dùng trong Singleton/BackgroundService hãy inject <code>IServiceScopeFactory</code> rồi tự tạo <code>CreateScope()</code>.</div>
+          <div class="qa-avoid"><b>Bẫy Captive Dependency (Hay bị hỏi xoáy!):</b> Tuyệt đối <b>KHÔNG inject Scoped service (như DbContext) vào Singleton service</b> — vì Scoped sẽ bị "giam" sống mãi như Singleton gây lỗi concurrency và memory leak. Muốn dùng trong Singleton/BackgroundService, hãy inject <code>IServiceScopeFactory</code> rồi tự tạo <code>CreateScope()</code>.</div>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Background Job gửi email nhắc học viên mỗi sáng</div>
+            <p>Một <code>BackgroundService</code> (vòng đời <b>Singleton</b>) chạy ngầm để quét DB lấy danh sách học viên cần nhắc lịch học qua <code>AppDbContext</code> (vòng đời <b>Scoped</b>).</p>
+          </div>
+          <ul>
+            <li><b>Nếu inject thẳng <code>AppDbContext</code> vào constructor:</b> App sẽ báo lỗi ngay lúc khởi động (<i>Cannot consume scoped service from singleton</i>) hoặc bị xung đột dữ liệu giữa các luồng nếu tắt kiểm tra.</li>
+            <li><b>Cách làm đúng:</b> Inject <code>IServiceScopeFactory</code>, mỗi lần chạy job thì mở <code>using var scope = _scopeFactory.CreateScope();</code>, lấy <code>DbContext</code> ra dùng rồi đóng scope gọn gàng.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Mẹo nhớ:</b> Vòng đời dài (Singleton) không được ôm trực tiếp vòng đời ngắn (Scoped).</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -170,75 +278,173 @@ var good = await db.Users.AsNoTracking().Where(u => u.IsActive).Take(10).ToListA
       <small>Các bài toán thực chiến trong dự án .NET Production</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q06 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q06</span><span class="qa-q">async/await hoạt động thế nào? Khác gì Task.Run và Thread?</span><span class="qa-tags"><span class="chip">Async</span><span class="chip">Concurrency</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q06</span>
+          <span class="qa-q">async/await hoạt động thế nào? Khác gì Task.Run và Thread?</span>
+          <span class="qa-tags"><span class="chip">Async</span><span class="chip">Concurrency</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p><b>Bản chất <code>async/await</code> (Không tạo thread mới cho I/O!):</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> <b>async/await</b> giống như người bồi bàn: khi bấm order gửi vào bếp (chờ DB/API trả về), anh ta <b>không đứng chôn chân trước cửa bếp chờ</b>, mà đi phục vụ bàn khác; khi bếp réo chuông (I/O xong) thì một bồi bàn rảnh sẽ bưng món ra!</div>
           <ul>
-            <li>Trình biên dịch C# biến hàm <code>async</code> thành một <b>State Machine</b>. Khi gặp <code>await</code> tác vụ I/O (gọi DB, HTTP, đọc file), <b>Thread hiện tại được TRẢ VỀ ThreadPool</b> để phục vụ HTTP request khác trong khi chờ OS/Network hoàn tất (IOCP). Khi có kết quả, 1 Thread rảnh từ ThreadPool sẽ tiếp tục chạy phần code sau <code>await</code>.</li>
-            <li><b><code>Task.Run()</code>:</b> Đẩy tác vụ <b>CPU-bound</b> (nén ảnh, mã hóa, tính toán nặng) sang một Thread khác trong ThreadPool. <i>Cảnh báo:</i> Đừng bọc <code>Task.Run</code> quanh API ASP.NET Core vì sẽ lãng phí thêm thread chuyển ngữ cảnh (thread-pool starvation).</li>
-            <li><b><code>new Thread()</code>:</b> Tạo OS thread riêng tốn ~1MB stack &amp; chi phí tạo/hủy cao — hiếm khi dùng trực tiếp, trừ khi cần thread chạy nền riêng biệt hoàn toàn suốt đời ứng dụng.</li>
+            <li><b><code>async/await</code> (Dành cho I/O-bound — DB, HTTP, File):</b> Compiler biến hàm thành State Machine. Gặp <code>await</code>, Thread hiện tại được <b>trả về ThreadPool</b> để phục vụ HTTP request khác → 1 server chịu được hàng chục nghìn request đồng thời.</li>
+            <li><b><code>Task.Run()</code> (Dành cho CPU-bound):</b> Mượn 1 Thread khác trong ThreadPool để tính toán nặng (nén ảnh, hash). <i>Không</i> dùng bọc quanh API Web nếu chỉ gọi DB vì chỉ tốn thêm chi phí đổi thread.</li>
+            <li><b><code>new Thread()</code>:</b> Tự mở hẳn 1 OS Thread riêng (tốn ~1MB RAM + chi phí tạo/hủy lớn), hiếm khi dùng trong Web API.</li>
           </ul>
-          <div class="qa-avoid"><b>Lỗi chí mạng:</b> Tránh <code>.Result</code> / <code>.Wait()</code> (gây Deadlock / ThreadPool Starvation) và tránh <code>async void</code> (không bắt được exception, chỉ dùng cho UI event handler).</div>
+          <div class="qa-avoid"><b>Lỗi chí mạng:</b> Tránh <code>.Result</code> / <code>.Wait()</code> (giữ chặt thread ngồi chờ gây <b>ThreadPool Starvation / Deadlock</b>) và tránh <code>async void</code> (không bắt được exception).</div>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — API bị treo cứng khi 500 user cùng bấm "Thanh toán"</div>
+            <p>Endpoint <code>POST /checkout</code> gọi API của cổng thanh toán mất <b>1.5 giây</b>. Dev lỡ viết <code>var res = _httpClient.PostAsync(...).Result;</code> thay vì <code>await</code>.</p>
+          </div>
+          <ul>
+            <li><b>Hậu quả:</b> 500 request đồng thời chiếm sạch 500 thread ngồi đợi không làm gì. Request thứ 501 vào bị xếp hàng chờ 10–30 giây → Timeout hàng loạt dù CPU server mới dùng 5%!</li>
+            <li><b>Khi đổi sang <code>await</code>:</b> Trong 1.5s chờ cổng thanh toán, 0 thread nào bị giữ chân; cùng 1 server xử lý mượt cả 5.000 request đồng thời.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Câu trả lời ghi điểm:</b> "<code>async/await</code> không làm 1 câu query chạy nhanh hơn, nhưng nó giải phóng Thread để server phục vụ được nhiều người dùng hơn gấp nhiều lần."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q07 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q07</span><span class="qa-q">Entity Framework: Lazy Loading, Eager Loading, Explicit Loading &amp; cách diệt N+1 Query?</span><span class="qa-tags"><span class="chip">EF Core</span><span class="chip">N+1</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q07</span>
+          <span class="qa-q">Entity Framework: Lazy Loading, Eager Loading, Explicit Loading &amp; cách diệt N+1 Query?</span>
+          <span class="qa-tags"><span class="chip">EF Core</span><span class="chip">N+1</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Bạn cần danh sách 100 đơn hàng kèm tên sản phẩm bên trong. <b>Eager Loading</b> lấy tất cả chỉ trong <b>1 chuyến xe</b>. Còn <b>Lazy Loading</b> là chạy <b>101 chuyến xe</b> (1 chuyến lấy đơn + 100 chuyến lẻ tẻ chạy vào DB hỏi từng đơn một) — đó chính là lỗi <b>N+1 Query</b>!</div>
           <ul>
-            <li><b>Eager Loading (<code>.Include()</code> / <code>.ThenInclude()</code>):</b> Tải luôn dữ liệu bảng liên quan trong <b>1 câu SQL JOIN</b> (hoặc <code>AsSplitQuery()</code> nếu nhiều collection để tránh Cartesian Explosion). <i>Khuyên dùng mặc định cho Web API.</i></li>
-            <li><b>Explicit Loading (<code>db.Entry(order).Collection(o =&gt; o.Items).LoadAsync()</code>):</b> Chủ động tải bảng con khi cần theo điều kiện code.</li>
-            <li><b>Lazy Loading:</b> Tự động bắn thêm câu SQL mỗi khi truy cập navigation property — <b>thủ phạm số 1 gây N+1 Query!</b></li>
+            <li><b>Eager Loading (<code>.Include()</code> / <code>.ThenInclude()</code>):</b> Tải sẵn dữ liệu bảng con bằng <b>1 câu SQL JOIN</b> (hoặc dùng <code>.AsSplitQuery()</code> nếu <code>Include</code> nhiều bảng con để tránh nhân bản dòng).</li>
+            <li><b>Explicit Loading:</b> Chủ động gọi <code>.LoadAsync()</code> cho bảng con khi code rơi vào nhánh điều kiện đặc biệt mới cần.</li>
+            <li><b>Lazy Loading:</b> Tự động bắn SQL ngầm mỗi khi chạm vào property liên kết — dễ gây N+1 Query âm thầm nếu không để ý.</li>
           </ul>
-          <p><b>Phát hiện &amp; xử lý N+1 Query:</b></p>
+          <p><b>Cách phát hiện &amp; diệt N+1:</b> Bật EF Core SQL Logging / MiniProfiler; ưu tiên <b><code>.Select(x =&gt; new OrderDto { ... })</code></b> + <b><code>.AsNoTracking()</code></b> để vừa gộp 1 query vừa chỉ lấy đúng cột cần hiển thị.</p>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Trang danh sách 50 bài viết kèm tên tác giả</div>
+            <p>Dev bật Lazy Loading, query 50 <code>Posts</code> rồi trong vòng lặp <code>foreach</code> lại đọc <code>post.Author.Name</code>.</p>
+          </div>
           <ul>
-            <li><b>Phát hiện:</b> Bật EF Core Logging, dùng <b>MiniProfiler</b>, SQL Profiler hoặc Application Insights thấy 1 query lấy 100 Orders kèm 100 query <code>SELECT * FROM OrderItems WHERE OrderId = @p</code>.</li>
-            <li><b>Xử lý:</b> Dùng <code>.Include()</code>, hoặc tốt hơn nữa là <b>Projection sang DTO bằng <code>.Select(...)</code></b> + <code>.AsNoTracking()</code> để chỉ lấy đúng cột cần thiết trong 1 lần query duy nhất!</li>
+            <li><b>Thực tế:</b> 1 trang web bình thường lại bắn tới <b>51 câu SQL</b> (1 lấy Post + 50 lấy Author), latency vọt từ 25ms lên 650ms.</li>
+            <li><b>Cách fix chuẩn:</b> Dùng Projection: <code>db.Posts.AsNoTracking().Select(p =&gt; new PostDto(p.Id, p.Title, p.Author.Name)).Take(50).ToListAsync()</code> → chỉ <b>1 câu SQL INNER JOIN</b> và lấy đúng 3 cột!</li>
           </ul>
+          <div class="qa-ex-takeaway"><b>Mẹo thực chiến:</b> Với Web API chỉ đọc dữ liệu, combo <code>AsNoTracking() + Select(DTO)</code> luôn nhanh và nhẹ RAM hơn <code>Include()</code> nguyên Entity.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q08 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q08</span><span class="qa-q">Unit of Work Pattern là gì? Dùng với Repository &amp; EF Core thế nào?</span><span class="qa-tags"><span class="chip">Pattern</span><span class="chip">Câu hỏi thực chiến</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q08</span>
+          <span class="qa-q">Unit of Work Pattern là gì? Dùng với Repository &amp; EF Core thế nào?</span>
+          <span class="qa-tags"><span class="chip">Pattern</span><span class="chip">Câu hỏi thực chiến</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p><b>Unit of Work (UoW)</b> là pattern gom <b>nhiều thao tác DB trên nhiều Repository khác nhau</b> vào <b>1 giao dịch (Transaction) duy nhất</b>: hoặc tất cả thành công cùng lúc (Commit), hoặc 1 bước lỗi thì hoàn tác toàn bộ (Rollback).</p>
-          <p><b>Ví dụ dễ hiểu:</b> Khi khách đặt hàng, bạn phải (1) tạo <code>Order</code> ở <code>OrderRepo</code>, (2) trừ tồn kho ở <code>InventoryRepo</code>, (3) ghi điểm thưởng ở <code>PointRepo</code>. Nếu bước 3 lỗi mà bước 1, 2 đã lưu thì dữ liệu bị lệch! UoW giúp cả 3 dùng chung 1 <code>DbContext</code> và chỉ gọi <code>await _unitOfWork.SaveChangesAsync()</code> 1 lần ở cuối.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> <b>Unit of Work</b> giống như nút <b>"Chốt đơn" (Save All)</b> — gom nhiều thay đổi ở nhiều bảng khác nhau vào chung 1 giao dịch (Transaction): tất cả cùng thành công hoặc nếu có 1 bước lỗi thì hủy sạch để dữ liệu không bao giờ bị lệch.</div>
+          <p>Trong EF Core, bản thân <code>DbContext</code> <b>đã là một Unit of Work</b> và mỗi <code>DbSet&lt;T&gt;</code> đã là Repository. Ta chỉ bọc thêm <code>IUnitOfWork</code> khi muốn tách rời tầng Application khỏi phụ thuộc trực tiếp EF Core, hoặc để đồng loạt bắn Domain Events khi <code>SaveChangesAsync()</code>.</p>
           <pre><code>public interface IUnitOfWork : IDisposable {
     IOrderRepository Orders { get; }
     IInventoryRepository Inventories { get; }
     Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default);
-}
-// Lưu ý Senior: Bản thân EF Core DbContext ĐÃ LÀ một Unit of Work + DbSet là Repository.
-// Chỉ bọc thêm IUnitOfWork khi muốn che giấu EF Core hoặc gom logic Dispatch Domain Events.</code></pre>
+}</code></pre>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Khách đặt hàng có dùng Voucher giảm giá</div>
+            <p>Khi bấm "Đặt hàng", backend phải làm 3 việc cùng lúc: (1) Tạo dòng mới trong bảng <code>Orders</code>, (2) Trừ tồn kho ở bảng <code>Products</code>, (3) Đánh dấu Voucher đã sử dụng ở bảng <code>Vouchers</code>.</p>
+          </div>
+          <ul>
+            <li><b>Không có UoW (mỗi Repo tự SaveChanges):</b> Bước 1 và 2 lưu xong, đến bước 3 bị lỗi DB → khách mất tồn kho và có đơn dù Voucher chưa trừ (hoặc ngược lại).</li>
+            <li><b>Có UoW:</b> Cả 3 Repo dùng chung 1 <code>DbContext</code>, chỉ gọi <code>await _uow.SaveChangesAsync()</code> 1 lần duy nhất ở cuối → EF Core tự bọc trong 1 DB Transaction, đảm bảo <i>All-or-Nothing</i>.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Điểm cộng Senior:</b> Nêu rõ "EF Core DbContext đã implement sẵn Unit of Work, tránh wrap thừa nếu không có nhu cầu tách ORM hoặc dispatch Domain Events."</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q09 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q09</span><span class="qa-q">Các Design Pattern hay dùng nhất trong .NET (Singleton, Factory, Mediator, Strategy, Decorator)?</span><span class="qa-tags"><span class="chip">Design Patterns</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q09</span>
+          <span class="qa-q">Các Design Pattern hay dùng nhất trong .NET (Mediator, Strategy, Factory, Decorator, Options)?</span>
+          <span class="qa-tags"><span class="chip">Design Patterns</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Design Pattern là <b>những bản thiết kế mẫu đã được kiểm chứng</b> cho các bài toán lặp đi lặp lại trong lập trình, giúp đồng đội đọc code là hiểu ngay cấu trúc.</div>
           <ul>
-            <li><b>Mediator (MediatR / CQRS):</b> Tách Controller khỏi hàng chục service phụ thuộc. Controller chỉ <code>await _mediator.Send(new CreateOrderCommand(...))</code> — giúp tách gọn luồng Command (Ghi) &amp; Query (Đọc), dễ gắn Pipeline Behavior (Validation, Logging, Caching).</li>
-            <li><b>Strategy:</b> Đóng gói các thuật toán có thể thay thế nhau (VD: tính phí ship GHN / GHTK / ViettelPost qua <code>IShippingCalculator</code>).</li>
-            <li><b>Factory:</b> Tập trung logic khởi tạo object phức tạp theo cấu hình/đầu vào (VD: <code>IPaymentGatewayFactory.Create("VNPay")</code>).</li>
-            <li><b>Decorator:</b> Bọc thêm hành vi (Caching, Retry, Logging) quanh service gốc mà không sửa code gốc (VD: <code>CachedProductRepo</code> bọc <code>SqlProductRepo</code> — dùng cực mượt với thư viện <code>Scrutor</code>).</li>
-            <li><b>Options Pattern (<code>IOptions&lt;T&gt;</code> / <code>IOptionsSnapshot&lt;T&gt;</code>):</b> Đọc cấu hình <code>appsettings.json</code> an toàn kiểu dữ liệu.</li>
+            <li><b>Mediator (MediatR / CQRS):</b> Như "tổng đài điều phối" — Controller không cần inject 10 service mà chỉ gửi <code>Command/Query</code> vào <code>_mediator.Send(...)</code>, dễ gắn thêm lớp kiểm tra Validation/Logging ở giữa.</li>
+            <li><b>Strategy:</b> Như "thay đầu vít" — định nghĩa 1 interface chung để tráo đổi thuật toán linh hoạt lúc runtime (tính phí ship, tính giảm giá).</li>
+            <li><b>Factory:</b> Như "quầy lễ tân" — đưa tên loại dịch vụ (VD: <code>"VNPay"</code>), Factory trả về đúng object tương ứng.</li>
+            <li><b>Decorator:</b> Như "mặc thêm áo giáp" — bọc thêm tính năng (Caching, Retry, Logging) quanh class cũ mà không sửa 1 dòng code của class cũ.</li>
+            <li><b>Options Pattern (<code>IOptions&lt;T&gt;</code>):</b> Đọc cấu hình từ <code>appsettings.json</code> vào class có kiểu rõ ràng (strongly-typed).</li>
           </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Áp dụng Decorator để gắn Redis Cache cho ProductRepository</div>
+            <p>Hệ thống đang có <code>SqlProductRepository</code> chạy ổn định. Nay sếp muốn cache danh sách sản phẩm lên Redis nhưng <b>không muốn làm bẩn code SQL</b>.</p>
+          </div>
+          <ul>
+            <li>Tạo class <code>CachedProductRepository : IProductRepository</code> nhận <code>SqlProductRepository</code> và <code>IDistributedCache</code> qua constructor.</li>
+            <li>Khi hàm <code>GetByIdAsync(id)</code> được gọi: kiểm tra Redis trước → nếu miss mới gọi <code>_innerRepo.GetByIdAsync(id)</code> rồi lưu lại vào Redis.</li>
+            <li>Đăng ký bằng thư viện <code>Scrutor</code> chỉ tốn 1 dòng <code>services.Decorate&lt;IProductRepository, CachedProductRepository&gt;()</code>!</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Mẹo PV:</b> Luôn gắn tên Pattern với 1 bài toán cụ thể bạn từng làm (như MediatR cho CQRS hoặc Decorator cho Caching).</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q10 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q10</span><span class="qa-q">SignalR hoạt động như thế nào? Scale SignalR trên nhiều server ra sao?</span><span class="qa-tags"><span class="chip">Real-time</span><span class="chip">Câu hỏi thực chiến</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q10</span>
+          <span class="qa-q">SignalR hoạt động như thế nào? Scale SignalR trên nhiều server ra sao?</span>
+          <span class="qa-tags"><span class="chip">Real-time</span><span class="chip">Câu hỏi thực chiến</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p><b>SignalR</b> là thư viện real-time của ASP.NET Core cho phép Server <b>chủ động push dữ liệu</b> xuống Client ngay lập tức (Chat, Thông báo, Dashboard chứng khoán, Tracking đơn hàng) thông qua khái niệm <b>Hub</b>.</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Thay vì Client cứ 3 giây lại hỏi Server "có tin mới chưa?" (Polling), <b>SignalR</b> giữ một đường ống mở liên tục (ưu tiên <b>WebSockets</b>) để Server <b>chủ động đẩy dữ liệu</b> xuống Client ngay lập tức qua <b>Hub</b>.</div>
           <ul>
-            <li><b>Tự động đàm phán giao thức (Transport Fallback):</b> Ưu tiên <b>WebSockets</b> → nếu trình duyệt/firewall chặn sẽ tự hạ xuống <b>Server-Sent Events (SSE)</b> → cuối cùng là <b>Long Polling</b>.</li>
-            <li><b>Gửi tin linh hoạt:</b> Gửi tới <code>Clients.All</code>, <code>Clients.User(userId)</code>, <code>Clients.Group("room-1")</code> hoặc <code>Clients.Client(connectionId)</code>.</li>
-            <li><b>Bài toán Scale-out nhiều server (Câu hỏi ăn điểm Senior!):</b> Vì kết nối WebSocket là <b>stateful</b> (User A nối vào Server 1, User B nối vào Server 2), nếu Server 1 chỉ gọi <code>Clients.All</code> thì User B sẽ không nhận được!
-              <br><b>Giải pháp:</b> Dùng <b>Redis Backplane</b> (<code>AddStackExchangeRedis</code> — tận dụng Redis Pub/Sub đồng bộ message giữa các server) hoặc <b>Azure SignalR Service</b> (quản lý hàng trăm nghìn kết nối thay server app) + bật <b>Sticky Sessions</b> trên Load Balancer nếu dùng fallback.</li>
+            <li><b>Tự động hạ cấp giao thức (Fallback):</b> Ưu tiên <b>WebSockets</b> → nếu bị tường lửa/proxy chặn thì tự chuyển sang <b>Server-Sent Events (SSE)</b> → cuối cùng mới dùng <b>Long Polling</b>.</li>
+            <li><b>Vấn đề khi chạy nhiều Server (Scale-out):</b> Kết nối WebSocket dính cứng vào RAM của từng server (User A nối Server 1, User B nối Server 2). Nếu Server 1 chỉ gọi <code>Clients.All</code>, User B sẽ không nhận được!</li>
+            <li><b>Cách giải quyết:</b> Gắn <b>Redis Backplane</b> (<code>AddStackExchangeRedis</code> — dùng Redis Pub/Sub phát tin cho mọi server cùng đẩy xuống client mình đang giữ) hoặc dùng <b>Azure SignalR Service</b>.</li>
           </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Màn hình Wallboard / Thông báo Real-time chạy 3 Pods Kubernetes</div>
+            <p>Bạn xây tính năng thông báo real-time khi có đơn hàng mới. Ở môi trường Local (1 server) chạy hoàn hảo, nhưng lên Production (3 Pods sau Load Balancer) thì nhân viên A nhận được, nhân viên B lại mất hút.</p>
+          </div>
+          <ul>
+            <li><b>Nguyên nhân:</b> Webhook thanh toán gọi vào <b>Pod 1</b>, nhưng trình duyệt của nhân viên B lại đang mở kết nối WebSocket với <b>Pod 2</b>.</li>
+            <li><b>Giải pháp:</b> Cấu hình <code>builder.Services.AddSignalR().AddStackExchangeRedis(redisConn)</code>. Khi Pod 1 gọi <code>Clients.Group("admins").SendAsync(...)</code>, tin nhắn đi qua Redis Pub/Sub sang Pod 2 và Pod 3 → tất cả nhân viên đều nhận tức thì!</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Từ khóa ăn tiền:</b> "Stateful WebSocket connection", "Redis Backplane (Pub/Sub)" hoặc "Azure SignalR Service".</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 
@@ -249,83 +455,208 @@ var good = await db.Users.AsNoTracking().Where(u => u.IsActive).Take(10).ToListA
       <small>Bộ câu hỏi phân loại Senior / Tech Lead</small>
     </div>
     <div class="qa-list">
+
+      <!-- Q11 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q11</span><span class="qa-q">Khi ứng dụng ASP.NET Core bị chậm, bạn bắt đầu kiểm tra từ đâu?</span><span class="qa-tags"><span class="chip">Diagnostics</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q11</span>
+          <span class="qa-q">Khi ứng dụng ASP.NET Core bị chậm, bạn bắt đầu kiểm tra từ đâu?</span>
+          <span class="qa-tags"><span class="chip">Diagnostics</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p><b>Quy trình chẩn đoán từ ngoài vào trong (Không đoán mò — Measure first!):</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Đừng đoán mò hay tối ưu code bừa! Hãy làm như bác sĩ khám bệnh theo phễu <b>từ ngoài vào trong (Measure first)</b>: xem tổng thời gian kẹt ở Mạng, Code API, Database hay bên thứ 3.</div>
           <ol>
-            <li><b>Khoanh vùng bằng Telemetry / Tracing:</b> Xem <b>Application Insights / OpenTelemetry / Grafana</b> để biết chậm ở tầng nào (Network, API CPU, DB Query hay gọi bên thứ 3) và xem P95/P99 latency.</li>
-            <li><b>Kiểm tra Database (80% nguyên nhân nằm ở đây):</b> Tìm Slow Query, thiếu Index, N+1 Query, Blocking/Deadlock, Connection Pool cạn.</li>
-            <li><b>Kiểm tra tài nguyên App Server:</b> CPU spike (vòng lặp nặng, Regex backtracking), RAM tăng không giảm (Memory Leak, GC Gen2 pause nhiều), <b>ThreadPool Starvation</b> (do gọi <code>.Result</code>/<code>.Wait()</code> chặn thread).</li>
-            <li><b>Kiểm tra Payload &amp; Middleware:</b> Response JSON quá lớn (thiếu paging/compression), middleware log đồng bộ nặng.</li>
+            <li><b>Bước 1 — Nhìn Trace tổng thể:</b> Mở <b>OpenTelemetry / Application Insights / Grafana</b> xem P95/P99 latency chậm ở đoạn nào (HTTP call ra ngoài, SQL query hay xử lý trong app).</li>
+            <li><b>Bước 2 — Kiểm tra Database (80% lỗi chậm nằm ở đây):</b> Tìm Slow Query, thiếu Index, N+1 Query, Lock/Deadlock hoặc cạn Connection Pool.</li>
+            <li><b>Bước 3 — Kiểm tra App Server (CPU, RAM, Thread):</b> CPU 100% (vòng lặp/Regex nặng), RAM tăng mãi (Memory Leak / GC Gen2), hoặc <b>ThreadPool Starvation</b> (do gọi <code>.Result</code>/<code>.Wait()</code>).</li>
+            <li><b>Bước 4 — Kiểm tra Payload &amp; Middleware:</b> Trả JSON quá to (thiếu phân trang, chưa bật nén Brotli/Gzip).</li>
           </ol>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — API Báo cáo doanh thu bỗng nhiên load mất 12 giây</div>
+            <p>Khách hàng phàn nàn trang Dashboard quay vòng tròn 12s mới ra số liệu.</p>
+          </div>
+          <ol>
+            <li>Mở Trace (Application Insights): thấy tổng request 12.1s, trong đó <b>11.8s là 1 câu query SQL</b> (code C# chỉ tốn 0.3s).</li>
+            <li>Lấy câu SQL chạy <code>EXPLAIN ANALYZE</code>: phát hiện bảng 5 triệu dòng bị <b>Table Scan</b> vì cột <code>CreatedAt</code> chưa đánh Index và query viết hàm bọc cột <code>YEAR(CreatedAt) = 2026</code> làm mất tác dụng Index.</li>
+            <li>Đổi sang khoảng ngày <code>CreatedAt &gt;= '2026-01-01'</code> + thêm Composite Index → thời gian tụt từ 12s xuống <b>45ms</b>.</li>
+          </ol>
+          <div class="qa-ex-takeaway"><b>Tư duy Senior:</b> Luôn khoanh vùng bằng Telemetry trước khi đụng vào sửa code.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q12 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q12</span><span class="qa-q">Bạn dùng các công cụ Profiling nào trong .NET?</span><span class="qa-tags"><span class="chip">Profiling</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q12</span>
+          <span class="qa-q">Bạn dùng các công cụ Profiling nào trong .NET?</span>
+          <span class="qa-tags"><span class="chip">Profiling</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Profiling là dùng "máy chụp X-quang" soi xem hàm C# nào ăn CPU nhiều nhất, cấp phát bao nhiêu MB RAM và tốn bao nhiêu ms vào SQL — chia làm 3 nhóm theo môi trường.</div>
           <ul>
-            <li><b>Local Dev:</b> <b>Visual Studio Diagnostic Tools</b> (CPU Usage, Memory Usage), <b>JetBrains dotTrace / dotMemory</b>, <b>MiniProfiler</b> (đo SQL &amp; thời gian từng bước ngay trên UI).</li>
-            <li><b>Micro-benchmark:</b> <b>BenchmarkDotNet</b> — đo chính xác tốc độ (ns) và số byte cấp phát (Allocated Memory) khi so sánh 2 đoạn code C#.</li>
-            <li><b>Production (Linux/Docker):</b> Bộ CLI nhẹ của .NET là <b><code>dotnet-counters</code></b> (xem real-time GC, ThreadPool, RPS), <b><code>dotnet-trace</code></b> (thu CPU flamegraph), <b><code>dotnet-dump</code></b> (phân tích memory leak) kết hợp <b>OpenTelemetry + Jaeger/Grafana</b>.</li>
+            <li><b>Khi code ở Local:</b> <b>Visual Studio Diagnostic Tools</b>, <b>JetBrains dotTrace / dotMemory</b> (soi Memory Leak cực mạnh), và <b>MiniProfiler</b> (hiển thị ngay danh sách SQL + thời gian chạy từng query).</li>
+            <li><b>Khi so sánh tốc độ 2 đoạn code:</b> <b>BenchmarkDotNet</b> — đo chuẩn xác đến từng nanosecond và số byte RAM cấp phát.</li>
+            <li><b>Khi soi trực tiếp trên Production (Linux/Docker):</b> Bộ CLI chính chủ nhẹ tênh của .NET gồm <b><code>dotnet-counters</code></b> (xem real-time CPU, GC, ThreadPool), <b><code>dotnet-trace</code></b> (xuất Flamegraph tìm hàm ngốn CPU) và <b><code>dotnet-dump</code></b> (chụp RAM phân tích Memory Leak).</li>
           </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Pod Kubernetes tự restart vì tràn RAM (OOMKilled) mỗi 2 ngày</div>
+            <p>App chạy trên Docker Linux cứ tăng dần từ 300MB lên 2GB RAM rồi bị Kubernetes kill, nhưng ở local chạy vài phút không thấy gì.</p>
+          </div>
+          <ul>
+            <li>Vào container chạy <code>dotnet-counters monitor -p 1</code> → thấy <b>Gen 2 Heap Size</b> và <b>LOH</b> tăng liên tục không giảm sau mỗi lần GC.</li>
+            <li>Chạy <code>dotnet-dump collect -p 1</code> rồi mở bằng Visual Studio / <code>dotnet-dump analyze</code> → phát hiện một <code>static Dictionary</code> đang giữ cache kết quả export Excel của user mà không bao giờ xóa.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Nhắc đến bộ 3 <code>dotnet-counters / dotnet-trace / dotnet-dump</code> trên Linux container là điểm cộng rất lớn cho Senior .NET.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q13 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q13</span><span class="qa-q">Các loại Caching trong .NET &amp; khi nào nên dùng?</span><span class="qa-tags"><span class="chip">Caching</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q13</span>
+          <span class="qa-q">Các loại Caching trong .NET &amp; khi nào nên dùng?</span>
+          <span class="qa-tags"><span class="chip">Caching</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Cache giống như <b>sổ tay để ngay trên bàn làm việc</b>: thay vì mỗi lần cần lại chạy xuống kho (Database), bạn liếc vào sổ tay mất chưa tới 1ms.</div>
           <ul>
-            <li><b><code>IMemoryCache</code>:</b> Lưu ngay trong RAM server app — cực nhanh (&lt; 0.1ms), nhưng không chia sẻ giữa nhiều instance. Dùng cho dữ liệu nhỏ, ít đổi (config, danh mục tỉnh/thành).</li>
-            <li><b><code>IDistributedCache</code> (Redis):</b> Lưu tập trung chia sẻ cho mọi server — bắt buộc khi scale ngang nhiều instance.</li>
-            <li><b><code>HybridCache</code> (.NET 9+):</b> Kết hợp cả 2 tầng L1 (In-memory) + L2 (Redis) và có sẵn chống Cache Stampede!</li>
-            <li><b>Output Caching (ASP.NET Core 7+):</b> Cache nguyên HTTP response trên server/Redis cho các endpoint public đọc nhiều.</li>
+            <li><b><code>IMemoryCache</code> (Cache trong RAM app):</b> Nhanh nhất (&lt; 0.1ms) nhưng mỗi server giữ một bản riêng. Chỉ hợp cho dữ liệu nhỏ, ít đổi (danh sách tỉnh/thành, cấu hình hệ thống).</li>
+            <li><b><code>IDistributedCache</code> (Redis):</b> Lưu tập trung ở 1 nơi dùng chung cho mọi server → bắt buộc dùng khi hệ thống chạy nhiều instance/Pod.</li>
+            <li><b><code>HybridCache</code> (.NET 9+):</b> Kết hợp 2 tầng (L1 RAM + L2 Redis) và tự động chống <i>Cache Stampede</i> (chỉ 1 request đi DB khi cache vừa hết hạn).</li>
+            <li><b>Output Caching (.NET 7+):</b> Lưu nguyên HTTP Response (JSON/HTML) cho các endpoint public đọc nhiều (trang chủ, danh mục sản phẩm).</li>
           </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Ứng dụng học tiếng Anh PTL English</div>
+            <p>Hệ thống có 2 loại dữ liệu: (1) Danh sách 600 từ vựng TOEIC cơ bản (ít đổi) và (2) Điểm streak / Tiến độ học của từng user (thay đổi liên tục).</p>
+          </div>
+          <ul>
+            <li><b>Danh sách từ vựng công khai:</b> Dùng <b>Output Caching / IMemoryCache</b> (TTL 1 giờ) → hàng nghìn user vào học cùng lúc mà DB gần như 0% tải.</li>
+            <li><b>Trạng thái phiên học &amp; Bảng xếp hạng:</b> Lưu trên <b>Redis (<code>IDistributedCache</code>)</b> để dù user nối vào Server 1 hay Server 2 đều thấy dữ liệu đồng bộ tức thì.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Lưu ý quan trọng:</b> Luôn đặt <code>SizeLimit</code> hoặc TTL cho <code>IMemoryCache</code> để tránh tràn RAM app server.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q14 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q14</span><span class="qa-q">Span&lt;T&gt;, Memory&lt;T&gt; và ArrayPool&lt;T&gt; dùng khi nào để tối ưu hiệu năng?</span><span class="qa-tags"><span class="chip">Zero-Allocation</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q14</span>
+          <span class="qa-q">Span&lt;T&gt;, Memory&lt;T&gt; và ArrayPool&lt;T&gt; dùng khi nào để tối ưu hiệu năng?</span>
+          <span class="qa-tags"><span class="chip">Zero-Allocation</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p>Dùng trong các <b>Hot Path</b> (parse chuỗi/JSON/CSV lớn, xử lý byte stream, protocol network) để đạt <b>Zero Allocation</b> — tránh tạo hàng triệu mảng/chuỗi tạm làm Garbage Collector (GC) phải dọn liên tục:</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Bình thường dùng <code>string.Substring()</code> hay <code>new byte[]</code> giống như <b>mỗi lần đọc 1 trang sách lại đi photo cả trang mới rồi vứt rác</b> (tốn RAM cho Garbage Collector dọn). <b><code>Span&lt;T&gt;</code></b> là <i>lấy ngón tay chỉ thẳng vào đoạn cần đọc trên trang gốc</i> — <b>0 byte rác được tạo ra (Zero Allocation)</b>!</div>
           <ul>
-            <li><b><code>Span&lt;T&gt;</code> (ref struct, nằm trên Stack):</b> Cắt lát (slice) một phần mảng hoặc chuỗi mà <b>không copy bộ nhớ</b>. Nhược điểm: không dùng được qua <code>await</code> (vì không lưu được trên Heap).</li>
-            <li><b><code>Memory&lt;T&gt;</code>:</b> Giống <code>Span&lt;T&gt;</code> nhưng lưu được trên Heap → <b>dùng được trong hàm <code>async/await</code></b>.</li>
-            <li><b><code>ArrayPool&lt;T&gt;.Shared</code>:</b> Mượn buffer mảng tạm (<code>Rent</code>) rồi trả lại (<code>Return</code>) để tái sử dụng, tránh cấp phát mảng &gt; 85KB rơi vào <b>LOH (Large Object Heap)</b> gây phân mảnh bộ nhớ.</li>
+            <li><b><code>Span&lt;T&gt;</code> (<code>ref struct</code> trên Stack):</b> Cắt lát mảng/chuỗi siêu nhanh không tốn thêm RAM. Giới hạn: không giữ được qua câu lệnh <code>await</code>.</li>
+            <li><b><code>Memory&lt;T&gt;</code>:</b> Giống <code>Span&lt;T&gt;</code> nhưng lưu được trên Heap → dùng được trong các hàm <code>async/await</code>.</li>
+            <li><b><code>ArrayPool&lt;T&gt;.Shared</code>:</b> "Thuê" tạm mảng lớn dùng xong thì "trả lại" vào kho tái sử dụng, tránh tạo mảng &gt; 85KB rơi vào vùng <b>LOH (Large Object Heap)</b> gây phân mảnh bộ nhớ.</li>
           </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Worker đọc và parse file log/CSV 1 triệu dòng mỗi giờ</div>
+            <p>Mỗi dòng log có dạng <code>2026-12-12|INFO|User123|LoginSuccess</code>. Code cũ dùng <code>line.Split('|')</code> tạo ra 5 triệu object <code>string</code> + mảng tạm trên Heap.</p>
+          </div>
+          <ul>
+            <li><b>Khi đổi sang <code>ReadOnlySpan&lt;char&gt;</code>:</b> Dùng <code>line.AsSpan().Slice(...)</code> để trích xuất ngày, level, userId mà không cấp phát thêm chuỗi mới nào.</li>
+            <li><b>Kết quả đo bằng BenchmarkDotNet:</b> Thời gian parse giảm ~60% và lượng RAM cấp phát (Allocated Memory) giảm từ hàng trăm MB xuống gần <b>0 MB</b>, GC không bị giật lag.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Khi nào cần dùng?</b> Chỉ dùng ở <b>Hot Path</b> (xử lý file/chuỗi/byte stream tần suất cực cao), không cần ép dùng cho CRUD thông thường để giữ code dễ đọc.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q15 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q15</span><span class="qa-q">Cách tối ưu truy xuất dữ liệu lớn trong API (Paging, Streaming) &amp; khi nào dùng Parallel.ForEach / PLINQ?</span><span class="qa-tags"><span class="chip">Large Data</span><span class="chip">Parallel</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q15</span>
+          <span class="qa-q">Cách tối ưu truy xuất dữ liệu lớn trong API (Paging, Streaming) &amp; khi nào dùng Parallel.ForEach / PLINQ?</span>
+          <span class="qa-tags"><span class="chip">Large Data</span><span class="chip">Parallel</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p><b>1. Tối ưu dữ liệu lớn trong API:</b></p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Khi dữ liệu quá lớn, đừng "ôm cả núi về một lúc". Hãy <b>cắt lát cuốn chiếu (Keyset Pagination)</b> hoặc <b>truyền từng dòng như nước chảy qua vòi (Streaming)</b>. Còn chạy song song chỉ hiệu quả khi việc đó cần <b>tính toán CPU</b>, không phải chờ mạng.</div>
+          <p><b>1. Tối ưu dữ liệu lớn:</b></p>
           <ul>
-            <li><b>Keyset / Cursor Pagination</b> (<code>WHERE Id &gt; @lastId ORDER BY Id FETCH NEXT 50</code>) thay vì <code>OFFSET/FETCH</code> (vì <code>OFFSET 1.000.000</code> bắt DB quét và vứt bỏ 1 triệu dòng cực chậm).</li>
-            <li><b>Streaming với <code>IAsyncEnumerable&lt;T&gt;</code>:</b> Xuất file CSV/Excel hoặc trả dữ liệu lớn từng phần ra stream thay vì <code>ToListAsync()</code> ôm toàn bộ vào RAM.</li>
-            <li>Bật <b>Response Compression (Brotli/Gzip)</b> và <code>AsNoTracking()</code>.</li>
+            <li><b>Keyset / Cursor Pagination</b> (<code>WHERE Id &gt; @lastId ORDER BY Id LIMIT 50</code>): Chạy nhanh cố định <b>O(1)</b> dù ở trang 1 hay trang 100.000 (tránh <code>OFFSET</code> phải đếm bỏ qua hàng triệu dòng).</li>
+            <li><b>Streaming với <code>IAsyncEnumerable&lt;T&gt;</code>:</b> Đọc tới đâu ghi thẳng ra HTTP Response Stream tới đó (xuất CSV/JSON lớn mà RAM chỉ tốn vài MB).</li>
           </ul>
-          <p><b>2. <code>Parallel.ForEach</code> / PLINQ:</b></p>
+          <p><b>2. <code>Parallel.ForEach</code> vs <code>Parallel.ForEachAsync</code>:</b></p>
           <ul>
-            <li><b>Chỉ dùng cho tác vụ CPU-bound độc lập</b> (xử lý ảnh, tính toán ma trận lớn) trên máy nhiều nhân CPU.</li>
-            <li><b>Không dùng cho I/O-bound</b> (gọi API/DB) — với I/O hãy dùng <code>Parallel.ForEachAsync</code> (có <code>MaxDegreeOfParallelism</code>) hoặc <code>Task.WhenAll</code> + <code>SemaphoreSlim</code> để giới hạn concurrency.</li>
+            <li><b><code>Parallel.ForEach</code> / PLINQ:</b> Chỉ dùng cho tác vụ <b>CPU-bound</b> (xử lý ảnh, tính toán nặng).</li>
+            <li><b><code>Parallel.ForEachAsync</code> (có <code>MaxDegreeOfParallelism</code>):</b> Dùng cho <b>I/O-bound</b> (gọi API/DB nhiều lần) để không làm quá tải server đích.</li>
           </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — Chức năng Export 500.000 giao dịch ra file CSV</div>
+            <p>Code cũ dùng <code>await db.Transactions.ToListAsync()</code> gom hết 500.000 dòng vào RAM rồi mới build chuỗi CSV → Server báo lỗi tràn RAM.</p>
+          </div>
+          <ul>
+            <li><b>Cách fix:</b> Dùng <code>await foreach (var item in db.Transactions.AsNoTracking().AsAsyncEnumerable())</code>, đọc từng dòng và ghi trực tiếp vào <code>Response.BodyWriter</code> qua <code>StreamWriter</code>.</li>
+            <li><b>Kết quả:</b> Trình duyệt bắt đầu tải file ngay sau 0.5s và RAM server giữ ổn định ở mức ~30MB suốt quá trình xuất file!</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Ghi nhớ:</b> Cần xuất file/dữ liệu lớn → nghĩ ngay đến <b><code>IAsyncEnumerable&lt;T&gt;</code> + Streaming</b>.</div>
+            </div>
+          </details>
         </div>
       </details>
 
+      <!-- Q16 -->
       <details class="qa-item">
-        <summary><span class="qa-no">Q16</span><span class="qa-q">Tối ưu Garbage Collector (GC) &amp; Memory Usage trong .NET như thế nào?</span><span class="qa-tags"><span class="chip">GC</span><span class="chip">Memory</span></span><i data-lucide="chevron-down" class="qa-chev"></i></summary>
+        <summary>
+          <span class="qa-no">Q16</span>
+          <span class="qa-q">Tối ưu Garbage Collector (GC) &amp; Memory Usage trong .NET như thế nào?</span>
+          <span class="qa-tags"><span class="chip">GC</span><span class="chip">Memory</span></span>
+          <i data-lucide="chevron-down" class="qa-chev"></i>
+        </summary>
         <div class="qa-ans">
-          <p><b>Cơ chế GC .NET (3 thế hệ):</b> <b>Gen 0</b> (object mới, dọn rất nhanh), <b>Gen 1</b> (đệm), <b>Gen 2</b> (object sống lâu — dọn tốn CPU nhất và gây pause), cộng thêm <b>LOH</b> (object &ge; 85KB, mặc định không compact).</p>
+          <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> GC là "nhân viên dọn rác" chia 3 thùng rác: <b>Gen 0</b> (rác mới, dọn chớp nhoáng), <b>Gen 1</b> (trung gian), <b>Gen 2</b> (đồ sống lâu — mỗi lần dọn phải tạm dừng app lâu nhất). Muốn app mượt: <b>đừng xả rác to (&ge; 85KB) và đừng giữ rác trong biến static!</b></div>
           <ul>
-            <li><b>Giảm allocation ở Hot Path:</b> Dùng <code>StringBuilder</code>, <code>Span&lt;T&gt;</code>, <code>ArrayPool&lt;T&gt;</code>, <code>struct</code> nhỏ thay cho class tạm.</li>
-            <li><b>Dispose tài nguyên unmanaged đúng cách:</b> Luôn dùng <code>using</code> cho <code>Stream</code>, <code>SqlConnection</code>, <code>HttpResponseMessage</code>; tái sử dụng <code>HttpClient</code> qua <b><code>IHttpClientFactory</code></b> (tránh Socket Exhaustion).</li>
-            <li><b>Tránh Memory Leak:</b> Gỡ event handler (<code>-=</code>), không giữ reference lớn trong static collection, đặt size limit/TTL cho <code>IMemoryCache</code>.</li>
-            <li><b>Cấu hình GC Mode:</b> Web API chạy trên server nhiều core dùng <b>Server GC</b> (mặc định ASP.NET Core) hoặc <b>DATAS</b> (.NET 8/9) để tự co giãn heap theo tải trong container Kubernetes.</li>
+            <li><b>Giảm tạo object tạm ở vòng lặp nóng:</b> Dùng <code>StringBuilder</code>, <code>Span&lt;T&gt;</code>, <code>ArrayPool&lt;T&gt;</code>.</li>
+            <li><b>Đóng tài nguyên đúng hạn:</b> Luôn dùng <code>using</code> cho File Stream, DB Connection; dùng <b><code>IHttpClientFactory</code></b> (tuyệt đối không <code>new HttpClient()</code> trong mỗi request kẻo cạn cổng mạng — Socket Exhaustion).</li>
+            <li><b>Chặn Memory Leak:</b> Hủy đăng ký event (<code>-=</code>), đặt giới hạn kích thước cho cache trong RAM, không lưu object lớn vào <code>static</code> list.</li>
+            <li><b>Chế độ GC cho Container:</b> Bật <b>DATAS</b> (.NET 8/9) để GC tự co giãn bộ nhớ theo tải thực tế trong Pod Kubernetes.</li>
           </ul>
+                  <details class="qa-ex-details">
+            <summary><i data-lucide="lightbulb" class="i"></i><span>Ví dụ thực tế (Bấm để mở rộng)</span><i data-lucide="chevron-down" class="qa-ex-chev"></i></summary>
+            <div class="qa-ex-body">
+              <div class="qa-ex-box">
+            <div class="qa-ex-box-title">Bối cảnh thực tế — API gọi Webhook bên thứ 3 bị lỗi "Cannot assign requested address"</div>
+            <p>Mỗi lần có đơn hàng mới, code lại viết <code>using var client = new HttpClient();</code> để gọi sang API đối tác.</p>
+          </div>
+          <ul>
+            <li><b>Vấn đề:</b> Dù đã bọc <code>using</code>, hệ điều hành vẫn giữ kết nối TCP ở trạng thái <code>TIME_WAIT</code> thêm 1–4 phút. Khi traffic lên 500 req/s, máy chủ hết sạch cổng mạng (Socket Exhaustion) và sập kết nối!</li>
+            <li><b>Cách sửa:</b> Dùng <code>services.AddHttpClient()</code> (<code>IHttpClientFactory</code>) để tái sử dụng pool kết nối socket an toàn và tự động refresh DNS.</li>
+          </ul>
+          <div class="qa-ex-takeaway"><b>Câu hỏi tủ của interviewer:</b> "Tại sao không nên <code>new HttpClient()</code> trong mỗi request?" → Trả lời ngay: <b>Socket Exhaustion</b> và dùng <code>IHttpClientFactory</code>!</div>
+            </div>
+          </details>
         </div>
       </details>
+
     </div>
   </section>
 </main>
