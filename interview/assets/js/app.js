@@ -1396,6 +1396,14 @@ Chỉ báo ĐẠT khi mọi bước của đợt đều ✅ trong ${progress} (�
   if (navCultureBtn) navCultureBtn.onclick = () => loadModularPage("pages/culture/index.html", "culture", "culture");
   if (navFeBtn) navFeBtn.onclick = () => loadModularPage("pages/frontend/index.html", "frontend", "frontend");
   if (navAiSkillsBtn) navAiSkillsBtn.onclick = () => loadModularPage("pages/ai-skills/index.html", "ai-skills", "ai-skills");
+  const backPortfolioBtn = $("#backPortfolioBtn");
+  if (backPortfolioBtn && window.parent && window.parent !== window) {
+    backPortfolioBtn.hidden = false;
+    backPortfolioBtn.onclick = () => {
+      try { if (typeof window.parent.navigateTo === "function") { window.parent.navigateTo("about"); return; } } catch {}
+      try { window.top.location.hash = "#about"; } catch {}
+    };
+  }
 
   function bindDdToggle(dd, btn, backToAi=false){
     if (!dd || !btn) return;

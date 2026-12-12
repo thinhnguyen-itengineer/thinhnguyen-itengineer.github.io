@@ -428,6 +428,7 @@
       height: 100dvh !important;
       max-height: 100dvh !important;
     }
+    body.vault-mode-active #site-header,
     body.vault-mode-active footer,
     body.vault-mode-active #mobile-tab-bar {
       display: none !important;
@@ -437,13 +438,8 @@
     }
 
     body.vault-mode-active main {
-      padding-top: 56px !important;
+      padding-top: 0 !important;
       padding-bottom: 0 !important;
-    }
-    @media (min-width: 640px) {
-      body.vault-mode-active main {
-        padding-top: 64px !important;
-      }
     }
   </style>
 
@@ -2400,7 +2396,7 @@
 
 
     <!-- ==================== 7. PRIVATE INTERVIEW PREP (STANDALONE APP) ==================== -->
-    <section id="section-interview-prep" class="section-pane w-full h-[calc(100dvh-56px)] sm:h-[calc(100dvh-64px)] max-h-[calc(100dvh-56px)] sm:max-h-[calc(100dvh-64px)] flex flex-col overflow-hidden bg-background" style="display: none;">
+    <section id="section-interview-prep" class="section-pane w-full h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden bg-background" style="display: none;">
       <iframe
         id="interview-prep-frame"
         data-src="interview/index.html"

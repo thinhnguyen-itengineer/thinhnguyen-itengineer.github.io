@@ -103,7 +103,7 @@ code,
 }
 
 .wrap {
-  max-width: 1320px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 0 var(--space-5) 72px;
 }
