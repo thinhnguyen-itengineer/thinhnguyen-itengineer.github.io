@@ -24,50 +24,53 @@
 
   <section class="sd-hero">
     <div class="sd-hero-copy">
-      <span class="sd-eyebrow">Đề 04 / 08 · Transactional Outbox &amp; Noisy Neighbor Isolation</span>
-      <h1>Hệ thống Webhook Delivery cho Cổng Thanh Toán</h1>
-      <p><b>Đề bài (PDF):</b> Hãy thiết kế hệ thống gửi Webhook sự kiện giao dịch ra bên ngoài cho một cổng thanh toán phục vụ hàng chục nghìn doanh nghiệp (merchants). Mỗi khi trạng thái giao dịch thay đổi (thành công, thất bại, hoàn tiền), hệ thống chủ động gọi HTTP POST đến máy chủ merchant đã đăng ký.</p>
+      <span class="sd-eyebrow">Đề 04 / 08 · Transactional Outbox, Noisy Neighbor Isolation &amp; Anti-SSRF</span>
+      <h1>Hệ thống Gửi Webhook cho Cổng Thanh Toán (Stripe Webhooks)</h1>
+      <p><b>Đề bài:</b> Thiết kế hệ thống Webhook Delivery phục vụ 50.000 doanh nghiệp (merchants) cho một cổng thanh toán (tương tự Stripe / VNPay / PayOS). Mỗi khi giao dịch đổi trạng thái (<code>payment.succeeded</code>, <code>payment.failed</code>, <code>refund.created</code>), hệ thống chủ động bắn HTTP POST an toàn tới URL do merchant tự cấu hình.</p>
     </div>
   </section>
 
   <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
     <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
-    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
-    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, Contract &amp; DB</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> Kiến trúc &amp; Luồng</a>
     <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
-    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Bảo mật &amp; Sự cố</a>
   </nav>
 
   <div class="sd-kpis">
-    <div class="sd-kpi"><small>Merchants</small><b>50.000+</b><span>Endpoints bên ngoài không tin cậy</span></div>
-    <div class="sd-kpi"><small>Timeout</small><b>5 giây</b><span>Chặn giữ connection quá lâu</span></div>
-    <div class="sd-kpi"><small>Reliability</small><b>At-Least-Once</b><span>Outbox + Retry 24h + DLQ</span></div>
-    <div class="sd-kpi"><small>Security</small><b>HMAC + SSRF</b><span>Chữ ký số &amp; Egress Proxy</span></div>
+    <div class="sd-kpi"><small>Scale</small><b>50.000+ Merchants</b><span>Server đích bên ngoài không tin cậy</span></div>
+    <div class="sd-kpi"><small>1st Attempt SLA</small><b>&lt; 3 giây (P95)</b><span>Hard Timeout 5s / mỗi HTTP call</span></div>
+    <div class="sd-kpi"><small>Guarantee</small><b>At-Least-Once</b><span>Outbox + Retry 72h + Manual Replay</span></div>
+    <div class="sd-kpi"><small>Security</small><b>HMAC + Egress Proxy</b><span>Chống giả mạo, Replay &amp; SSRF</span></div>
   </div>
 
   <!-- BƯỚC 1 -->
   <section class="sd-sec" id="s1">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Không mất sự kiện &amp; cô lập merchant hỏng</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Điểm khác biệt cốt lõi: Ta phải gọi ra 50.000 máy chủ Internet chậm, lỗi hoặc độc hại ngoài tầm kiểm soát!</small></div>
     <div class="sd-prompt-box">
-      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Retry trong bao lâu nếu máy chủ merchant sập (24 giờ)? Có cần bảo đảm đúng thứ tự sự kiện tuyệt đối không hay chỉ cần <code>timestamp</code> + <code>event_id</code> để merchant tự đối chiếu? Có cần ký HMAC chống giả mạo không? <i>(Out of Scope: Luồng xử lý thẻ ngân hàng).</i>
+      <b>Câu hỏi cần đặt cho Interviewer &amp; Lý do kỹ thuật:</b><br>
+      1. <i>"Nếu máy chủ Merchant sập hoặc trả lỗi 500/Timeout thì hệ thống retry trong bao lâu?"</i> → Chốt <b>Retry tự động theo cấp số nhân (Exponential Backoff) trong 24–72 giờ</b>, sau đó tạm ngưng endpoint lỗi liên tiếp và gửi email báo Merchant.<br>
+      2. <i>"Có bắt buộc đảm bảo thứ tự sự kiện nghiêm ngặt (Strict Ordering) không?"</i> → <b>Không nên khóa tuần tự theo Merchant!</b> Vì nếu sự kiện #1 bị timeout chờ retry 1 giờ sẽ chặn đứng mọi đơn hàng sau của shop đó. Chuẩn Stripe là giao <b>Best-effort Ordering</b> kèm <code>event_id</code> + <code>created_at</code> + API cho Merchant tra lại trạng thái mới nhất.<br>
+      3. <i>"Merchant cần tự xem log request/response và bấm gửi lại (Manual Replay) trên Dashboard không?"</i> → Có, lưu log chi tiết trong 30 ngày.
     </div>
     <div class="sd-grid-2">
       <div class="sd-card">
-        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <h4>Yêu cầu chức năng (Functional Requirements)</h4>
         <ul>
-          <li><b>1. Cấu hình Endpoint:</b> Merchant đăng ký URL, danh sách event lắng nghe và <code>webhook_secret</code>.</li>
-          <li><b>2. Gửi HTTP POST có chữ ký:</b> Kèm <code>X-Webhook-Signature</code> (HMAC-SHA256) và <code>X-Webhook-Id</code>.</li>
-          <li><b>3. Retry tự động:</b> Khi merchant trả 5xx/timeout, tự thử lại nhiều lần trong 24 giờ.</li>
-          <li><b>4. Log &amp; Replay:</b> Lưu lịch sử delivery 30 ngày, cho phép merchant bấm gửi lại thủ công.</li>
+          <li><b>1. Đăng ký Webhook Endpoint:</b> Merchant cấu hình HTTPS URL, chọn loại sự kiện nhận (<code>payment.*</code>) và quản lý cặp khóa <code>signing_secret</code> (hỗ trợ xoay khóa không gián đoạn).</li>
+          <li><b>2. Gửi HTTP POST có chữ ký HMAC:</b> Đính kèm <code>X-Webhook-Id</code>, <code>X-Webhook-Timestamp</code> và <code>X-Webhook-Signature</code>.</li>
+          <li><b>3. Retry thông minh &amp; Auto-Disable:</b> Chỉ coi <code>HTTP 2xx</code> trong vòng <b>5 giây</b> là thành công; <code>429/5xx/Timeout</code> đẩy sang lịch retry lùi dần.</li>
+          <li><b>4. Developer Portal &amp; Replay:</b> Hiển thị mã HTTP, latency, body phản hồi của từng lần thử và nút <b>Replay</b> sự kiện bất kỳ.</li>
         </ul>
       </div>
       <div class="sd-card">
-        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <h4>Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
         <ul>
-          <li><b>1. Scale:</b> 50.000 merchants, đỉnh 10.000 webhook/giây lúc Flash Sale.</li>
-          <li><b>2. At-Least-Once:</b> Không bao giờ đánh rơi sự kiện thanh toán thành công.</li>
-          <li><b>3. Noisy Neighbor Isolation:</b> 1 merchant chậm 30s không được làm nghẽn worker của merchant khác.</li>
-          <li><b>4. Security:</b> Chống giả mạo payload, chống Replay Attack và chặn SSRF vào IP nội bộ.</li>
+          <li><b>1. Throughput:</b> Trung bình 1.500 events/s, đỉnh mùa sale đạt <b>15.000 webhook deliveries/giây</b>.</li>
+          <li><b>2. Zero Event Loss (At-Least-Once):</b> Giao dịch thanh toán đã commit DB thì chắc chắn 100% phải sinh ra Webhook (không mất khi app crash).</li>
+          <li><b>3. Noisy Neighbor Isolation:</b> 500 merchants bị sập server (treo 5 giây mỗi request) <b>không được làm chậm 49.500 merchants khỏe mạnh còn lại</b>.</li>
+          <li><b>4. Hardened Security:</b> Chống tấn công <b>SSRF / DNS Rebinding</b> khi kẻ xấu nhập URL webhook trỏ vào IP nội bộ hoặc Cloud Metadata (<code>169.254.169.254</code>).</li>
         </ul>
       </div>
     </div>
@@ -75,83 +78,347 @@
 
   <!-- BƯỚC 2 -->
   <section class="sd-sec" id="s2">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Database</h2><small>Outbound HTTP Contract &amp; Outbox Schema</small></div>
-    <div class="sd-card" style="margin-bottom:12px">
-      <h4>2.1. Back-of-the-envelope Estimation</h4>
-      <p>100 triệu giao dịch/tháng × ~1.3 lần gửi trung bình (tính cả retry) = 130 triệu bản ghi log (~2 KB/log ≈ 260 GB/tháng). <b>Kết luận:</b> Nút thắt lớn nhất là <b>I/O-bound outbound HTTP</b> khi nhiều merchant sập hoặc phản hồi chậm.</p>
-    </div>
-    <div class="sd-grid-2">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Chuẩn Chữ ký HTTP &amp; Database Schema</h2><small>Tại sao I/O Concurrency (Little's Law) mới là bài toán sống còn của Webhook Worker?</small></div>
+
+    <div class="sd-grid-2" style="margin-bottom:12px">
       <div class="sd-card">
-        <h4>Chuẩn HTTP Webhook gửi tới Merchant</h4>
-        <pre class="sd-code">POST https://merchant.example/webhooks
-X-Webhook-Id: evt_01J9X...
-X-Webhook-Timestamp: 1733760000
-X-Webhook-Signature: t=...,v1=HMAC_SHA256(secret, t+"."+body)
--- Merchant phải trả 2xx trong 5s và dedup theo X-Webhook-Id</pre>
+        <h4>2.1. Back-of-the-envelope Estimation (Áp dụng Little's Law)</h4>
+        <ul>
+          <li><b>Số socket đồng thời (Little's Law $L = \lambda \times W$):</b> Ở đỉnh 15.000 req/s: nếu tất cả merchant nhanh (100ms) chỉ tốn $15.000 \times 0.1 = 1.500$ kết nối mở. Nhưng nếu 20% merchant bị treo full timeout 5 giây ($3.000 \times 5\text{s} = \mathbf{15.000}$ kết nối treo)! → Worker bắt buộc viết bằng <b>Async Non-blocking HTTP I/O</b> (.NET <code>HttpClient</code> async / Go goroutines) và <b>tách riêng Fast Pool khỏi Retry/Slow Pool</b>!</li>
+          <li><b>Lưu trữ Log Delivery:</b> 130 triệu events/tháng × 1.3 attempts × 2 KB ≈ <b>340 GB/tháng</b> → Lưu bảng <code>delivery_attempts</code> phân vùng theo tuần (TTL 30 ngày).</li>
+        </ul>
       </div>
       <div class="sd-card">
-        <h4>Schema DB (Outbox + Endpoints + Attempts)</h4>
-        <pre class="sd-code">webhook_endpoints(id PK, merchant_id, url, secret_enc, status)
-outbox_events(id PK, event_type, payload JSON, published BOOL)
-delivery_attempts(id PK, event_id, endpoint_id,
-  http_status, latency_ms, next_retry_at)</pre>
+        <h4>2.2. Chuẩn Gói tin HTTP &amp; Chữ ký Chống Giả mạo / Replay</h4>
+        <pre class="sd-code">POST https://api.shop.vn/webhooks/payment HTTP/1.1
+X-Webhook-Id: evt_01J9Z8K4M2...          -- Merchant dùng để Dedup
+X-Webhook-Timestamp: 1734069600          -- Chống Replay Attack (> 5p từ chối)
+X-Webhook-Signature: v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd
+
+-- Công thức ký (gắn chặt Timestamp với Raw Body):
+signed_payload = timestamp + "." + raw_json_body
+v1 = HMAC_SHA256(endpoint_secret, signed_payload)</pre>
+      </div>
+    </div>
+
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Bảng <code>outbox_events</code> (Trong Payment DB) &amp; <code>endpoints</code></h4>
+        <pre class="sd-code">-- Ghi cùng ACID Transaction với bảng payments:
+CREATE TABLE outbox_events (
+  id          UUID PRIMARY KEY,
+  merchant_id BIGINT NOT NULL,
+  event_type  VARCHAR(48) NOT NULL, -- payment.succeeded
+  payload     JSONB NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE webhook_endpoints (
+  id             BIGINT PRIMARY KEY,
+  merchant_id    BIGINT NOT NULL,
+  target_url     TEXT NOT NULL,     -- Bắt buộc HTTPS
+  secret_active  BYTEA NOT NULL,    -- Mã hóa KMS
+  secret_prev    BYTEA NULL,        -- Giữ 24h khi xoay khóa
+  status         VARCHAR(12) NOT NULL -- ACTIVE | DEGRADED | DISABLED
+);</pre>
+      </div>
+      <div class="sd-card">
+        <h4>Bảng <code>webhook_deliveries</code> &amp; <code>delivery_attempts</code></h4>
+        <pre class="sd-code">CREATE TABLE webhook_deliveries (
+  id            UUID PRIMARY KEY,
+  event_id      UUID NOT NULL,
+  endpoint_id   BIGINT NOT NULL,
+  status        VARCHAR(12) NOT NULL, -- PENDING | DELIVERED | DLQ
+  attempt_count SMALLINT NOT NULL DEFAULT 0,
+  next_retry_at TIMESTAMPTZ NULL,
+  UNIQUE (event_id, endpoint_id)
+);
+CREATE TABLE delivery_attempts (
+  id            BIGSERIAL,
+  delivery_id   UUID NOT NULL,
+  http_status   SMALLINT NULL,
+  latency_ms    INT NOT NULL,
+  resp_snippet   VARCHAR(512) NULL, -- Chỉ cắt 512B đầu tránh phình DB
+  attempted_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+) PARTITION BY RANGE (attempted_at);</pre>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 3 -->
   <section class="sd-sec" id="s3">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Transactional Outbox + Fast/Retry Queue + Egress Proxy</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 310" role="img" aria-label="Kiến trúc Webhook Delivery">
-        <rect x="20" y="114" width="150" height="58" rx="10" class="dg-solid"/><text x="95" y="139" text-anchor="middle" class="dg-txt-inv">1. Payment DB</text><text x="95" y="156" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Tx + Outbox Table</text>
-        <rect x="210" y="114" width="144" height="58" rx="10" class="dg-accent"/><text x="282" y="139" text-anchor="middle" class="dg-txt">2. CDC / Relay</text><text x="282" y="156" text-anchor="middle" class="dg-sub">Publish Kafka</text>
-        <rect x="396" y="42" width="166" height="54" rx="10" class="dg-ok"/><text x="479" y="65" text-anchor="middle" class="dg-txt">3a. Fast Queue</text><text x="479" y="81" text-anchor="middle" class="dg-sub">Lần gửi đầu · 5s</text>
-        <rect x="396" y="132" width="166" height="54" rx="10" class="dg-warn"/><text x="479" y="155" text-anchor="middle" class="dg-txt">3b. Retry Queue</text><text x="479" y="171" text-anchor="middle" class="dg-sub">1m→5m→30m→2h</text>
-        <rect x="396" y="224" width="166" height="54" rx="10" class="dg-danger"/><text x="479" y="247" text-anchor="middle" class="dg-txt">5. DLQ &amp; Disable</text><text x="479" y="263" text-anchor="middle" class="dg-sub">Cảnh báo Merchant</text>
-        <rect x="616" y="86" width="144" height="62" rx="10" class="dg-purple"/><text x="688" y="112" text-anchor="middle" class="dg-txt">4. Delivery Worker</text><text x="688" y="128" text-anchor="middle" class="dg-sub">HMAC · Egress Proxy</text>
-        <rect x="794" y="86" width="110" height="62" rx="10" class="dg-box"/><text x="849" y="112" text-anchor="middle" class="dg-txt">Merchant</text><text x="849" y="128" text-anchor="middle" class="dg-sub">HTTP 2xx</text>
-        <line x1="170" y1="143" x2="208" y2="143" class="dg-line-accent"/><path d="M354 134 L394 70" class="dg-line-accent"/><path d="M562 69 L614 108" class="dg-line-accent"/><path d="M562 159 L614 126" class="dg-line-warn"/><line x1="760" y1="117" x2="792" y2="117" class="dg-line-accent"/><path d="M688 148 V251 H564" class="dg-line-warn"/>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể &amp; Giải thích luồng gửi Webhook</h2><small>Transactional Outbox → Tách Fast Lane / Slow Retry Lane → Egress Proxy chống SSRF</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 396" role="img" aria-labelledby="dd-c04-arch">
+        <title id="dd-c04-arch">Kiến trúc Webhook Delivery: Payment DB + Outbox, Debezium CDC, Kafka Fast Queue vs Retry Scheduler/Slow Queue, Async Delivery Workers, Egress Proxy chống SSRF và Merchant Server</title>
+        <defs>
+          <marker id="dd-a04" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/></marker>
+          <marker id="dd-a04-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-a04-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/></marker>
+          <marker id="dd-a04-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Tier Zones -->
+        <rect x="16" y="16" width="212" height="332" rx="6" class="dd-zone"/>
+        <text x="28" y="34" class="dd-eye">PAYMENT ORIGIN (ACID)</text>
+
+        <rect x="252" y="16" width="224" height="332" rx="6" class="dd-zone"/>
+        <text x="264" y="34" class="dd-eye">FAST vs RETRY QUEUES</text>
+
+        <rect x="500" y="16" width="404" height="332" rx="6" class="dd-zone"/>
+        <text x="512" y="34" class="dd-eye">DELIVERY WORKERS, EGRESS DMZ &amp; PORTAL</text>
+
+        <!-- Orthogonal Connectors (drawn BEFORE boxes) -->
+        <!-- 1: Payment Service -> Payment DB + Outbox -->
+        <path d="M 122 120 L 122 148" class="dd-edge-focal" marker-end="url(#dd-a04-f)"/>
+        <!-- 2: Outbox CDC -> Fast Queue -->
+        <path d="M 212 188 L 236 188 L 236 92 Q 236 84 244 84 L 264 84" class="dd-edge-focal" marker-end="url(#dd-a04-f)"/>
+        <!-- 3: Fast Queue -> Fast Delivery Workers -->
+        <path d="M 460 84 L 512 84" class="dd-edge-focal" marker-end="url(#dd-a04-f)"/>
+        <!-- 4: Workers -> Egress Proxy -> Merchant -->
+        <path d="M 692 84 L 724 84" class="dd-edge-focal" marker-end="url(#dd-a04-f)"/>
+        <path d="M 808 124 L 808 156" class="dd-edge-ok" marker-end="url(#dd-a04-ok)"/>
+
+        <!-- 5: Failure 5xx/Timeout -> Retry Scheduler / Slow Queue -->
+        <path d="M 604 124 L 604 180 Q 604 188 596 188 L 464 188" class="dd-edge-warn" marker-end="url(#dd-a04-w)"/>
+        <!-- 5b: Retry Queue -> Slow Worker Pool -> Egress Proxy -->
+        <path d="M 460 204 L 512 204" class="dd-edge" marker-end="url(#dd-a04)"/>
+        <path d="M 692 188 L 748 188 Q 756 188 756 180 L 756 128" class="dd-edge" marker-end="url(#dd-a04)"/>
+
+        <!-- 6: Max Retries Exceeded -> DLQ & Replay Portal -->
+        <path d="M 364 228 L 364 256" class="dd-edge-warn" marker-end="url(#dd-a04-w)"/>
+        <path d="M 516 292 L 464 292" class="dd-edge-ok" marker-end="url(#dd-a04-ok)"/>
+
+        <!-- Nodes -->
+        <!-- Payment API -->
+        <rect x="32" y="52" width="180" height="68" rx="6" class="dd-node"/>
+        <rect x="44" y="62" width="68" height="16" rx="2" class="dd-tag"/>
+        <text x="78" y="73" text-anchor="middle" class="dd-eye">PRODUCER</text>
+        <text x="122" y="96" text-anchor="middle" class="dd-name">Payment Core API</text>
+        <text x="122" y="110" text-anchor="middle" class="dd-sub">Không gọi HTTP trực tiếp!</text>
+
+        <!-- Payment DB + Outbox (Focal 1) -->
+        <rect x="32" y="152" width="180" height="80" rx="6" class="dd-node-focal"/>
+        <rect x="44" y="162" width="80" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="84" y="173" text-anchor="middle" class="dd-eye-inv">OUTBOX + CDC</text>
+        <text x="122" y="198" text-anchor="middle" class="dd-name-focal">Payment DB + Outbox</text>
+        <text x="122" y="216" text-anchor="middle" class="dd-sub-ink">Debezium đọc WAL Log</text>
+
+        <!-- Redis Circuit Breaker State -->
+        <rect x="32" y="256" width="180" height="72" rx="6" class="dd-node-store"/>
+        <text x="122" y="284" text-anchor="middle" class="dd-name">Redis Endpoint Health</text>
+        <text x="122" y="302" text-anchor="middle" class="dd-sub">Per-Merchant Breaker</text>
+        <text x="122" y="316" text-anchor="middle" class="dd-sub">&amp; Max Concurrency Cap</text>
+
+        <!-- Fast Queue -->
+        <rect x="268" y="48" width="192" height="72" rx="6" class="dd-node"/>
+        <rect x="280" y="58" width="76" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="318" y="69" text-anchor="middle" class="dd-eye-ok">FAST LANE</text>
+        <text x="364" y="92" text-anchor="middle" class="dd-name">Kafka Fast Topic</text>
+        <text x="364" y="108" text-anchor="middle" class="dd-sub">Lần gửi đầu tiên (&lt; 3s)</text>
+
+        <!-- Retry Scheduler & Slow Queue -->
+        <rect x="268" y="152" width="192" height="76" rx="6" class="dd-node-warn"/>
+        <rect x="280" y="162" width="80" height="16" rx="2" class="dd-tag-warn"/>
+        <text x="320" y="173" text-anchor="middle" class="dd-eye-warn">RETRY LANE</text>
+        <text x="364" y="196" text-anchor="middle" class="dd-name">Delayed Retry Queue</text>
+        <text x="364" y="214" text-anchor="middle" class="dd-sub">1m → 5m → 30m → 2h → 24h</text>
+
+        <!-- DLQ & Auto-Disable -->
+        <rect x="268" y="260" width="192" height="68" rx="6" class="dd-node"/>
+        <text x="364" y="288" text-anchor="middle" class="dd-sub-warn">DLQ &amp; Auto-Disable</text>
+        <text x="364" y="306" text-anchor="middle" class="dd-sub">Quá 72h → Email báo Shop</text>
+
+        <!-- Fast Delivery Workers (Focal 2) -->
+        <rect x="516" y="48" width="176" height="76" rx="6" class="dd-node-focal"/>
+        <rect x="528" y="58" width="84" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="570" y="69" text-anchor="middle" class="dd-eye-inv">FAST WORKERS</text>
+        <text x="604" y="92" text-anchor="middle" class="dd-name-focal">Async Dispatcher</text>
+        <text x="604" y="108" text-anchor="middle" class="dd-sub-ink">Ký HMAC · Timeout 5s</text>
+
+        <!-- Slow/Retry Workers -->
+        <rect x="516" y="156" width="176" height="68" rx="6" class="dd-node"/>
+        <text x="604" y="184" text-anchor="middle" class="dd-name">Slow / Retry Workers</text>
+        <text x="604" y="202" text-anchor="middle" class="dd-sub">Cô lập shop đang lỗi/chậm</text>
+
+        <!-- Egress Proxy DMZ -->
+        <rect x="728" y="48" width="160" height="76" rx="6" class="dd-node-store"/>
+        <rect x="740" y="58" width="84" height="16" rx="2" class="dd-tag"/>
+        <text x="782" y="69" text-anchor="middle" class="dd-eye">DMZ SHIELD</text>
+        <text x="808" y="92" text-anchor="middle" class="dd-name">Egress Proxy</text>
+        <text x="808" y="108" text-anchor="middle" class="dd-sub">Chặn IP nội bộ (SSRF)</text>
+
+        <!-- External Merchant Server -->
+        <rect x="728" y="160" width="160" height="64" rx="6" class="dd-node-ext"/>
+        <text x="808" y="188" text-anchor="middle" class="dd-name">Merchant Server</text>
+        <text x="808" y="206" text-anchor="middle" class="dd-sub-ok">Trả HTTP 2xx (&lt; 5s)</text>
+
+        <!-- Logs & Merchant Replay Portal -->
+        <rect x="520" y="260" width="368" height="68" rx="6" class="dd-node"/>
+        <text x="704" y="286" text-anchor="middle" class="dd-name">Attempt Logs DB + Merchant Replay Portal</text>
+        <text x="704" y="304" text-anchor="middle" class="dd-sub">Xem HTTP Status/Body 30 ngày · Nút bấm "Replay Event"</text>
+
+        <!-- Step Badges -->
+        <circle cx="122" cy="134" r="9" class="dd-step"/><text x="122" y="137" text-anchor="middle" class="dd-step-txt">1</text>
+        <circle cx="236" cy="124" r="9" class="dd-step"/><text x="236" y="127" text-anchor="middle" class="dd-step-txt">2</text>
+        <circle cx="486" cy="84" r="9" class="dd-step"/><text x="486" y="87" text-anchor="middle" class="dd-step-txt">3</text>
+        <circle cx="808" cy="140" r="9" class="dd-step-ok"/><text x="808" y="143" text-anchor="middle" class="dd-step-txt">4</text>
+        <circle cx="536" cy="188" r="9" class="dd-step-warn"/><text x="536" y="191" text-anchor="middle" class="dd-step-txt">5</text>
+        <circle cx="364" cy="242" r="9" class="dd-step-warn"/><text x="364" y="245" text-anchor="middle" class="dd-step-txt">6</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="16" y1="362" x2="904" y2="362" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="16" y="372" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="34" y="382" class="dd-legend">Happy Path (Outbox → Fast Queue → Egress Proxy → 2xx)</text>
+        <line x1="396" y1="378" x2="420" y2="378" class="dd-edge-warn"/>
+        <text x="428" y="382" class="dd-legend">Nhánh lỗi 5xx/Timeout tách riêng sang Slow/Retry Lane</text>
+        <text x="904" y="382" text-anchor="end" class="dd-legend">Anti-SSRF Isolated</text>
       </svg>
-      <figcaption>Hình 1: Kiến trúc Webhook Delivery với Transactional Outbox, tách Fast/Retry Queue và Egress Proxy chống SSRF.</figcaption>
+      <figcaption>Hình 1: Kiến trúc Webhook Delivery 6 bước — tách Fast Lane cho 99% shop khỏe mạnh khỏi Retry/Slow Lane cho shop đang gặp sự cố.</figcaption>
     </figure>
+
+    <div class="sd-walkthrough">
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Bước 1–4: Luồng Phát &amp; Giao thành công (Fast Lane)</h4><span class="sd-flow-tag">Happy Path</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum">1</span><div><b>Transactional Outbox:</b> Khi thanh toán thành công, Payment API ghi bản ghi <code>payments</code> và <code>outbox_events</code> trong <b>cùng 1 DB Transaction</b> rồi trả kết quả cho người mua ngay lập tức (không phụ thuộc mạng ngoài).</div></li>
+          <li><span class="sd-snum">2</span><div><b>CDC Fan-out:</b> Debezium đọc WAL đẩy sự kiện vào <b>Kafka Fast Topic</b> và đối chiếu bảng <code>webhook_endpoints</code> để sinh tác vụ gửi cho các URL đã đăng ký.</div></li>
+          <li><span class="sd-snum">3</span><div><b>Kiểm tra sức khỏe &amp; Ký số HMAC:</b> Fast Worker kiểm tra trên Redis xem Merchant này có đang bị mở Circuit Breaker không. Nếu khỏe, Worker lấy <code>secret</code> ký HMAC-SHA256 payload kèm <code>timestamp</code> hiện tại.</div></li>
+          <li><span class="sd-snum ok">4</span><div><b>Gửi qua Egress Proxy DMZ:</b> Mọi kết nối HTTP đi ra ngoài đều phải qua cụm Proxy đặt ở mạng DMZ (không có đường routing vào mạng VPC nội bộ), áp cứng <b>Connect Timeout 2s / Read Timeout 5s</b>. Nhận <code>2xx</code> → ghi log <code>DELIVERED</code>.</div></li>
+        </ul>
+      </div>
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Bước 5–6: Luồng Cô lập lỗi, Retry &amp; Manual Replay</h4><span class="sd-flow-tag warn">Failure Path</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum warn">5</span><div><b>Tách sang Slow/Retry Lane + Exponential Backoff:</b> Nếu Merchant trả <code>429 / 5xx</code> hoặc quá 5 giây, Fast Worker <b>không bao giờ ngủ chờ retry</b> mà ghi <code>next_retry_at</code> đẩy sang <b>Delayed Retry Queue</b> xử lý bởi cụm Slow Worker riêng. Nếu gặp lỗi <code>400/404</code> (trừ 408/429) hoặc chứng chỉ TLS hết hạn thì báo lỗi cấu hình rõ ràng.</div></li>
+          <li><span class="sd-snum warn">6</span><div><b>DLQ, Auto-Disable &amp; Replay:</b> Nếu thất bại liên tục suốt 72 giờ (VD 10 lần retry), chuyển vào <code>DLQ</code>, đổi trạng thái endpoint sang <code>DISABLED</code> để ngừng đốt tài nguyên và bắn Email/SMS cho đội kỹ thuật Merchant. Khi sửa xong server, Merchant vào Portal bấm <b>"Replay Missed Events"</b> đẩy ngược sự kiện vào Queue!</div></li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <!-- BƯỚC 4 -->
   <section class="sd-sec" id="s4">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Exponential Backoff, Cô lập lỗi &amp; Trade-offs</h2><small>Chống Thundering Herd &amp; Noisy Neighbor</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 108" role="img" aria-label="Lịch trình Exponential Backoff + Jitter">
-        <rect x="24" y="28" width="136" height="46" rx="8" class="dg-ok"/><text x="92" y="55" text-anchor="middle" class="dg-txt">Lần 1: 0s</text>
-        <rect x="196" y="28" width="146" height="46" rx="8" class="dg-warn"/><text x="269" y="55" text-anchor="middle" class="dg-txt">Retry 1: +1m</text>
-        <rect x="378" y="28" width="146" height="46" rx="8" class="dg-warn"/><text x="451" y="55" text-anchor="middle" class="dg-txt">Retry 2: +5m</text>
-        <rect x="560" y="28" width="150" height="46" rx="8" class="dg-warn"/><text x="635" y="55" text-anchor="middle" class="dg-txt">Retry 3: +30m</text>
-        <rect x="746" y="28" width="150" height="46" rx="8" class="dg-danger"/><text x="821" y="55" text-anchor="middle" class="dg-txt">DLQ (24h)</text>
-        <line x1="160" y1="51" x2="194" y2="51" class="dg-line-accent"/><line x1="342" y1="51" x2="376" y2="51" class="dg-line-warn"/><line x1="524" y1="51" x2="558" y2="51" class="dg-line-warn"/><line x1="710" y1="51" x2="744" y2="51" class="dg-line-warn"/>
-        <text x="460" y="96" text-anchor="middle" class="dg-mono">Cộng thêm Random Jitter (±20%) để tránh hàng loạt retry dội lại cùng lúc</text>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Chống Noisy Neighbor, Backoff + Jitter &amp; Xoay Khóa HMAC</h2><small>Những chi tiết thực chiến chứng tỏ bạn từng xây dựng hệ thống tích hợp B2B thật</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 244" role="img" aria-labelledby="dd-c04-deep">
+        <title id="dd-c04-deep">Lịch trình Exponential Backoff cộng Full Jitter và cơ chế Per-Merchant Circuit Breaker chống Noisy Neighbor</title>
+        <defs>
+          <marker id="dd-d04-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-d04-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Timeline Connectors (drawn BEFORE boxes) -->
+        <path d="M 152 68 L 184 68" class="dd-edge-focal" marker-end="url(#dd-d04-f)"/>
+        <path d="M 320 68 L 352 68" class="dd-edge-warn" marker-end="url(#dd-d04-w)"/>
+        <path d="M 492 68 L 524 68" class="dd-edge-warn" marker-end="url(#dd-d04-w)"/>
+        <path d="M 672 68 L 704 68" class="dd-edge-warn" marker-end="url(#dd-d04-w)"/>
+
+        <!-- Backoff Steps -->
+        <rect x="24" y="36" width="128" height="64" rx="6" class="dd-node-focal"/>
+        <text x="88" y="62" text-anchor="middle" class="dd-name-focal">Attempt 1</text>
+        <text x="88" y="80" text-anchor="middle" class="dd-sub-ink">t = 0s (Fast)</text>
+
+        <rect x="188" y="36" width="132" height="64" rx="6" class="dd-node"/>
+        <text x="254" y="62" text-anchor="middle" class="dd-name">Retry 1–2</text>
+        <text x="254" y="80" text-anchor="middle" class="dd-sub">+1m → +5m</text>
+
+        <rect x="356" y="36" width="136" height="64" rx="6" class="dd-node"/>
+        <text x="424" y="62" text-anchor="middle" class="dd-name">Retry 3–5</text>
+        <text x="424" y="80" text-anchor="middle" class="dd-sub">+30m → +2h → +6h</text>
+
+        <rect x="528" y="36" width="144" height="64" rx="6" class="dd-node-warn"/>
+        <text x="600" y="62" text-anchor="middle" class="dd-name">Retry 6–8</text>
+        <text x="600" y="80" text-anchor="middle" class="dd-sub">+12h → +24h → +48h</text>
+
+        <rect x="708" y="36" width="188" height="64" rx="6" class="dd-node-store"/>
+        <text x="802" y="62" text-anchor="middle" class="dd-sub-warn">DLQ + Disable (72h)</text>
+        <text x="802" y="80" text-anchor="middle" class="dd-sub">Chờ Merchant Replay</text>
+
+        <!-- Bottom Mechanism Strip Boxes -->
+        <rect x="24" y="124" width="424" height="72" rx="6" class="dd-node"/>
+        <text x="236" y="148" text-anchor="middle" class="dd-name">Công thức Jitter chống Thundering Herd</text>
+        <text x="236" y="168" text-anchor="middle" class="dd-sub-ink">delay = base * (2 ^ attempt) * uniform(0.8, 1.2)</text>
+        <text x="236" y="184" text-anchor="middle" class="dd-sub">Tránh 50.000 tin dội đồng loạt làm sập lại server shop vừa khởi động xong</text>
+
+        <rect x="472" y="124" width="424" height="72" rx="6" class="dd-node"/>
+        <text x="684" y="148" text-anchor="middle" class="dd-name">Per-Merchant Concurrency &amp; Circuit Breaker</text>
+        <text x="684" y="168" text-anchor="middle" class="dd-sub-ink">Max In-Flight = 30 req/shop · Fail &gt; 50% (2p) → Route thẳng Slow Lane</text>
+        <text x="684" y="184" text-anchor="middle" class="dd-sub">1 shop lớn bị treo DB không thể chiếm hết Socket Pool của cổng thanh toán</text>
+
+        <!-- Legend -->
+        <line x1="24" y1="212" x2="896" y2="212" stroke="var(--dd-rule)" stroke-width="1"/>
+        <text x="24" y="230" class="dd-legend">Tôn trọng header Retry-After nếu máy chủ Merchant trả về HTTP 429 Too Many Requests</text>
+        <text x="896" y="230" text-anchor="end" class="dd-legend">72h Retention Window</text>
       </svg>
-      <figcaption>Hình 2: Chiến lược Exponential Backoff + Jitter giảm tải cho máy chủ Merchant vừa hồi phục.</figcaption>
+      <figcaption>Hình 2: Kết hợp Exponential Backoff + Jitter với giới hạn Concurrency theo từng Merchant để bảo vệ cả hai phía.</figcaption>
     </figure>
+
+    <div class="sd-deep-grid">
+      <div class="sd-deep-card">
+        <h4>1. Bảo mật chống SSRF &amp; DNS Rebinding <span class="sd-flow-tag warn">Critical Security</span></h4>
+        <p>Vì cho phép người ngoài nhập URL bất kỳ để server của ta gọi tới, hacker sẽ nhập <code>https://evil.com/hook</code> với bản ghi DNS trỏ lén về <code>169.254.169.254</code> (AWS IAM Metadata) hoặc <code>10.0.1.15</code> (Admin nội bộ)!</p>
+        <ul>
+          <li><b>Không chỉ lọc chuỗi URL bằng Regex!</b> Kẻ tấn công dùng DNS Rebinding sẽ vượt qua bước kiểm tra lúc lưu URL.</li>
+          <li><b>Giải pháp chuẩn:</b> Cụm <b>Egress Proxy</b> đặt trong VPC DMZ hoàn toàn tách biệt mạng nội bộ; tại đúng thời điểm mở TCP socket, Custom Dialer phân giải DNS 1 lần, kiểm tra IP đích <b>không thuộc dải Private/Loopback/Link-Local</b> (<code>127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16</code>) và cấm tự động theo <code>HTTP 301/302 Redirect</code> sang IP nội bộ.</li>
+        </ul>
+      </div>
+
+      <div class="sd-deep-card">
+        <h4>2. Zero-Downtime Secret Rotation (Xoay khóa HMAC) <span class="sd-flow-tag ok">Developer DX</span></h4>
+        <p>Khi Merchant nghi ngờ lộ <code>webhook_secret</code> và bấm "Rotate Secret", nếu hủy khóa cũ ngay lập tức thì toàn bộ webhook đang bay trên đường sẽ bị server Merchant từ chối <code>401 Invalid Signature</code>!</p>
+        <ul>
+          <li>Trong vòng <b>24 giờ chuyển tiếp</b>, Cổng thanh toán ký song song <b>cả 2 chữ ký</b> trong cùng header:<br><code>X-Webhook-Signature: t=173...,v1=&lt;new_hmac&gt;,v1=&lt;old_hmac&gt;</code></li>
+          <li>SDK phía Merchant chỉ cần kiểm tra khớp 1 trong các chữ ký <code>v1</code> là hợp lệ, giúp Merchant deploy secret mới êm ái không rớt 1 đơn hàng nào.</li>
+        </ul>
+      </div>
+    </div>
+
     <div class="sd-tradeoff">
       <div class="sd-opt">
-        <div class="sd-opt-hd"><b>Phương án A: Gọi Webhook trực tiếp trong Payment API</b><span class="sd-opt-tag">Rủi ro cao</span></div>
-        <p>Merchant chậm 10s làm giao dịch thanh toán bị timeout, treo thread và mất event khi server restart.</p>
+        <div class="sd-opt-hd"><b>Phương án A: Bảo đảm đúng thứ tự tuyệt đối (FIFO per Merchant)</b><span class="sd-opt-tag">Dễ tắc nghẽn</span></div>
+        <p>Nếu khóa tuần tự từng Merchant, chỉ cần 1 sự kiện gặp lỗi tạm phải chờ retry 5 phút thì 2.000 khách hàng vừa thanh toán sau đó của shop đều bị treo đơn không được giao hàng!</p>
       </div>
       <div class="sd-opt pick">
-        <div class="sd-opt-hd"><b>Phương án B: Transactional Outbox + Async Worker</b><span class="sd-opt-tag">Khuyên dùng</span></div>
-        <p>Ghi event vào bảng <code>outbox_events</code> trong cùng DB transaction thanh toán, CDC đẩy sang Kafka → tách rời hoàn toàn độ trễ bên thứ 3.</p>
+        <div class="sd-opt-hd"><b>Phương án B: Song song không chặn + Event Versioning / Pull API</b><span class="sd-opt-tag">Chuẩn Stripe</span></div>
+        <p>Giao song song tốc độ cao nhất; trong payload đính kèm <code>event_created_at</code> + <code>object_version</code> (hoặc chỉ gửi <code>thin payload</code> chứa ID để Merchant gọi <code>GET /payments/{id}</code> lấy trạng thái mới nhất), loại bỏ hoàn toàn lỗi ghi đè trạng thái cũ lên mới.</p>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 5 -->
   <section class="sd-sec" id="s5">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Security &amp; Monitoring</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Bảng Xử lý Sự cố, Hướng dẫn phía Merchant &amp; Monitoring</h2><small>Webhook là hợp đồng 2 chiều — thiết kế tốt phải giúp cả Merchant tích hợp đúng</small></div>
+
+    <div class="sd-table-wrap" style="margin-bottom:14px">
+      <table class="sd-table">
+        <thead><tr><th>Tình huống thực tế</th><th>Nguyên nhân gốc</th><th>Cách hệ thống xử lý an toàn</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1. Merchant xử lý xong DB mất 4.9s, trả 200 OK ở giây 5.2 (bị Timeout 5s)</td>
+            <td>Cổng thanh toán tưởng thất bại nên lát sau retry lại đúng event đó.</td>
+            <td>Bắt buộc đính kèm <code>X-Webhook-Id</code> không đổi qua mọi lần retry và cung cấp tài liệu/SDK nhắc Merchant: <b>(1) Trả 200 OK ngay khi nhận rồi xử lý ngầm</b>; <b>(2) Dedup theo <code>X-Webhook-Id</code></b>.</td>
+          </tr>
+          <tr>
+            <td>2. Một sàn TMĐT lớn đột ngột mở Flash Sale sinh 8.000 webhook/s cho riêng 1 URL</td>
+            <td>Chiếm hết Worker Pool hoặc đánh sập chính server của sàn TMĐT đó.</td>
+            <td>Áp dụng <b>Per-Endpoint Concurrency Limit</b> (mặc định tối đa 30–50 kết nối đồng thời/endpoint, cấu hình riêng cho Enterprise) bằng Redis Semaphore / Partitioned Queue.</td>
+          </tr>
+          <tr>
+            <td>3. Kẻ tấn công bắt được gói tin cũ rồi gửi phát lại (Replay Attack)</td>
+            <td>Chữ ký HMAC trên payload cũ vẫn khớp nếu không gắn thời gian.</td>
+            <td>Đưa <code>timestamp</code> vào chuỗi ký HMAC (<code>t + "." + body</code>); SDK kiểm tra nếu <code>|now - t| &gt; 300s</code> (quá 5 phút) thì từ chối thẳng.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <ul class="sd-checklist">
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống SSRF:</b> Chạy Worker qua Egress Proxy chặn dải IP nội bộ (<code>10.0.0.0/8</code>, <code>169.254.169.254</code>).</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Per-Merchant Circuit Breaker:</b> Tỷ lệ lỗi &gt; 50% trong 2p → đẩy sang hàng đợi chậm, bảo vệ Fast Pool.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Zero-Downtime Secret Rotation:</b> Cho phép song song 2 secret (cũ &amp; mới) trong 24h khi xoay khóa.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Monitoring:</b> Alert khi Fast Queue Lag tăng đột biến hoặc tỷ lệ 2xx toàn hệ thống &lt; 95%.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Constant-Time Signature Compare:</b> SDK xác thực chữ ký dùng hàm <code>timingSafeEqual</code> để chống Timing Attack dò chữ ký.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Static Outbound Egress IPs:</b> Cấp dải IP tĩnh cố định cho cụm Egress Proxy để các Merchant doanh nghiệp (Ngân hàng/ERP) mở Firewall Whitelist dễ dàng.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Giới hạn kích thước Response:</b> Worker chỉ đọc tối đa 4 KB đầu từ phản hồi của Merchant rồi đóng stream ngay (tránh bẫy Merchant trả file 2 GB làm tràn RAM Worker!).</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Golden Metrics:</b> Time-to-First-Attempt P95 (&lt; 3s), Độ sâu Fast Queue vs Retry Queue, và số lượng Endpoint bị chuyển sang <code>DEGRADED/DISABLED</code>.</span></li>
     </ul>
   </section>
 

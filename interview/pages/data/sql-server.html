@@ -53,34 +53,72 @@
         <div class="qa-ans">
           <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Điểm khác biệt cốt lõi là <b>Clustered Index quyết định thứ tự lưu vật lý của dữ liệu thật</b> nên mỗi bảng chỉ có tối đa 1 cái (giống như thứ tự trang sách). Còn <b>Non-Clustered Index</b> là cấu trúc riêng lưu giá trị cột + con trỏ trỏ về bảng gốc nên 1 bảng có thể có nhiều cái (giống mục lục cuối sách). Ngoài ra thực tế mình hay dùng thêm <b>Covering Index (INCLUDE)</b>, <b>Composite</b>, <b>Unique</b>, <b>Filtered</b> và <b>Columnstore</b>."</div>
           <figure class="sd-figure">
-            <svg class="sd-diagram" viewBox="0 0 760 215" role="img" aria-label="So sánh cấu trúc Clustered Index và Non-Clustered Index (Key Lookup)">
-              <rect x="18" y="16" width="352" height="184" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-              <text x="194" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Clustered Index (Tối đa 1 / bảng)</text>
-              <rect x="134" y="54" width="120" height="28" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
-              <text x="194" y="72" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">Root: Id [1..1000]</text>
-              <line x1="164" y1="82" x2="105" y2="112" stroke="var(--accent)" stroke-width="1.4"/>
-              <line x1="224" y1="82" x2="283" y2="112" stroke="var(--accent)" stroke-width="1.4"/>
-              <rect x="36" y="114" width="142" height="46" rx="7" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.4"/>
-              <text x="107" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ok)">Leaf = DATA THẬT</text>
-              <text x="107" y="149" text-anchor="middle" font-size="9.5" fill="var(--muted)">Id=1 | Name | Email...</text>
-              <rect x="210" y="114" width="142" height="46" rx="7" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.4"/>
-              <text x="281" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ok)">Leaf = DATA THẬT</text>
-              <text x="281" y="149" text-anchor="middle" font-size="9.5" fill="var(--muted)">Id=2 | Name | Email...</text>
-              <text x="194" y="185" text-anchor="middle" font-size="10" fill="var(--muted)">Sắp xếp vật lý dữ liệu bảng theo Key</text>
+            <svg class="sd-diagram" viewBox="0 0 760 236" role="img" aria-labelledby="dd-sql-title">
+              <title id="dd-sql-title">So sánh Clustered Index và Non-Clustered Index (Key Lookup)</title>
+              <defs>
+                <marker id="dd-arr-sql" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
+                </marker>
+                <marker id="dd-arr-sql-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
+                </marker>
+              </defs>
 
-              <rect x="390" y="16" width="352" height="184" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="566" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Non-Clustered Index (Nhiều / bảng)</text>
-              <rect x="506" y="54" width="120" height="28" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="566" y="72" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Root: Email [A..Z]</text>
-              <line x1="566" y1="82" x2="500" y2="112" stroke="var(--muted)" stroke-width="1.4"/>
-              <rect x="410" y="114" width="170" height="46" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="495" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">Leaf = Key + Pointer</text>
-              <text x="495" y="149" text-anchor="middle" font-size="9.5" fill="var(--muted)">a@b.com → ClusteredId=42</text>
-              <path d="M 580 137 L 614 137" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="3 2"/>
-              <rect x="616" y="114" width="112" height="46" rx="7" fill="var(--accent-soft)" stroke="var(--warn)"/>
-              <text x="672" y="133" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--warn)">Key Lookup</text>
-              <text x="672" y="149" text-anchor="middle" font-size="9" fill="var(--muted)">Về bảng gốc lấy cột</text>
-              <text x="566" y="185" text-anchor="middle" font-size="10" fill="var(--muted)">Dùng INCLUDE(...) để tránh Key Lookup!</text>
+              <!-- Zones -->
+              <rect x="16" y="16" width="356" height="184" rx="6" class="dd-zone"/>
+              <rect x="28" y="26" width="112" height="14" rx="2" class="dd-tag-focal"/>
+              <text x="84" y="36" text-anchor="middle" class="dd-eye-inv">CLUSTERED (1 / TABLE)</text>
+
+              <rect x="388" y="16" width="356" height="184" rx="6" class="dd-zone"/>
+              <rect x="400" y="26" width="132" height="14" rx="2" class="dd-tag"/>
+              <text x="466" y="36" text-anchor="middle" class="dd-eye">NON-CLUSTERED (MANY)</text>
+
+              <!-- Orthogonal Connectors FIRST -->
+              <!-- Clustered Root -> Leaf L & R -->
+              <path d="M 194 84 L 194 96 Q 194 104 186 104 L 116 104 Q 108 104 108 112 L 108 116" class="dd-edge-focal" marker-end="url(#dd-arr-sql-f)"/>
+              <path d="M 194 84 L 194 96 Q 194 104 202 104 L 272 104 Q 280 104 280 112 L 280 116" class="dd-edge-focal" marker-end="url(#dd-arr-sql-f)"/>
+              <!-- Non-Clustered Root -> Leaf -> Key Lookup -->
+              <path d="M 566 84 L 566 96 Q 566 104 558 104 L 496 104 Q 488 104 488 112 L 488 116" class="dd-edge" marker-end="url(#dd-arr-sql)"/>
+              <path d="M 576 144 L 612 144" class="dd-edge-dash" marker-end="url(#dd-arr-sql)"/>
+
+              <!-- Clustered Nodes -->
+              <rect x="128" y="52" width="132" height="32" rx="6" class="dd-mask"/>
+              <rect x="128" y="52" width="132" height="32" rx="6" class="dd-node-focal"/>
+              <text x="194" y="72" text-anchor="middle" class="dd-name-focal">Root: Id [1..1000]</text>
+
+              <rect x="32" y="120" width="152" height="48" rx="6" class="dd-mask"/>
+              <rect x="32" y="120" width="152" height="48" rx="6" class="dd-node-store"/>
+              <text x="108" y="140" text-anchor="middle" class="dd-sub-ok">LEAF = DATA THẬT</text>
+              <text x="108" y="156" text-anchor="middle" class="dd-sub">Id=1 | Name | Email</text>
+
+              <rect x="204" y="120" width="152" height="48" rx="6" class="dd-mask"/>
+              <rect x="204" y="120" width="152" height="48" rx="6" class="dd-node-store"/>
+              <text x="280" y="140" text-anchor="middle" class="dd-sub-ok">LEAF = DATA THẬT</text>
+              <text x="280" y="156" text-anchor="middle" class="dd-sub">Id=2 | Name | Email</text>
+              <text x="194" y="188" text-anchor="middle" class="dd-sub">Sắp xếp vật lý bảng theo Key (như số trang sách)</text>
+
+              <!-- Non-Clustered Nodes -->
+              <rect x="496" y="52" width="140" height="32" rx="6" class="dd-mask"/>
+              <rect x="496" y="52" width="140" height="32" rx="6" class="dd-node"/>
+              <text x="566" y="72" text-anchor="middle" class="dd-name">Root: Email [A..Z]</text>
+
+              <rect x="404" y="120" width="172" height="48" rx="6" class="dd-mask"/>
+              <rect x="404" y="120" width="172" height="48" rx="6" class="dd-node"/>
+              <text x="490" y="140" text-anchor="middle" class="dd-sub-ink">LEAF = KEY + POINTER</text>
+              <text x="490" y="156" text-anchor="middle" class="dd-sub">a@b.com → Id=42</text>
+
+              <rect x="616" y="120" width="116" height="48" rx="6" class="dd-mask"/>
+              <rect x="616" y="120" width="116" height="48" rx="6" class="dd-node-ext"/>
+              <text x="674" y="140" text-anchor="middle" class="dd-sub-warn">KEY LOOKUP</text>
+              <text x="674" y="156" text-anchor="middle" class="dd-sub">Về bảng gốc</text>
+              <text x="566" y="188" text-anchor="middle" class="dd-sub">Dùng INCLUDE(...) để tránh Key Lookup!</text>
+
+              <!-- Legend Strip -->
+              <line x1="16" y1="212" x2="744" y2="212" stroke="var(--dd-rule)" stroke-width="1"/>
+              <rect x="16" y="220" width="10" height="10" rx="2" class="dd-node-store"/>
+              <text x="32" y="228" class="dd-legend">Dữ liệu thật (Clustered Leaf)</text>
+              <line x1="224" y1="225" x2="248" y2="225" class="dd-edge-dash"/>
+              <text x="256" y="228" class="dd-legend">Key Lookup tốn I/O → diệt bằng Covering Index (INCLUDE)</text>
             </svg>
             <figcaption>Hình 1: Clustered Index lưu trực tiếp dữ liệu tại nút lá vs Non-Clustered lưu con trỏ trỏ về bảng gốc</figcaption>
           </figure>

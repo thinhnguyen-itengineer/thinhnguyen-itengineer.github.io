@@ -215,48 +215,86 @@
         <div class="qa-ans">
           <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Để API chịu tải cao, hãy áp dụng chiến lược <b>"Chặn bớt ở cửa — Trả nhanh từ Cache — Thu gọn gói tin — Việc nặng đẩy ra sau"</b> qua 5 tầng từ Client đến Database.</div>
           <figure class="sd-figure">
-            <svg class="sd-diagram" viewBox="0 0 760 190" role="img" aria-label="Các lớp tối ưu hiệu năng API từ Client, CDN, Gateway, Redis đến Database">
+            <svg class="sd-diagram" viewBox="0 0 760 228" role="img" aria-labelledby="dd-api-title">
+              <title id="dd-api-title">5 tầng tối ưu hiệu năng API từ Client đến Database</title>
               <defs>
-                <marker id="arr-api" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                <marker id="dd-arr-api" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
+                </marker>
+                <marker id="dd-arr-api-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
                 </marker>
               </defs>
-              <rect x="16" y="45" width="110" height="82" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="71" y="75" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Client</text>
-              <text x="71" y="95" text-anchor="middle" font-size="9.5" fill="var(--muted)">ETag / Brotli</text>
-              <text x="71" y="110" text-anchor="middle" font-size="9.5" fill="var(--muted)">HTTP/2-3</text>
 
-              <rect x="160" y="45" width="128" height="82" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-              <text x="224" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">CDN / Gateway</text>
-              <text x="224" y="93" text-anchor="middle" font-size="9.5" fill="var(--muted)">Edge Cache</text>
-              <text x="224" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">Rate Limit</text>
+              <!-- Connectors FIRST (Orthogonal only) -->
+              <path d="M 124 96 L 156 96" class="dd-edge" marker-end="url(#dd-arr-api)"/>
+              <path d="M 280 96 L 312 96" class="dd-edge-focal" marker-end="url(#dd-arr-api-f)"/>
+              <!-- API -> Redis (upper branch, elbow r=8) -->
+              <path d="M 444 80 L 460 80 Q 468 80 468 72 L 468 60 Q 468 52 476 52 L 488 52" class="dd-edge-focal" marker-end="url(#dd-arr-api-f)"/>
+              <!-- API -> Queue (lower branch, dashed async) -->
+              <path d="M 444 112 L 460 112 Q 468 112 468 120 L 468 132 Q 468 140 476 140 L 488 140" class="dd-edge-dash" marker-end="url(#dd-arr-api)"/>
+              <!-- Redis -> DB (miss) -->
+              <path d="M 608 52 L 620 52 Q 628 52 628 60 L 628 76 Q 628 84 636 84 L 644 84" class="dd-edge-dash" marker-end="url(#dd-arr-api)"/>
+              <!-- Queue -> DB (async write) -->
+              <path d="M 608 140 L 620 140 Q 628 140 628 132 L 628 116 Q 628 108 636 108 L 644 108" class="dd-edge-dash" marker-end="url(#dd-arr-api)"/>
 
-              <rect x="322" y="45" width="136" height="82" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-              <text x="390" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">API Server</text>
-              <text x="390" y="93" text-anchor="middle" font-size="9.5" fill="var(--ink)">Async · Paging</text>
-              <text x="390" y="108" text-anchor="middle" font-size="9.5" fill="var(--ink)">Conn Pool · DTO</text>
+              <!-- Nodes -->
+              <rect x="16" y="56" width="108" height="80" rx="6" class="dd-mask"/>
+              <rect x="16" y="56" width="108" height="80" rx="6" class="dd-node"/>
+              <rect x="26" y="66" width="48" height="14" rx="2" class="dd-tag"/>
+              <text x="50" y="76" text-anchor="middle" class="dd-eye">CLIENT</text>
+              <text x="26" y="100" class="dd-name">Browser</text>
+              <text x="26" y="116" class="dd-sub">ETag · Brotli</text>
+              <text x="26" y="128" class="dd-sub">HTTP/2-3</text>
 
-              <rect x="492" y="18" width="118" height="62" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-              <text x="551" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok)">Redis Cache</text>
-              <text x="551" y="62" text-anchor="middle" font-size="9.5" fill="var(--muted)">Sub-ms Hit (&gt;90%)</text>
+              <rect x="160" y="56" width="120" height="80" rx="6" class="dd-mask"/>
+              <rect x="160" y="56" width="120" height="80" rx="6" class="dd-node"/>
+              <rect x="170" y="66" width="60" height="14" rx="2" class="dd-tag-link"/>
+              <text x="200" y="76" text-anchor="middle" class="dd-eye-link">EDGE / WAF</text>
+              <text x="170" y="100" class="dd-name">CDN · GW</text>
+              <text x="170" y="116" class="dd-sub">Edge Cache</text>
+              <text x="170" y="128" class="dd-sub">Rate Limit</text>
 
-              <rect x="492" y="100" width="118" height="62" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="551" y="126" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Message Queue</text>
-              <text x="551" y="144" text-anchor="middle" font-size="9.5" fill="var(--muted)">202 Async Worker</text>
+              <rect x="316" y="52" width="128" height="88" rx="6" class="dd-mask"/>
+              <rect x="316" y="52" width="128" height="88" rx="6" class="dd-node-focal"/>
+              <rect x="326" y="62" width="60" height="14" rx="2" class="dd-tag-focal"/>
+              <text x="356" y="72" text-anchor="middle" class="dd-eye-inv">BACKEND</text>
+              <text x="326" y="96" class="dd-name-focal">API Server</text>
+              <text x="326" y="112" class="dd-sub-ink">Async · DTO</text>
+              <text x="326" y="126" class="dd-sub">Pool · Paging</text>
 
-              <rect x="640" y="45" width="104" height="82" rx="10" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="692" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Database</text>
-              <text x="692" y="93" text-anchor="middle" font-size="9.5" fill="var(--muted)">Index · Read</text>
-              <text x="692" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">Replicas</text>
+              <rect x="492" y="20" width="116" height="64" rx="6" class="dd-mask"/>
+              <rect x="492" y="20" width="116" height="64" rx="6" class="dd-node-focal"/>
+              <rect x="502" y="28" width="52" height="14" rx="2" class="dd-tag-ok"/>
+              <text x="528" y="38" text-anchor="middle" class="dd-eye-ok">CACHE</text>
+              <text x="502" y="58" class="dd-name">Redis</text>
+              <text x="502" y="74" class="dd-sub-ok">&lt; 2ms (&gt;90%)</text>
 
-              <path d="M 126 86 L 156 86" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
-              <path d="M 288 86 L 318 86" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
-              <path d="M 458 68 L 488 52" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
-              <path d="M 458 104 L 488 126" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-api)"/>
-              <path d="M 610 56 L 636 74" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-api)"/>
-              <path d="M 610 126 L 636 104" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-api)"/>
+              <rect x="492" y="108" width="116" height="64" rx="6" class="dd-mask"/>
+              <rect x="492" y="108" width="116" height="64" rx="6" class="dd-node-ext"/>
+              <rect x="502" y="116" width="52" height="14" rx="2" class="dd-tag"/>
+              <text x="528" y="126" text-anchor="middle" class="dd-eye">ASYNC</text>
+              <text x="502" y="146" class="dd-name">Queue</text>
+              <text x="502" y="162" class="dd-sub">202 Worker</text>
+
+              <rect x="648" y="56" width="96" height="80" rx="6" class="dd-mask"/>
+              <rect x="648" y="56" width="96" height="80" rx="6" class="dd-node-store"/>
+              <rect x="658" y="66" width="44" height="14" rx="2" class="dd-tag"/>
+              <text x="680" y="76" text-anchor="middle" class="dd-eye">STORE</text>
+              <text x="658" y="100" class="dd-name">Database</text>
+              <text x="658" y="116" class="dd-sub">Index</text>
+              <text x="658" y="128" class="dd-sub">Replicas</text>
+
+              <!-- Legend Strip -->
+              <line x1="16" y1="196" x2="744" y2="196" stroke="var(--dd-rule)" stroke-width="1"/>
+              <line x1="16" y1="212" x2="40" y2="212" class="dd-edge-focal"/>
+              <text x="48" y="216" class="dd-legend">Hot Path (Cache Hit &lt; 5ms)</text>
+              <line x1="224" y1="212" x2="248" y2="212" class="dd-edge-dash"/>
+              <text x="256" y="216" class="dd-legend">Cache Miss / Async Offload (202)</text>
+              <rect x="476" y="207" width="10" height="10" rx="2" class="dd-node-store"/>
+              <text x="492" y="216" class="dd-legend">Origin DB (&lt;10% Traffic)</text>
             </svg>
-            <figcaption>Hình 1: 5 tầng tối ưu hiệu năng API từ Client đến Database</figcaption>
+            <figcaption>Hình 1: 5 tầng tối ưu hiệu năng API từ Client đến Database (Orthogonal · Editorial)</figcaption>
           </figure>
           <ol>
             <li><b>Caching đa tầng:</b> HTTP Cache (<code>Cache-Control</code>, <code>ETag</code>) + CDN + Redis.</li>

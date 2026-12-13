@@ -24,50 +24,53 @@
 
   <section class="sd-hero">
     <div class="sd-hero-copy">
-      <span class="sd-eyebrow">Đề 07 / 08 · Time Bucketing, Leases &amp; Fault Tolerance</span>
+      <span class="sd-eyebrow">Đề 07 / 08 · Sharded Time Buckets, Timing Wheel &amp; Fencing Leases</span>
       <h1>Hệ thống Lên lịch Tác vụ Phân tán (Distributed Job Scheduler)</h1>
-      <p><b>Đề bài (PDF):</b> Hãy thiết kế một hệ thống lập lịch và thực thi tác vụ phân tán quy mô lớn — tự động kích hoạt hàng triệu tác vụ theo thời điểm định trước hoặc định kỳ như tự hủy đơn chưa thanh toán, gia hạn gói cước và gửi báo cáo tổng hợp.</p>
+      <p><b>Đề bài:</b> Thiết kế nền tảng lập lịch và điều phối tác vụ phân tán quy mô lớn — tự động kích hoạt hàng chục triệu tác vụ hẹn giờ 1 lần (hủy đơn TMĐT quá 15 phút, nhắc lịch hẹn) hoặc định kỳ theo Cron (gia hạn thuê bao, xuất báo cáo <code>00:00</code>) với sai số dưới 1 giây và không bỏ sót tác vụ khi node sập.</p>
     </div>
   </section>
 
   <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
     <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
-    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
-    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; Bucket</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> Kiến trúc &amp; Luồng</a>
     <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
-    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Bão 00:00 &amp; Sự cố</a>
   </nav>
 
   <div class="sd-kpis">
-    <div class="sd-kpi"><small>Scale</small><b>10M+ Jobs</b><span>Đỉnh kích hoạt lúc 00:00</span></div>
-    <div class="sd-kpi"><small>Accuracy</small><b>&lt; 1–2 giây</b><span>Pre-fetch 60s vào RAM/ZSET</span></div>
-    <div class="sd-kpi"><small>Guarantee</small><b>At-Least-Once</b><span>Handler phải Idempotent</span></div>
-    <div class="sd-kpi"><small>Key Pattern</small><b>Time Bucket</b><span>Tránh Full Table Scan DB</span></div>
+    <div class="sd-kpi"><small>Pending Jobs</small><b>50M+ Tác vụ</b><span>Đỉnh 100.000 job nổ lúc 00:00</span></div>
+    <div class="sd-kpi"><small>Trigger Precision</small><b>&lt; 1 giây (P99)</b><span>DB Bucket + RAM Timing Wheel</span></div>
+    <div class="sd-kpi"><small>Guarantee</small><b>At-Least-Once</b><span>Lease + Heartbeat + Fencing Token</span></div>
+    <div class="sd-kpi"><small>Anti-Hotspot</small><b>64 Sub-Shards/phút</b><span>Không bao giờ Full Table Scan</span></div>
   </div>
 
   <!-- BƯỚC 1 -->
   <section class="sd-sec" id="s1">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Không quét toàn bảng DB &amp; không chạy sót job</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Tách rõ "Điều phối thời điểm chạy" khỏi "Máy chạy code nghiệp vụ nặng"</small></div>
     <div class="sd-prompt-box">
-      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Cần hỗ trợ cả tác vụ chạy 1 lần (hẹn giờ) lẫn định kỳ (Cron) không? Độ chính xác thời điểm chạy cần mức mili-giây hay 1–2 giây? Hệ thống chỉ kích hoạt (trigger HTTP/Kafka) hay tự chạy code tác vụ nặng? <i>(Out of Scope: DAG workflow phức tạp như Airflow).</i>
+      <b>Câu hỏi cần đặt cho Interviewer &amp; Lý do kỹ thuật:</b><br>
+      1. <i>"Hệ thống tự biên dịch/chạy binary code tùy ý của user (như AWS Lambda) hay kích hoạt tác vụ qua HTTP/gRPC/Kafka?"</i> → Chốt mô hình <b>Trigger Platform</b> (bắn sự kiện vào Kafka hoặc gọi gRPC/HTTP tới Microservice sở hữu tác vụ đó) — gọn, an toàn và thực tế cho 95% doanh nghiệp.<br>
+      2. <i>"Hỗ trợ cả One-time Delayed Job (sau 15 phút) lẫn Recurring Cron (<code>0 0 * * *</code>) và hủy lịch trước giờ chạy không?"</i> → Có đầy đủ cả 3.<br>
+      3. <i>"Độ trễ kích hoạt chấp nhận được là bao nhiêu?"</i> → Sai số <b>&lt; 1–2 giây</b> so với <code>run_at</code>; không bao giờ được bỏ quên job (Zero Missed Execution).
     </div>
     <div class="sd-grid-2">
       <div class="sd-card">
-        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <h4>Yêu cầu chức năng (Functional Requirements)</h4>
         <ul>
-          <li><b>1. Tạo lịch tác vụ:</b> One-time (sau 15p hủy đơn) hoặc Recurring (Cron <code>0 0 * * *</code>).</li>
-          <li><b>2. Hủy / Đổi lịch:</b> Cho phép hủy hoặc cập nhật <code>run_at</code> trước khi tác vụ chạy.</li>
-          <li><b>3. Kích hoạt &amp; Retry:</b> Gọi Webhook/gRPC hoặc đẩy sự kiện vào Kafka; tự retry khi worker chết.</li>
-          <li><b>4. Theo dõi lịch sử:</b> Tra cứu trạng thái <code>PENDING / RUNNING / DONE / FAILED</code>.</li>
+          <li><b>1. Đăng ký Job linh hoạt:</b> Hẹn giờ 1 lần (<code>run_at</code>) hoặc lặp lại theo biểu thức Cron kèm múi giờ (<code>Asia/Ho_Chi_Minh</code>).</li>
+          <li><b>2. Hủy &amp; Dời lịch (Cancel / Reschedule):</b> Hủy đơn hàng khi khách đã thanh toán sớm hơn mốc 15 phút.</li>
+          <li><b>3. Retry &amp; Dead-Letter:</b> Nếu Worker hoặc service đích lỗi/crash giữa chừng, tự động thu hồi và thử lại tới <code>max_retries</code>.</li>
+          <li><b>4. Lịch sử Thực thi (Execution Audit):</b> Tra cứu mọi lần chạy (<code>SCHEDULED → DISPATCHED → RUNNING → SUCCEEDED / FAILED</code>).</li>
         </ul>
       </div>
       <div class="sd-card">
-        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <h4>Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
         <ul>
-          <li><b>1. Scale:</b> 10 triệu+ job đang chờ; đỉnh 50.000 job kích hoạt cùng mốc 00:00.</li>
-          <li><b>2. Accuracy:</b> Sai số kích hoạt &lt; <b>1–2 giây</b> so với <code>run_at</code>.</li>
-          <li><b>3. Reliability:</b> At-least-once execution (yêu cầu service đích xử lý Idempotent).</li>
-          <li><b>4. High Availability:</b> Không Single Point of Failure — nhiều Scheduler Node chạy song song.</li>
+          <li><b>1. Scale:</b> Lưu 50 triệu job đang chờ; tạo mới 5.000 job/s; đỉnh giao thừa / <code>00:00:00</code> kích hoạt <b>100.000 job trong cùng 1 phút</b>.</li>
+          <li><b>2. High Precision (&lt; 1s):</b> Không được dùng câu lệnh phản cảm <code>SELECT * FROM jobs WHERE run_at &lt;= NOW() AND status='PENDING'</code> quét bảng hàng chục triệu dòng!</li>
+          <li><b>3. Fault Tolerance (No SPOF):</b> Bất kỳ Scheduler Node hoặc Worker Node nào rút dây nguồn đột ngột, node khác phải tiếp quản tự động trong &lt; 30s.</li>
+          <li><b>4. At-Least-Once + Fencing:</b> Chống tối đa việc 2 Worker cùng chạy song song 1 job gây xung đột dữ liệu.</li>
         </ul>
       </div>
     </div>
@@ -75,82 +78,314 @@
 
   <!-- BƯỚC 2 -->
   <section class="sd-sec" id="s2">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Database</h2><small>Estimation → Core APIs → Time-Bucketed Schema</small></div>
-    <div class="sd-card" style="margin-bottom:12px">
-      <h4>2.1. Back-of-the-envelope Estimation</h4>
-      <p>10 triệu job hoạt động × 500 bytes ≈ 5 GB dữ liệu nóng; 100 triệu lượt thực thi/tháng (~50 GB log/tháng). <b>Kết luận:</b> Dung lượng nhỏ; nút thắt là <b>tránh Full Table Scan</b> khi quét job đến hạn và <b>hấp thụ đỉnh tải 00:00</b>.</p>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, API &amp; Thiết kế Sharded Time-Bucket</h2><small>Cách chia khóa Partition để 100.000 job lúc 00:00 không dồn chết 1 phân vùng DB!</small></div>
+
+    <div class="sd-grid-2" style="margin-bottom:12px">
+      <div class="sd-card">
+        <h4>2.1. Back-of-the-envelope Estimation</h4>
+        <ul>
+          <li><b>Dung lượng dữ liệu Job đang chờ:</b> 50 triệu job × 500 bytes ≈ <b>25 GB</b>. Lịch sử chạy 30 ngày (~500 triệu lượt × 300B) ≈ <b>150 GB</b>.</li>
+          <li><b>Phân tích điểm nghẽn lúc 00:00:</b> Nếu chỉ dùng <code>minute_bucket = 202612130000</code> làm Partition Key, toàn bộ <b>100.000 job lúc nửa đêm sẽ dồn vào đúng 1 Partition duy nhất</b> (Hot Partition) và chỉ 1 Scheduler đọc kịp!</li>
+          <li><b>Cách hóa giải chuẩn:</b> Thêm <code>shard_id = hash(job_id) % 64</code> vào khóa chính → 100.000 job lúc 00:00 được trải đều ra <b>64 sub-buckets</b> (~1.560 job/bucket), cho phép 16–32 Scheduler Nodes đọc song song cực nhẹ!</li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>2.2. Hai tầng canh giờ: DB (Phút) + Timing Wheel (Giây)</h4>
+        <ul>
+          <li><b>Tầng 1 — Durable DB (Độ mịn 1 Phút):</b> Lưu bền trên đĩa theo <code>(minute_bucket, shard_id)</code> để không tốn 25 GB RAM Redis.</li>
+          <li><b>Tầng 2 — In-Memory Timing Wheel / Min-Heap (Độ mịn 100ms):</b> Cứ mỗi 30–60 giây, Scheduler Node chỉ kéo danh sách job của phút sắp tới thuộc các <code>shard_id</code> mình phụ trách lên RAM, xếp vào <b>Bánh xe thời gian (Hierarchical Timing Wheel)</b> để bắn ra Kafka đúng từng tích tắc mili-giây!</li>
+        </ul>
+      </div>
     </div>
-    <div class="sd-table-wrap" style="margin-bottom:12px">
-      <table class="sd-table">
-        <thead><tr><th>Luồng nghiệp vụ</th><th>Endpoint</th><th>Tham số chính &amp; Phản hồi</th></tr></thead>
-        <tbody>
-          <tr><td>1. Tạo Job</td><td><code>POST /api/v1/jobs</code></td><td>Body: <code>type(ONE_TIME/CRON), run_at, cron_expr, target_url, payload, max_retries</code>.</td></tr>
-          <tr><td>2. Hủy Job</td><td><code>DELETE /api/v1/jobs/{id}</code></td><td>Đánh dấu <code>CANCELLED</code> nếu chưa chuyển sang <code>RUNNING</code>.</td></tr>
-          <tr><td>3. Xem trạng thái</td><td><code>GET /api/v1/jobs/{id}/executions</code></td><td>Trả danh sách các lần thực thi, mã lỗi &amp; thời gian chạy.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="sd-card">
-      <h4>2.3. Sharded Job Table Schema (Partition theo <code>time_bucket</code>)</h4>
-      <pre class="sd-code">scheduled_jobs(
-  time_bucket BIGINT,   -- floor(run_at / 60) * 60 (mỗi phút 1 bucket)
-  job_id UUID, run_at TIMESTAMP, status ENUM('PENDING','RUNNING','DONE','FAILED'),
-  lease_until TIMESTAMP, payload JSON,
-  PRIMARY KEY (time_bucket, job_id)
-)</pre>
+
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Core REST APIs</h4>
+        <pre class="sd-code">POST /api/v1/jobs
+{
+  "idempotency_key": "cancel_order_99182",
+  "schedule_type": "ONE_TIME",        -- hoặc "CRON"
+  "run_at": "2026-12-13T13:15:22Z",   -- hoặc "cron": "0 0 * * *"
+  "allow_jitter_sec": 0,              -- Báo cáo đêm đặt = 60s để rải tải
+  "target": {"type":"KAFKA", "topic":"order.AutoCancel"},
+  "payload": {"order_id": 99182},
+  "max_retries": 3
+}
+DELETE /api/v1/jobs/{job_id}          -- Soft-cancel tức thì</pre>
+      </div>
+      <div class="sd-card">
+        <h4>Schema Bảng <code>scheduled_jobs</code> &amp; <code>job_executions</code></h4>
+        <pre class="sd-code">-- Tách bảng định nghĩa Job và bảng Lịch chạy theo Bucket:
+CREATE TABLE job_buckets (
+  minute_bucket BIGINT NOT NULL, -- epoch_sec / 60 (VD: 29948120)
+  shard_id      SMALLINT NOT NULL, -- 0..63
+  run_at        TIMESTAMPTZ NOT NULL,
+  job_id        UUID NOT NULL,
+  status        VARCHAR(12) NOT NULL, -- PENDING|DISPATCHED|CANCELLED
+  fencing_ver   INT NOT NULL DEFAULT 0, -- Tăng mỗi lần cấp Lease mới
+  lease_until   TIMESTAMPTZ NULL,
+  PRIMARY KEY ((minute_bucket, shard_id), run_at, job_id)
+);</pre>
+      </div>
     </div>
   </section>
 
   <!-- BƯỚC 3 -->
   <section class="sd-sec" id="s3">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Time Bucket Store + Scheduler Lease Lock + Kafka Buffer + Workers</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 280" role="img" aria-label="Kiến trúc Distributed Job Scheduler">
-        <rect x="20" y="100" width="136" height="56" rx="10" class="dg-solid"/><text x="88" y="125" text-anchor="middle" class="dg-txt-inv">1. Job API</text><text x="88" y="141" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Create / Cancel</text>
-        <rect x="198" y="90" width="184" height="76" rx="10" class="dg-accent"/><text x="290" y="116" text-anchor="middle" class="dg-txt">2. Job Store (DB)</text><text x="290" y="134" text-anchor="middle" class="dg-mono">(time_bucket, job_id)</text><text x="290" y="151" text-anchor="middle" class="dg-sub">Chia theo từng phút</text>
-        <rect x="428" y="90" width="156" height="76" rx="10" class="dg-warn"/><text x="506" y="116" text-anchor="middle" class="dg-txt">3. Scheduler Nodes</text><text x="506" y="134" text-anchor="middle" class="dg-sub">Lease Lock bucket</text><text x="506" y="151" text-anchor="middle" class="dg-sub">Pre-fetch 60s</text>
-        <rect x="628" y="34" width="128" height="54" rx="10" class="dg-purple"/><text x="692" y="58" text-anchor="middle" class="dg-txt">4. Kafka Queue</text><text x="692" y="74" text-anchor="middle" class="dg-sub">Buffer 00:00</text>
-        <rect x="628" y="164" width="128" height="54" rx="10" class="dg-danger"/><text x="692" y="188" text-anchor="middle" class="dg-txt">6. Reaper Job</text><text x="692" y="204" text-anchor="middle" class="dg-sub">Hết lease → Retry</text>
-        <rect x="794" y="96" width="110" height="64" rx="10" class="dg-ok"/><text x="849" y="124" text-anchor="middle" class="dg-txt">5. Workers</text><text x="849" y="140" text-anchor="middle" class="dg-sub">Execute + ACK</text>
-        <line x1="156" y1="128" x2="196" y2="128" class="dg-line-accent"/><line x1="382" y1="128" x2="426" y2="128" class="dg-line-accent"/><path d="M584 114 L626 62" class="dg-line-accent"/><path d="M756 62 L792 114" class="dg-line-accent"/><path d="M794 142 L758 190" class="dg-line-warn"/><path d="M628 191 H506 V168" class="dg-line-warn"/>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể &amp; Giải thích luồng điều phối</h2><small>Tách 3 lớp độc lập: Lưu trữ theo Bucket → Điều phối phân Shard (etcd Lease) → Thực thi qua Kafka</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 392" role="img" aria-labelledby="dd-c07-arch">
+        <title id="dd-c07-arch">Kiến trúc Distributed Job Scheduler: Job API, Sharded Bucket DB, etcd/Redis Shard Coordinator, Scheduler Fleet với RAM Timing Wheel, Kafka Ready Queue, Executor Workers và Zombie Reaper</title>
+        <defs>
+          <marker id="dd-a07" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/></marker>
+          <marker id="dd-a07-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-a07-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/></marker>
+          <marker id="dd-a07-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Tier Zones -->
+        <rect x="172" y="16" width="224" height="328" rx="6" class="dd-zone"/>
+        <text x="184" y="34" class="dd-eye">STORAGE &amp; SHARD COORDINATION</text>
+
+        <rect x="424" y="16" width="224" height="328" rx="6" class="dd-zone"/>
+        <text x="436" y="34" class="dd-eye">SCHEDULING &amp; BUFFER</text>
+
+        <rect x="676" y="16" width="228" height="328" rx="6" class="dd-zone"/>
+        <text x="688" y="34" class="dd-eye">EXECUTION &amp; RECOVERY</text>
+
+        <!-- Orthogonal Connectors (drawn BEFORE boxes) -->
+        <!-- 1: Callers -> Job API -> Sharded Job DB -->
+        <path d="M 148 180 L 184 180" class="dd-edge-focal" marker-end="url(#dd-a07-f)"/>
+        <!-- 2: etcd/Redis Lease -> Scheduler Fleet -->
+        <path d="M 380 84 L 436 84" class="dd-edge" style="stroke-dasharray: 4 3" marker-end="url(#dd-a07)"/>
+        <!-- 3: Sharded Job DB -> Scheduler Fleet (Pre-fetch 60s) -->
+        <path d="M 380 180 L 408 180 Q 416 180 416 172 L 416 108 Q 416 100 424 100 L 436 100" class="dd-edge-focal" marker-end="url(#dd-a07-f)"/>
+        <!-- 4: Scheduler Timing Wheel -> Kafka Ready Queue -->
+        <path d="M 536 132 L 536 156" class="dd-edge-focal" marker-end="url(#dd-a07-f)"/>
+        <!-- 5: Kafka Ready Queue -> Executor Workers -->
+        <path d="M 632 192 L 688 192" class="dd-edge-ok" marker-end="url(#dd-a07-ok)"/>
+        <!-- 5b: Workers -> Update Status + Cron N+1 into Job DB -->
+        <path d="M 790 148 L 790 92" class="dd-edge-ok" marker-end="url(#dd-a07-ok)"/>
+        <!-- 6: Zombie Reaper scans expired leases -> Re-enqueues to Kafka -->
+        <path d="M 692 292 L 544 292 Q 536 292 536 284 L 536 232" class="dd-edge-warn" marker-end="url(#dd-a07-w)"/>
+        <path d="M 284 224 L 284 284 Q 284 292 292 292 L 436 292" class="dd-edge-warn" marker-end="url(#dd-a07-w)"/>
+
+        <!-- Nodes -->
+        <!-- Job API -->
+        <rect x="16" y="140" width="132" height="80" rx="6" class="dd-node"/>
+        <rect x="28" y="152" width="56" height="16" rx="2" class="dd-tag"/>
+        <text x="56" y="163" text-anchor="middle" class="dd-eye">JOB API</text>
+        <text x="82" y="188" text-anchor="middle" class="dd-name">Create / Cancel</text>
+        <text x="82" y="204" text-anchor="middle" class="dd-sub">Tính bucket &amp; shard</text>
+
+        <!-- Shard Coordinator -->
+        <rect x="188" y="48" width="192" height="68" rx="6" class="dd-node"/>
+        <text x="284" y="76" text-anchor="middle" class="dd-name">etcd / Redis Coordinator</text>
+        <text x="284" y="94" text-anchor="middle" class="dd-sub">Chia 64 shards cho N Nodes</text>
+        <text x="284" y="108" text-anchor="middle" class="dd-sub">Auto-Rebalance khi Node chết</text>
+
+        <!-- Sharded Job DB (Focal 1) -->
+        <rect x="188" y="140" width="192" height="84" rx="6" class="dd-node-focal"/>
+        <rect x="200" y="152" width="96" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="248" y="163" text-anchor="middle" class="dd-eye-inv">BUCKET STORE</text>
+        <text x="284" y="186" text-anchor="middle" class="dd-name-focal">Sharded Job Store</text>
+        <text x="284" y="202" text-anchor="middle" class="dd-sub-ink">PK(minute_bucket, shard_id)</text>
+        <text x="284" y="216" text-anchor="middle" class="dd-sub">0% Full Table Scan</text>
+
+        <!-- Scheduler Fleet + Timing Wheel (Focal 2) -->
+        <rect x="440" y="48" width="192" height="84" rx="6" class="dd-node-focal"/>
+        <rect x="452" y="58" width="92" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="498" y="69" text-anchor="middle" class="dd-eye-inv">TIMING WHEEL</text>
+        <text x="536" y="92" text-anchor="middle" class="dd-name-focal">Scheduler Nodes</text>
+        <text x="536" y="108" text-anchor="middle" class="dd-sub-ink">Pre-fetch 60s vào RAM</text>
+        <text x="536" y="122" text-anchor="middle" class="dd-sub">Canh giờ chính xác &lt; 1s</text>
+
+        <!-- Kafka Ready Queue -->
+        <rect x="440" y="160" width="192" height="68" rx="6" class="dd-node-store"/>
+        <text x="536" y="188" text-anchor="middle" class="dd-name">Kafka Ready Queue</text>
+        <text x="536" y="206" text-anchor="middle" class="dd-sub">Hấp thụ gai tải 100k job 00:00</text>
+
+        <!-- Cron Next-Run Spawner -->
+        <rect x="440" y="256" width="192" height="68" rx="6" class="dd-node"/>
+        <text x="536" y="284" text-anchor="middle" class="dd-name">Cron Next-RunCalc</text>
+        <text x="536" y="302" text-anchor="middle" class="dd-sub">Tính &amp; ghi kỳ chạy N+1</text>
+
+        <!-- Target Business Services -->
+        <rect x="692" y="48" width="196" height="44" rx="6" class="dd-node"/>
+        <text x="790" y="74" text-anchor="middle" class="dd-name">Target Microservices</text>
+
+        <!-- Executor Workers -->
+        <rect x="692" y="152" width="196" height="80" rx="6" class="dd-node"/>
+        <rect x="704" y="162" width="80" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="744" y="173" text-anchor="middle" class="dd-eye-ok">EXECUTORS</text>
+        <text x="790" y="196" text-anchor="middle" class="dd-name">Worker Pool (Auto-scale)</text>
+        <text x="790" y="214" text-anchor="middle" class="dd-sub">Kèm fencing_ver · Heartbeat</text>
+
+        <!-- Zombie Reaper -->
+        <rect x="692" y="256" width="196" height="68" rx="6" class="dd-node-warn"/>
+        <text x="790" y="284" text-anchor="middle" class="dd-sub-warn">Zombie Reaper Service</text>
+        <text x="790" y="302" text-anchor="middle" class="dd-sub">Quét lease_until &lt; NOW() → Retry</text>
+
+        <!-- Step Badges -->
+        <circle cx="164" cy="180" r="9" class="dd-step"/><text x="164" y="183" text-anchor="middle" class="dd-step-txt">1</text>
+        <circle cx="408" cy="84" r="9" class="dd-step"/><text x="408" y="87" text-anchor="middle" class="dd-step-txt">2</text>
+        <circle cx="416" cy="140" r="9" class="dd-step"/><text x="416" y="143" text-anchor="middle" class="dd-step-txt">3</text>
+        <circle cx="536" cy="144" r="9" class="dd-step"/><text x="536" y="147" text-anchor="middle" class="dd-step-txt">4</text>
+        <circle cx="660" cy="192" r="9" class="dd-step-ok"/><text x="660" y="195" text-anchor="middle" class="dd-step-txt">5</text>
+        <circle cx="660" cy="292" r="9" class="dd-step-warn"/><text x="660" y="295" text-anchor="middle" class="dd-step-txt">6</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="16" y1="358" x2="904" y2="358" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="16" y="368" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="34" y="378" class="dd-legend">Sharded Minute Bucket + RAM Timing Wheel</text>
+        <line x1="316" y1="374" x2="340" y2="374" class="dd-edge-ok"/>
+        <text x="348" y="378" class="dd-legend">Trigger Execution</text>
+        <line x1="484" y1="374" x2="508" y2="374" class="dd-edge-warn"/>
+        <text x="516" y="378" class="dd-legend">Expired Lease Reaper Recovery</text>
+        <text x="904" y="378" text-anchor="end" class="dd-legend">Fencing Token Protected</text>
       </svg>
-      <figcaption>Hình 1: Kiến trúc Distributed Job Scheduler tách lớp Lưu trữ (Time Bucket), Điều phối (Lease Lock) và Thực thi (Kafka + Workers).</figcaption>
+      <figcaption>Hình 1: Kiến trúc Distributed Job Scheduler — phân công 64 Shards qua etcd Lease, nạp trước vào Timing Wheel và đệm tải qua Kafka.</figcaption>
     </figure>
+
+    <div class="sd-walkthrough">
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Bước 1–4: Ghi Bucket, Chia Shard &amp; Bắn đúng giây</h4><span class="sd-flow-tag">Scheduling</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum">1</span><div><b>Tính địa chỉ Bucket lúc Tạo Job:</b> Từ <code>run_at = 13:15:22</code>, API tính <code>minute_bucket = floor(ts / 60)</code> và <code>shard_id = hash(job_id) % 64</code>, ghi thẳng vào đúng Partition (O(1) key lookup). Nếu job có <code>allow_jitter_sec = 60</code>, cộng ngẫu nhiên 0–60s ngay từ lúc lưu để xóa gai tải nửa đêm!</div></li>
+          <li><span class="sd-snum">2</span><div><b>Phân công Shard không giẫm chân (Shard Leasing):</b> 16 Scheduler Nodes đăng ký với <b>etcd / Redis Lease</b>; mỗi node độc quyền phụ trách 4 shards (VD: Node #1 giữ shard <code>0..3</code>). Nếu Node #1 sập, mất lease sau 10s → các node còn lại tự chia nhau tiếp quản shard <code>0..3</code>!</div></li>
+          <li><span class="sd-snum">3</span><div><b>Pre-fetch vào RAM Timing Wheel:</b> Mỗi 30s, Scheduler Node truy vấn đúng khóa <code>(current_minute, my_shards)</code> nạp các job sắp nổ vào cấu trúc <b>Timing Wheel / Min-Heap</b> trên RAM.</div></li>
+          <li><span class="sd-snum">4</span><div><b>Đúng giây <code>run_at</code> → Đẩy vào Kafka:</b> Kim Timing Wheel chạm tới giây thứ 22 sẽ kiểm tra nhanh xem job có vừa bị <code>CANCELLED</code> không, tăng <code>fencing_ver</code>, đặt <code>lease_until = NOW() + 30s</code> và bắn ngay sang <b>Kafka Ready Queue</b>.</div></li>
+        </ul>
+      </div>
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Bước 5–6: Thực thi, Gia hạn Cron &amp; Cứu hộ Zombie</h4><span class="sd-flow-tag ok">Execution</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum ok">5</span><div><b>Worker Thực thi &amp; Lên lịch kỳ kế tiếp (Cron):</b> Cụm Stateless Workers tự động auto-scale theo độ dài Kafka Queue, gọi sang Microservice đích kèm header <code>X-Fencing-Token</code>. Với <b>Cron Job</b>, ngay khi kích hoạt kỳ thứ $N$, hệ thống tính mốc chạy kỳ $N+1$ và chèn vào <code>job_buckets</code> tương lai.</div></li>
+          <li><span class="sd-snum warn">6</span><div><b>Zombie Reaper cứu các Job bị đứt gãy:</b> Nếu một Worker đang chạy được nửa chừng thì Pod bị OOM Killed (không kịp báo lỗi), sau 30 giây <code>lease_until</code> hết hạn → <b>Reaper</b> quét các bucket vừa qua phát hiện những job <code>DISPATCHED</code> quá hạn lease, tăng <code>fencing_ver = v + 1</code> và đẩy lại vào Kafka để Worker khỏe mạnh chạy bù!</div></li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <!-- BƯỚC 4 -->
   <section class="sd-sec" id="s4">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Lease Recovery &amp; Trade-offs</h2><small>Phát hiện Worker chết &amp; chọn tầng lưu trữ</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 108" role="img" aria-label="Cơ chế Lease &amp; Heartbeat chống Worker Crash">
-        <rect x="24" y="24" width="180" height="58" rx="9" class="dg-accent"/><text x="114" y="49" text-anchor="middle" class="dg-txt">1. Claim Job</text><text x="114" y="66" text-anchor="middle" class="dg-mono">lease = NOW + 30s</text>
-        <rect x="254" y="24" width="196" height="58" rx="9" class="dg-ok"/><text x="352" y="49" text-anchor="middle" class="dg-txt">2. Worker Heartbeat</text><text x="352" y="66" text-anchor="middle" class="dg-sub">Gia hạn lease mỗi 10s</text>
-        <rect x="500" y="24" width="180" height="58" rx="9" class="dg-danger"/><text x="590" y="49" text-anchor="middle" class="dg-txt">3. Worker Crash</text><text x="590" y="66" text-anchor="middle" class="dg-sub">Mất heartbeat &gt; 30s</text>
-        <rect x="730" y="24" width="166" height="58" rx="9" class="dg-warn"/><text x="813" y="49" text-anchor="middle" class="dg-txt">4. Reaper Thu hồi</text><text x="813" y="66" text-anchor="middle" class="dg-sub">Đẩy lại hàng đợi</text>
-        <line x1="204" y1="53" x2="252" y2="53" class="dg-line-accent"/><line x1="450" y1="53" x2="498" y2="53" class="dg-line-warn"/><line x1="680" y1="53" x2="728" y2="53" class="dg-line-warn"/>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Lease + Heartbeat + Fencing Token chống Split-Brain</h2><small>Điều gì xảy ra nếu Worker #1 không chết hẳn mà chỉ bị treo GC Pause 45 giây rồi tỉnh dậy?</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 240" role="img" aria-labelledby="dd-c07-deep">
+        <title id="dd-c07-deep">Cơ chế Lease Heartbeat và Fencing Token ngăn chặn Worker bị treo GC Pause tỉnh dậy ghi đè kết quả của Worker mới</title>
+        <defs>
+          <marker id="dd-d07-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-d07-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/></marker>
+          <marker id="dd-d07-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Connectors (drawn BEFORE boxes) -->
+        <path d="M 216 84 L 252 84" class="dd-edge-focal" marker-end="url(#dd-d07-f)"/>
+        <path d="M 452 84 L 488 84" class="dd-edge-warn" marker-end="url(#dd-d07-w)"/>
+        <path d="M 684 84 L 720 84" class="dd-edge-ok" marker-end="url(#dd-d07-ok)"/>
+
+        <!-- Stage 1 -->
+        <rect x="24" y="44" width="192" height="80" rx="6" class="dd-node"/>
+        <text x="120" y="70" text-anchor="middle" class="dd-name">1. Cấp Lease cho W1</text>
+        <text x="120" y="90" text-anchor="middle" class="dd-sub-ink">fencing_ver = 1</text>
+        <text x="120" y="106" text-anchor="middle" class="dd-sub">lease = NOW + 30s</text>
+
+        <!-- Stage 2 -->
+        <rect x="256" y="44" width="196" height="80" rx="6" class="dd-node"/>
+        <text x="354" y="70" text-anchor="middle" class="dd-name">2. Heartbeat định kỳ</text>
+        <text x="354" y="90" text-anchor="middle" class="dd-sub-ok">Job dài ping mỗi 10s</text>
+        <text x="354" y="106" text-anchor="middle" class="dd-sub">Gia hạn lease thêm +30s</text>
+
+        <!-- Stage 3 -->
+        <rect x="492" y="44" width="192" height="80" rx="6" class="dd-node-warn"/>
+        <text x="588" y="70" text-anchor="middle" class="dd-sub-warn">3. W1 treo GC 45 giây!</text>
+        <text x="588" y="90" text-anchor="middle" class="dd-sub">Mất ping &gt; 30s → Hết hạn</text>
+        <text x="588" y="106" text-anchor="middle" class="dd-sub">Reaper thu hồi Job</text>
+
+        <!-- Stage 4 (Focal) -->
+        <rect x="724" y="44" width="176" height="80" rx="6" class="dd-node-focal"/>
+        <text x="812" y="70" text-anchor="middle" class="dd-name-focal">4. Cấp W2 (ver = 2)</text>
+        <text x="812" y="90" text-anchor="middle" class="dd-sub-ink">fencing_ver tăng lên 2</text>
+        <text x="812" y="106" text-anchor="middle" class="dd-sub-ok">Từ chối mọi gói ver=1!</text>
+
+        <!-- Fencing Rule Explanation Box -->
+        <rect x="24" y="144" width="876" height="48" rx="6" class="dd-node-store"/>
+        <text x="462" y="165" text-anchor="middle" class="dd-sub-ink">Khi W1 tỉnh dậy sau cơn treo và gửi kết quả mang (fencing_ver = 1), DB &amp; Service đích thấy (1 &lt; current_ver 2) → TỪ CHỐI NGAY!</text>
+        <text x="462" y="181" text-anchor="middle" class="dd-sub">Nguyên lý Martin Kleppmann (DDIA): Distributed Lock/Lease không có Fencing Token đơn điệu tăng dần sẽ không an toàn trước GC Pause</text>
+
+        <!-- Legend -->
+        <line x1="24" y1="208" x2="900" y2="208" stroke="var(--dd-rule)" stroke-width="1"/>
+        <text x="24" y="226" class="dd-legend">Kết hợp At-Least-Once Dispatch + Monotonic Fencing Token + Idempotent Target Handler</text>
+        <text x="900" y="226" text-anchor="end" class="dd-legend">Zero Zombie Corruption</text>
       </svg>
-      <figcaption>Hình 2: Cơ chế Lease + Heartbeat tự động phát hiện Worker chết và chạy lại tác vụ an toàn.</figcaption>
+      <figcaption>Hình 2: Cơ chế Lease + Heartbeat đi kèm Fencing Token (số phiên tăng đơn điệu) bảo vệ hệ thống trước hiện tượng Zombie Worker.</figcaption>
     </figure>
+
+    <div class="sd-deep-grid">
+      <div class="sd-deep-card">
+        <h4>1. Xử lý Hủy lịch (Cancel Job) khi đã nạp vào RAM <span class="sd-flow-tag">Edge Case</span></h4>
+        <p><b>Câu hỏi xoáy:</b> "Khách đặt hàng lúc 13:00 (hẹn 13:15 hủy đơn). Lúc 13:14:30 Scheduler đã nạp job đó lên RAM Timing Wheel rồi. Đúng 13:14:50 khách thanh toán xong và Order Service gọi <code>DELETE /jobs/{id}</code>! Làm sao không hủy nhầm đơn đã trả tiền?"</p>
+        <ul>
+          <li><b>Lớp 1:</b> Trước khi Worker thực sự bắn lệnh hủy, nó thực hiện <code>CAS UPDATE job_buckets SET status='DISPATCHED' WHERE job_id=? AND status='PENDING'</code> — nếu job đã chuyển sang <code>CANCELLED</code> thì câu lệnh trả <code>0 rows</code>, dừng ngay!</li>
+          <li><b>Lớp 2 (Defense-in-depth):</b> Bản thân Order Service khi nhận sự kiện <code>AutoCancel</code> luôn kiểm tra trạng thái đơn hiện tại (<code>if order.status == 'PAID' return</code>).</li>
+        </ul>
+      </div>
+
+      <div class="sd-deep-card">
+        <h4>2. Chính sách Misfire cho Cron Job (Khi hệ thống bảo trì) <span class="sd-flow-tag ok">Cron Policy</span></h4>
+        <p>Giả sử một job Cron cấu hình chạy mỗi 5 phút, nhưng hệ thống đích bảo trì 1 tiếng (bỏ lỡ 12 chu kỳ). Khi sống lại có nên bắn dồn 12 lần liên tiếp không?</p>
+        <ul>
+          <li>Hỗ trợ cờ <code>misfire_policy</code> cho từng job: <b><code>SKIP_TO_LATEST</code></b> (chỉ chạy đúng 1 lần bù mới nhất — mặc định cho gửi báo cáo/đồng bộ cache) hoặc <b><code>CATCH_UP_ALL</code></b> (chạy đủ từng khung giờ bị khuyết — dùng cho job tổng hợp dữ liệu ETL theo giờ).</li>
+        </ul>
+      </div>
+    </div>
+
     <div class="sd-tradeoff">
       <div class="sd-opt">
-        <div class="sd-opt-hd"><b>Phương án A: Chỉ dùng Redis ZSET (score = run_at)</b><span class="sd-opt-tag">Tốn RAM</span></div>
-        <p>Quét cực nhanh nhưng lưu 50 triệu job hẹn trước nhiều tháng sẽ tốn RAM lớn và khó truy vấn lịch sử/lọc theo dịch vụ.</p>
+        <div class="sd-opt-hd"><b>Phương án A: Đẩy hết 50 triệu Job vào Redis ZSET hoặc Kafka Delay</b><span class="sd-opt-tag">Không bền &amp; Đắt</span></div>
+        <p>Lưu hàng chục triệu payload JSON hẹn trước 6 tháng–1 năm trên RAM rất đắt đỏ, khó lọc/phân trang theo tenant trên Dashboard và khó hủy/sửa payload linh hoạt.</p>
       </div>
       <div class="sd-opt pick">
-        <div class="sd-opt-hd"><b>Phương án B: Sharded DB (Time Bucket) + Pre-fetch 60s</b><span class="sd-opt-tag">Khuyên dùng</span></div>
-        <p>Lưu bền mọi job trong DB theo <code>time_bucket</code>; Scheduler chỉ nạp trước 60 giây gần nhất vào RAM/Redis ZSET để kích hoạt chuẩn từng giây.</p>
+        <div class="sd-opt-hd"><b>Phương án B: Durable Sharded Time-Bucket DB + 60s RAM Timing Wheel</b><span class="sd-opt-tag">Chuẩn Uber / Airbnb</span></div>
+        <p>99.9% job nằm yên an toàn trên đĩa SSD giá rẻ, chỉ 60 giây sắp chạy (~vài chục MB) mới nằm trên RAM Timing Wheel — đạt đồng thời cả độ bền ACID, chi phí thấp lẫn độ chính xác dưới 1 giây.</p>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 5 -->
   <section class="sd-sec" id="s5">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Monitoring &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Bảng Xử lý Sự cố, Giờ Mùa hè (DST) &amp; Monitoring</h2><small>Tổng kết trọn vẹn các góc khuất thời gian trong hệ thống phân tán</small></div>
+
+    <div class="sd-table-wrap" style="margin-bottom:14px">
+      <table class="sd-table">
+        <thead><tr><th>Kịch bản sự cố</th><th>Tác động</th><th>Giải pháp trong kiến trúc</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1. Hàng triệu khách hàng đều cài Cron <code>0 0 * * *</code> (Đúng 00:00:00)</td>
+            <td>Gai tải khổng lồ gấp 100 lần bình thường vào giây đầu tiên của ngày mới.</td>
+            <td>(1) Chia 64 sub-shards đọc song song; (2) Đẩy qua <b>Kafka Ready Queue</b> làm bộ đệm đàn hồi cho Worker tiêu thụ hết trong 10–20s; (3) Khuyến khích cấu hình biểu thức <code>H 0 * * *</code> (giống Jenkins Hash Jitter) tự băm đều trong khung phút/giờ cho các job báo cáo.</td>
+          </tr>
+          <tr>
+            <td>2. Một Tenant cấu hình vòng lặp tạo 5 triệu job lỗi làm nghẽn Worker chung</td>
+            <td>Trễ giờ chạy của các dịch vụ cốt lõi (Thanh toán / Đơn hàng).</td>
+            <td>Áp Quota số job tối đa cho mỗi service/tenant và tách Kafka Topic thực thi theo mức độ quan trọng (Critical System Jobs vs Best-Effort Batch Jobs).</td>
+          </tr>
+          <tr>
+            <td>3. Đổi giờ Mùa hè (Daylight Saving Time — DST) ở thị trường Âu/Mỹ</td>
+            <td>Mốc 02:30 sáng biến mất (chạy thiếu) hoặc lặp lại 2 lần (chạy đúp)!</td>
+            <td>Toàn bộ <code>run_at</code> và <code>minute_bucket</code> nội bộ bắt buộc quy chuẩn về <b>UTC Epoch</b>; chỉ khi tính kỳ chạy kế tiếp của Cron mới quy đổi theo IANA Timezone của khách hàng.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <ul class="sd-checklist">
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống bão tải 00:00:</b> Cộng thêm <b>Random Jitter (0–60s)</b> cho job báo cáo/gia hạn không cần đúng từng giây.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Idempotent Execution:</b> Truyền <code>execution_id</code> để service đích không trừ tiền / hủy đơn 2 lần.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Cron Recurring Job:</b> Khi kích hoạt lần N, lập tức sinh bản ghi cho lần N+1 trong cùng transaction.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Monitoring:</b> Đo Schedule Delay (<code>actual_run - run_at</code>) và số job bị Reaper thu hồi.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Golden Metric #1 — Schedule Lag:</b> Đo <code>dispatched_at - scheduled_run_at</code> (P99 phải &lt; 1.000ms); tăng vọt là dấu hiệu thiếu Scheduler/Kafka throughput.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Dọn phân vùng cũ (Partition Drop):</b> Khi toàn bộ job trong <code>minute_bucket</code> của ngày hôm qua đã hoàn tất, lưu lịch sử sang bảng Archive và drop bucket cũ khỏi bảng nóng để DB luôn siêu nhẹ.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Canary / Dead-Man's Snitch:</b> Tự lập lịch 1 "Job nhịp tim" chạy mỗi 10 giây bắn về hệ thống Giám sát độc lập — nếu quá 20s không thấy nhịp tim nghĩa là chính cụm Scheduler đang chết!</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Payload Offloading:</b> Chỉ cho phép <code>payload &le; 16 KB</code> trong bảng job; dữ liệu lớn chỉ lưu khóa tham chiếu ID để không làm chậm I/O khi Pre-fetch.</span></li>
     </ul>
   </section>
 

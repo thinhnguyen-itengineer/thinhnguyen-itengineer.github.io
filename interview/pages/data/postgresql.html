@@ -51,33 +51,58 @@
           <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Điểm hay nhất của PostgreSQL là cơ chế <b>MVCC</b>: khi <code>UPDATE/DELETE</code>, Postgres không ghi đè trực tiếp lên dòng cũ mà tạo một phiên bản dòng mới, còn dòng cũ bị đánh dấu là rác (<i>Dead Tuple</i>). Nhờ vậy <b>người đọc và người ghi không bao giờ chặn nhau</b>. Nhưng vì tạo rác liên tục nên Postgres cần <b>Autovacuum</b> chạy ngầm để dọn Dead Tuples, tránh phình bảng (Bloat) và lỗi Transaction ID Wraparound."</div>
 
           <figure class="sd-figure">
-            <svg class="sd-diagram" viewBox="0 0 760 165" role="img" aria-label="Cơ chế MVCC và VACUUM trong PostgreSQL">
+            <svg class="sd-diagram" viewBox="0 0 760 200" role="img" aria-labelledby="dd-pg-title">
+              <title id="dd-pg-title">Cơ chế MVCC và Autovacuum trong PostgreSQL</title>
               <defs>
-                <marker id="arr-pg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                <marker id="dd-arr-pg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
+                </marker>
+                <marker id="dd-arr-pg-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
                 </marker>
               </defs>
-              <rect x="20" y="24" width="200" height="116" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="120" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">1. Tx #100: UPDATE</text>
-              <rect x="38" y="64" width="164" height="28" rx="6" fill="var(--surface-2)" stroke="var(--warn)" stroke-dasharray="3 2"/>
-              <text x="120" y="82" text-anchor="middle" font-size="10" fill="var(--warn)">Row v1 (Dead · xmax=100)</text>
-              <rect x="38" y="100" width="164" height="28" rx="6" fill="var(--accent-soft)" stroke="var(--ok)"/>
-              <text x="120" y="118" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ok)">Row v2 (Live · xmin=100)</text>
 
-              <rect x="275" y="24" width="215" height="116" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-              <text x="382" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">2. Đọc đồng thời (No Lock)</text>
-              <text x="382" y="75" text-anchor="middle" font-size="10.5" fill="var(--ink)">• Tx #99 (trước commit) → thấy v1</text>
-              <text x="382" y="96" text-anchor="middle" font-size="10.5" fill="var(--ink)">• Tx #101 (sau commit) → thấy v2</text>
-              <text x="382" y="122" text-anchor="middle" font-size="9.5" fill="var(--muted)">Không chặn nhau khi đọc/ghi!</text>
+              <!-- Connectors FIRST -->
+              <path d="M 228 88 L 264 88" class="dd-edge-focal" marker-end="url(#dd-arr-pg-f)"/>
+              <path d="M 496 88 L 532 88" class="dd-edge-dash" marker-end="url(#dd-arr-pg)"/>
 
-              <rect x="545" y="24" width="195" height="116" rx="12" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.5"/>
-              <text x="642" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">3. Autovacuum</text>
-              <text x="642" y="75" text-anchor="middle" font-size="10.5" fill="var(--ink)">Dọn Dead Tuples (v1)</text>
-              <text x="642" y="96" text-anchor="middle" font-size="10.5" fill="var(--ink)">Tái sử dụng vùng đĩa</text>
-              <text x="642" y="122" text-anchor="middle" font-size="9.5" fill="var(--muted)">Tránh Bloat &amp; XID Wraparound</text>
+              <!-- Step 1: MVCC Write -->
+              <rect x="16" y="20" width="212" height="136" rx="6" class="dd-mask"/>
+              <rect x="16" y="20" width="212" height="136" rx="6" class="dd-node"/>
+              <rect x="28" y="30" width="60" height="14" rx="2" class="dd-tag"/>
+              <text x="58" y="40" text-anchor="middle" class="dd-eye">TX #100</text>
+              <text x="28" y="60" class="dd-name">UPDATE (MVCC)</text>
+              <rect x="28" y="72" width="188" height="30" rx="4" class="dd-node-ext"/>
+              <text x="122" y="91" text-anchor="middle" class="dd-sub-warn">Row v1 (Dead · xmax=100)</text>
+              <rect x="28" y="110" width="188" height="30" rx="4" class="dd-node-focal"/>
+              <text x="122" y="129" text-anchor="middle" class="dd-sub-ok">Row v2 (Live · xmin=100)</text>
 
-              <path d="M 220 82 L 271 82" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pg)"/>
-              <path d="M 490 82 L 541 82" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pg)"/>
+              <!-- Step 2: Concurrent Read (Focal) -->
+              <rect x="268" y="20" width="228" height="136" rx="6" class="dd-mask"/>
+              <rect x="268" y="20" width="228" height="136" rx="6" class="dd-node-focal"/>
+              <rect x="280" y="30" width="76" height="14" rx="2" class="dd-tag-focal"/>
+              <text x="318" y="40" text-anchor="middle" class="dd-eye-inv">NO LOCKING</text>
+              <text x="280" y="60" class="dd-name-focal">Đọc đồng thời</text>
+              <text x="280" y="86" class="dd-sub-ink">• Tx #99 (trước) → đọc v1</text>
+              <text x="280" y="106" class="dd-sub-ink">• Tx #101 (sau)  → đọc v2</text>
+              <text x="280" y="136" class="dd-sub-ok">✓ Đọc &amp; ghi không chặn nhau</text>
+
+              <!-- Step 3: Autovacuum -->
+              <rect x="536" y="20" width="208" height="136" rx="6" class="dd-mask"/>
+              <rect x="536" y="20" width="208" height="136" rx="6" class="dd-node-store"/>
+              <rect x="548" y="30" width="68" height="14" rx="2" class="dd-tag-ok"/>
+              <text x="582" y="40" text-anchor="middle" class="dd-eye-ok">BACKGROUND</text>
+              <text x="548" y="60" class="dd-name">Autovacuum</text>
+              <text x="548" y="86" class="dd-sub-ink">• Dọn Dead Tuples (v1)</text>
+              <text x="548" y="106" class="dd-sub-ink">• Tái sử dụng trang đĩa</text>
+              <text x="548" y="136" class="dd-sub">Chống Bloat &amp; XID Wraparound</text>
+
+              <!-- Legend Strip -->
+              <line x1="16" y1="172" x2="744" y2="172" stroke="var(--dd-rule)" stroke-width="1"/>
+              <line x1="16" y1="186" x2="40" y2="186" class="dd-edge-focal"/>
+              <text x="48" y="190" class="dd-legend">Snapshot Visibility (Không khóa đọc)</text>
+              <line x1="276" y1="186" x2="300" y2="186" class="dd-edge-dash"/>
+              <text x="308" y="190" class="dd-legend">Dọn nền định kỳ (dùng pg_repack thay VACUUM FULL)</text>
             </svg>
             <figcaption>Hình 1: Cơ chế MVCC tạo phiên bản dòng mới và Autovacuum thu hồi Dead Tuples trong PostgreSQL</figcaption>
           </figure>

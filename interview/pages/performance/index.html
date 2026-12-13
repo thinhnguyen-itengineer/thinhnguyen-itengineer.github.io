@@ -40,54 +40,78 @@
 
   <!-- SƠ ĐỒ TỔNG QUAN END-TO-END -->
   <figure class="sd-figure">
-    <svg class="sd-diagram" viewBox="0 0 760 205" role="img" aria-label="Bản đồ phân bổ độ trễ End-to-End từ Frontend, CDN, API Backend, Cache đến Database">
+    <svg class="sd-diagram" viewBox="0 0 760 228" role="img" aria-labelledby="dd-pf1-title">
+      <title id="dd-pf1-title">Bản đồ 5 tầng tối ưu hiệu năng End-to-End và ngân sách độ trễ từ Frontend đến Database</title>
       <defs>
-        <marker id="arr-pf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+        <marker id="dd-arr-pf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
+        </marker>
+        <marker id="dd-arr-pf-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
         </marker>
       </defs>
-      <rect x="14" y="28" width="128" height="114" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-      <text x="78" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">1. Frontend</text>
-      <text x="78" y="72" text-anchor="middle" font-size="9.5" fill="var(--ink)">LCP &lt; 2.5s</text>
-      <text x="78" y="88" text-anchor="middle" font-size="9.5" fill="var(--ink)">INP &lt; 200ms</text>
-      <text x="78" y="104" text-anchor="middle" font-size="9.5" fill="var(--ink)">CLS &lt; 0.1</text>
-      <text x="78" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Split · WebP · Memo</text>
 
-      <rect x="166" y="28" width="124" height="114" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-      <text x="228" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">2. Network/CDN</text>
-      <text x="228" y="74" text-anchor="middle" font-size="9.5" fill="var(--ok)">Edge &lt; 20ms</text>
-      <text x="228" y="92" text-anchor="middle" font-size="9.5" fill="var(--muted)">HTTP/2-3 · TLS 1.3</text>
-      <text x="228" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">Brotli · ETag</text>
-      <text x="228" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Rate Limit · WAF</text>
+      <!-- Orthogonal Connectors (drawn BEFORE nodes) -->
+      <path d="M 144 88 L 164 88" class="dd-edge" marker-end="url(#dd-arr-pf)"/>
+      <path d="M 292 88 L 312 88" class="dd-edge-focal" marker-end="url(#dd-arr-pf-f)"/>
+      <path d="M 444 88 L 464 88" class="dd-edge-focal" marker-end="url(#dd-arr-pf-f)"/>
+      <path d="M 596 88 L 616 88" class="dd-edge" marker-end="url(#dd-arr-pf)"/>
 
-      <rect x="314" y="28" width="132" height="114" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-      <text x="380" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">3. Backend API</text>
-      <text x="380" y="74" text-anchor="middle" font-size="9.5" fill="var(--ink)">Compute &lt; 30ms</text>
-      <text x="380" y="92" text-anchor="middle" font-size="9.5" fill="var(--ink)">Async I/O · Pool</text>
-      <text x="380" y="108" text-anchor="middle" font-size="9.5" fill="var(--ink)">Queue Offload</text>
-      <text x="380" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Cursor Paging · GC</text>
+      <!-- 1. Frontend -->
+      <rect x="16" y="24" width="128" height="128" rx="6" class="dd-node"/>
+      <rect x="28" y="36" width="52" height="16" rx="2" class="dd-tag"/>
+      <text x="54" y="47" text-anchor="middle" class="dd-eye">01 · FE</text>
+      <text x="80" y="72" text-anchor="middle" class="dd-name">Frontend</text>
+      <text x="80" y="92" text-anchor="middle" class="dd-sub-ink">LCP &lt; 2.5s</text>
+      <text x="80" y="108" text-anchor="middle" class="dd-sub-ink">INP &lt; 200ms</text>
+      <text x="80" y="124" text-anchor="middle" class="dd-sub">CLS &lt; 0.1</text>
+      <text x="80" y="142" text-anchor="middle" class="dd-sub">Split · WebP</text>
 
-      <rect x="470" y="28" width="124" height="114" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-      <text x="532" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">4. Cache (L1/L2)</text>
-      <text x="532" y="74" text-anchor="middle" font-size="9.5" fill="var(--ok)">Hit &lt; 1–2ms</text>
-      <text x="532" y="92" text-anchor="middle" font-size="9.5" fill="var(--muted)">L1 Memory + L2 Redis</text>
-      <text x="532" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">TTL + Jitter</text>
-      <text x="532" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Singleflight Lock</text>
+      <!-- 2. Network/CDN -->
+      <rect x="168" y="24" width="124" height="128" rx="6" class="dd-node"/>
+      <rect x="180" y="36" width="56" height="16" rx="2" class="dd-tag"/>
+      <text x="208" y="47" text-anchor="middle" class="dd-eye">02 · EDGE</text>
+      <text x="230" y="72" text-anchor="middle" class="dd-name">Network/CDN</text>
+      <text x="230" y="92" text-anchor="middle" class="dd-sub-ok">Edge &lt; 20ms</text>
+      <text x="230" y="108" text-anchor="middle" class="dd-sub">HTTP/2-3 · TLS</text>
+      <text x="230" y="124" text-anchor="middle" class="dd-sub">Brotli · ETag</text>
+      <text x="230" y="142" text-anchor="middle" class="dd-sub">Rate Limit</text>
 
-      <rect x="618" y="28" width="128" height="114" rx="12" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
-      <text x="682" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">5. Database</text>
-      <text x="682" y="74" text-anchor="middle" font-size="9.5" fill="var(--warn)">Query &lt; 20–50ms</text>
-      <text x="682" y="92" text-anchor="middle" font-size="9.5" fill="var(--muted)">Covering Index</text>
-      <text x="682" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">No N+1 · MVCC</text>
-      <text x="682" y="128" text-anchor="middle" font-size="9" fill="var(--muted)">Read Replica · Part</text>
+      <!-- 3. Backend API (Focal) -->
+      <rect x="316" y="24" width="128" height="128" rx="6" class="dd-node-focal"/>
+      <rect x="328" y="36" width="52" height="16" rx="2" class="dd-tag-focal"/>
+      <text x="354" y="47" text-anchor="middle" class="dd-eye-inv">03 · API</text>
+      <text x="380" y="72" text-anchor="middle" class="dd-name-focal">Backend API</text>
+      <text x="380" y="92" text-anchor="middle" class="dd-sub-ink">Compute &lt; 30ms</text>
+      <text x="380" y="108" text-anchor="middle" class="dd-sub-ink">Async I/O · Pool</text>
+      <text x="380" y="124" text-anchor="middle" class="dd-sub">Queue Offload</text>
+      <text x="380" y="142" text-anchor="middle" class="dd-sub">Cursor Paging</text>
 
-      <path d="M 142 85 L 162 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
-      <path d="M 290 85 L 310 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
-      <path d="M 446 85 L 466 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
-      <path d="M 594 85 L 614 85" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-pf)"/>
+      <!-- 4. Cache (L1/L2) -->
+      <rect x="468" y="24" width="128" height="128" rx="6" class="dd-node"/>
+      <rect x="480" y="36" width="60" height="16" rx="2" class="dd-tag-ok"/>
+      <text x="510" y="47" text-anchor="middle" class="dd-eye-ok">04 · CACHE</text>
+      <text x="532" y="72" text-anchor="middle" class="dd-name">Cache L1/L2</text>
+      <text x="532" y="92" text-anchor="middle" class="dd-sub-ok">Hit &lt; 1–2ms</text>
+      <text x="532" y="108" text-anchor="middle" class="dd-sub">RAM + Redis</text>
+      <text x="532" y="124" text-anchor="middle" class="dd-sub">TTL + Jitter</text>
+      <text x="532" y="142" text-anchor="middle" class="dd-sub">Singleflight</text>
 
-      <rect x="14" y="160" width="732" height="30" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
-      <text x="380" y="179" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Quy tắc 80/20: Tối ưu Database + Cache giải quyết 80% độ trễ Backend · Tối ưu Media + Bundle giải quyết 80% độ trễ Frontend</text>
+      <!-- 5. Database -->
+      <rect x="620" y="24" width="124" height="128" rx="6" class="dd-node-store"/>
+      <rect x="632" y="36" width="52" height="16" rx="2" class="dd-tag"/>
+      <text x="658" y="47" text-anchor="middle" class="dd-eye">05 · DB</text>
+      <text x="682" y="72" text-anchor="middle" class="dd-name">Database</text>
+      <text x="682" y="92" text-anchor="middle" class="dd-sub-warn">Query &lt; 50ms</text>
+      <text x="682" y="108" text-anchor="middle" class="dd-sub">Covering Index</text>
+      <text x="682" y="124" text-anchor="middle" class="dd-sub">No N+1 · MVCC</text>
+      <text x="682" y="142" text-anchor="middle" class="dd-sub">Read Replica</text>
+
+      <!-- Bottom Legend Strip -->
+      <line x1="16" y1="176" x2="744" y2="176" stroke="var(--dd-rule)" stroke-width="1"/>
+      <rect x="16" y="188" width="12" height="12" rx="2" class="dd-node-focal"/>
+      <text x="34" y="198" class="dd-legend">Quy tắc 80/20: DB + Cache giải quyết 80% độ trễ BE · Media + Bundle giải quyết 80% độ trễ FE</text>
+      <text x="744" y="198" text-anchor="end" class="dd-legend">Target P95 &lt; 200ms</text>
     </svg>
     <figcaption>Hình 1: Bản đồ 5 tầng tối ưu hiệu năng End-to-End và ngân sách độ trễ (Latency Budget) chuẩn Production</figcaption>
   </figure>
@@ -375,48 +399,73 @@
     </div>
 
     <figure class="sd-figure">
-      <svg class="sd-diagram" viewBox="0 0 760 195" role="img" aria-label="Kiến trúc Caching đa tầng: Browser Cache, CDN Edge, L1 In-Memory, L2 Redis và Database">
+      <svg class="sd-diagram" viewBox="0 0 760 220" role="img" aria-labelledby="dd-mc-title">
+        <title id="dd-mc-title">Kiến trúc Multi-Layer Caching: L0 Browser, CDN Edge, L1 In-Memory, L2 Redis và Origin Database</title>
         <defs>
-          <marker id="arr-mc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          <marker id="dd-arr-mc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
+          </marker>
+          <marker id="dd-arr-mc-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
           </marker>
         </defs>
-        <rect x="16" y="34" width="128" height="104" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-        <text x="80" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok)">L0: Browser</text>
-        <text x="80" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">0ms (Disk/RAM)</text>
-        <text x="80" y="100" text-anchor="middle" font-size="9.5" fill="var(--muted)">Cache-Control</text>
-        <text x="80" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">ETag (304)</text>
 
-        <rect x="168" y="34" width="128" height="104" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-        <text x="232" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok)">CDN Edge</text>
-        <text x="232" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">~10–20ms</text>
-        <text x="232" y="100" text-anchor="middle" font-size="9.5" fill="var(--muted)">Static · Images</text>
-        <text x="232" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">Public GET API</text>
+        <!-- Orthogonal Connectors (drawn BEFORE nodes) -->
+        <path d="M 144 84 L 164 84" class="dd-edge" marker-end="url(#dd-arr-mc)"/>
+        <path d="M 296 84 L 316 84" class="dd-edge-focal" marker-end="url(#dd-arr-mc-f)"/>
+        <path d="M 448 84 L 468 84" class="dd-edge-focal" marker-end="url(#dd-arr-mc-f)"/>
+        <path d="M 600 84 L 620 84" class="dd-edge" marker-end="url(#dd-arr-mc)"/>
 
-        <rect x="320" y="34" width="128" height="104" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-        <text x="384" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">L1: In-Memory</text>
-        <text x="384" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">~0.01ms</text>
-        <text x="384" y="100" text-anchor="middle" font-size="9.5" fill="var(--ink)">RAM App Server</text>
-        <text x="384" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">TTL ngắn (10–60s)</text>
+        <!-- L0: Browser -->
+        <rect x="16" y="24" width="128" height="120" rx="6" class="dd-node"/>
+        <rect x="28" y="36" width="52" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="54" y="47" text-anchor="middle" class="dd-eye-ok">L0 · CLIENT</text>
+        <text x="80" y="72" text-anchor="middle" class="dd-name">Browser</text>
+        <text x="80" y="92" text-anchor="middle" class="dd-sub-ok">0ms (Disk/RAM)</text>
+        <text x="80" y="110" text-anchor="middle" class="dd-sub">Cache-Control</text>
+        <text x="80" y="126" text-anchor="middle" class="dd-sub">ETag (304)</text>
 
-        <rect x="472" y="34" width="128" height="104" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-        <text x="536" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">L2: Redis</text>
-        <text x="536" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">~1–2ms</text>
-        <text x="536" y="100" text-anchor="middle" font-size="9.5" fill="var(--ink)">Shared Cluster</text>
-        <text x="536" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">TTL + Jitter</text>
+        <!-- CDN Edge -->
+        <rect x="168" y="24" width="128" height="120" rx="6" class="dd-node"/>
+        <rect x="180" y="36" width="52" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="206" y="47" text-anchor="middle" class="dd-eye-ok">CDN EDGE</text>
+        <text x="232" y="72" text-anchor="middle" class="dd-name">CDN Edge</text>
+        <text x="232" y="92" text-anchor="middle" class="dd-sub-ok">~10–20ms</text>
+        <text x="232" y="110" text-anchor="middle" class="dd-sub">Static · Images</text>
+        <text x="232" y="126" text-anchor="middle" class="dd-sub">Public GET API</text>
 
-        <rect x="624" y="34" width="120" height="104" rx="12" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
-        <text x="684" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Origin DB</text>
-        <text x="684" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--warn)">~20–100ms</text>
-        <text x="684" y="100" text-anchor="middle" font-size="9.5" fill="var(--muted)">Source of Truth</text>
-        <text x="684" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">&lt; 5–10% Traffic</text>
+        <!-- L1: In-Memory (Focal 1) -->
+        <rect x="320" y="24" width="128" height="120" rx="6" class="dd-node-focal"/>
+        <rect x="332" y="36" width="56" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="360" y="47" text-anchor="middle" class="dd-eye-inv">L1 · RAM</text>
+        <text x="384" y="72" text-anchor="middle" class="dd-name-focal">In-Memory</text>
+        <text x="384" y="92" text-anchor="middle" class="dd-sub-ink">~0.01ms</text>
+        <text x="384" y="110" text-anchor="middle" class="dd-sub-ink">RAM App Server</text>
+        <text x="384" y="126" text-anchor="middle" class="dd-sub">TTL 10–60s</text>
 
-        <path d="M 144 86 L 164 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
-        <path d="M 296 86 L 316 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
-        <path d="M 448 86 L 468 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
-        <path d="M 600 86 L 620 86" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-mc)"/>
+        <!-- L2: Redis (Focal 2) -->
+        <rect x="472" y="24" width="128" height="120" rx="6" class="dd-node-focal"/>
+        <rect x="484" y="36" width="60" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="514" y="47" text-anchor="middle" class="dd-eye-inv">L2 · REDIS</text>
+        <text x="536" y="72" text-anchor="middle" class="dd-name-focal">Redis Cluster</text>
+        <text x="536" y="92" text-anchor="middle" class="dd-sub-ink">~1–2ms</text>
+        <text x="536" y="110" text-anchor="middle" class="dd-sub-ink">Shared Cluster</text>
+        <text x="536" y="126" text-anchor="middle" class="dd-sub">TTL + Jitter</text>
 
-        <text x="380" y="168" text-anchor="middle" font-size="10.5" fill="var(--muted)">Mỗi lớp Miss mới đi tiếp sang phải → Chặn đứng 90–95% lưu lượng đọc trước khi chạm tới Database</text>
+        <!-- Origin DB -->
+        <rect x="624" y="24" width="120" height="120" rx="6" class="dd-node-store"/>
+        <rect x="636" y="36" width="52" height="16" rx="2" class="dd-tag"/>
+        <text x="662" y="47" text-anchor="middle" class="dd-eye">ORIGIN</text>
+        <text x="684" y="72" text-anchor="middle" class="dd-name">Origin DB</text>
+        <text x="684" y="92" text-anchor="middle" class="dd-sub-warn">~20–100ms</text>
+        <text x="684" y="110" text-anchor="middle" class="dd-sub">Source of Truth</text>
+        <text x="684" y="126" text-anchor="middle" class="dd-sub">&lt; 5–10% Traffic</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="16" y1="168" x2="744" y2="168" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="16" y="180" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="34" y="190" class="dd-legend">HybridCache (L1 RAM + L2 Redis) — Miss mới đi tiếp sang phải</text>
+        <text x="744" y="190" text-anchor="end" class="dd-legend">Chặn 90–95% Read Traffic trước DB</text>
       </svg>
       <figcaption>Hình 2: Kiến trúc Multi-Layer Caching (L0 Browser → CDN → L1 In-Memory → L2 Redis → Database)</figcaption>
     </figure>

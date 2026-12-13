@@ -24,50 +24,52 @@
 
   <section class="sd-hero">
     <div class="sd-hero-copy">
-      <span class="sd-eyebrow">Đề 08 / 08 · Redis Sorted Set O(log N) &amp; Score Sharding</span>
+      <span class="sd-eyebrow">Đề 08 / 08 · Redis Skip-List O(log N), 53-bit Tie-Breaking &amp; Score-Range Sharding</span>
       <h1>Hệ thống Bảng xếp hạng Thời gian thực (Real-time Leaderboard)</h1>
-      <p><b>Đề bài (PDF):</b> Hãy thiết kế hệ thống bảng xếp hạng cập nhật theo thời gian thực cho một nền tảng trò chơi trực tuyến có hàng triệu người chơi thi đấu theo mùa giải — cập nhật điểm liên tục, hiển thị Top dẫn đầu và thứ hạng hiện tại của từng người chơi.</p>
+      <p><b>Đề bài:</b> Thiết kế hệ thống bảng xếp hạng cập nhật tức thì cho tựa game trực tuyến có 10–50 triệu người chơi thi đấu theo mùa giải hàng tháng — cộng điểm ngay sau mỗi trận đấu, hiển thị Top 100 toàn cầu, thứ hạng chính xác của từng người chơi cùng 4 đối thủ đứng liền trên/dưới.</p>
     </div>
   </section>
 
   <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
     <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
-    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; Data</a>
-    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; ZSET</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> Kiến trúc &amp; Luồng</a>
     <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
-    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Tie-Break &amp; Sự cố</a>
   </nav>
 
   <div class="sd-kpis">
-    <div class="sd-kpi"><small>Players</small><b>10M+ / mùa</b><span>Cập nhật điểm liên tục</span></div>
-    <div class="sd-kpi"><small>Query Speed</small><b>O(log N)</b><span>Redis ZSET (&lt; 50ms)</span></div>
-    <div class="sd-kpi"><small>Memory</small><b>~650 MB</b><span>Cho 10 triệu user trong 1 ZSET</span></div>
-    <div class="sd-kpi"><small>Scale Pattern</small><b>Score Buckets</b><span>Chia dải điểm khi &gt; 50M user</span></div>
+    <div class="sd-kpi"><small>Active Players</small><b>10M – 50M / mùa</b><span>50.000 Read QPS · 5.000 Write QPS</span></div>
+    <div class="sd-kpi"><small>Rank Complexity</small><b>O(log N) &lt; 2 ms</b><span>Skip List + Hash Table trên RAM</span></div>
+    <div class="sd-kpi"><small>Memory (10M)</small><b>~850 MB RAM</b><span>Nằm gọn trên 1 cặp Redis Master/Rep</span></div>
+    <div class="sd-kpi"><small>Scale &gt; 50M</small><b>Score-Range Shard</b><span>Đọc Top 100 không cần Scatter-Gather</span></div>
   </div>
 
   <!-- BƯỚC 1 -->
   <section class="sd-sec" id="s1">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Chốt quy mô mùa giải &amp; cách xử lý đồng điểm</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Chốt rõ luật cộng điểm, luật phá hòa (Tie-Break) và cách gọi API bảo mật</small></div>
     <div class="sd-prompt-box">
-      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Bảng xếp hạng reset theo tháng/mùa giải không? Cần xem Top 10/100 hay cả thứ hạng chính xác của bất kỳ người chơi nào (±4 người xung quanh)? Khi 2 người đồng điểm thì ai xếp trên? <i>(Out of Scope: Logic chấm điểm trong trận, hệ thống chống hack game).</i>
+      <b>Câu hỏi cần đặt cho Interviewer &amp; Lý do kỹ thuật:</b><br>
+      1. <i>"Ai là người gọi API cộng điểm — Điện thoại người chơi hay Game Server nội bộ?"</i> → <b>Chỉ Game Server nội bộ được phép gửi sự kiện cộng điểm</b> (có chữ ký/mTLS + <code>match_id</code> chống trùng) để ngăn hacker tự bắn HTTP tăng 999.999 điểm!<br>
+      2. <i>"Ngoài Top 100, user có cần biết hạng tuyệt đối của chính mình (VD: Hạng #4.281.902) hay chỉ phần trăm tương đối?"</i> → Cần <b>hạng tuyệt đối chính xác + 4 người liền kề trên/dưới</b>.<br>
+      3. <i>"Khi 2 người bằng điểm nhau thì ai xếp trên?"</i> → Người nào <b>đạt được mốc điểm đó sớm hơn</b> sẽ xếp hạng cao hơn (FIFO Tie-Breaking).
     </div>
     <div class="sd-grid-2">
       <div class="sd-card">
-        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <h4>Yêu cầu chức năng (Functional Requirements)</h4>
         <ul>
-          <li><b>1. Cập nhật điểm:</b> Cộng điểm ngay sau khi trận đấu kết thúc.</li>
-          <li><b>2. Xem Top K:</b> Hiển thị Top 10 / Top 100 người dẫn đầu kèm tên &amp; avatar.</li>
-          <li><b>3. Xem thứ hạng cá nhân:</b> Trả thứ hạng hiện tại của user bất kỳ + ±4 người liền kề.</li>
-          <li><b>4. Quản lý mùa giải:</b> Tự tạo bảng xếp hạng mới mỗi mùa &amp; lưu trữ mùa cũ.</li>
+          <li><b>1. Cập nhật điểm sau trận (Score Update):</b> Cộng/trừ điểm của người chơi theo kết quả trận đấu (Idempotent theo <code>match_id</code>).</li>
+          <li><b>2. Truy vấn Top K (Top 100 Global):</b> Trả danh sách 100 người dẫn đầu kèm <code>nickname, avatar_url, tier_badge</code>.</li>
+          <li><b>3. Thứ hạng cá nhân &amp; Xung quanh (Relative Window):</b> Trả thứ hạng của <code>user_id</code> bất kỳ cùng cửa sổ <code>[rank-4 .. rank+4]</code>.</li>
+          <li><b>4. Vòng đời Mùa giải (Season Rollover):</b> Mở bảng xếp hạng mới đúng <code>00:00</code> ngày đầu tháng, đóng băng bảng cũ để trao thưởng.</li>
         </ul>
       </div>
       <div class="sd-card">
-        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <h4>Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
         <ul>
-          <li><b>1. Scale:</b> 10 triệu người chơi/mùa (mở rộng lên 50M+), 5.000 QPS cập nhật điểm, 50.000 QPS đọc Top 100.</li>
-          <li><b>2. Real-time Latency:</b> Cập nhật &amp; tra hạng <b>&lt; 50 ms</b>.</li>
-          <li><b>3. Durability:</b> Nếu Redis sập vẫn khôi phục được toàn bộ điểm mùa giải.</li>
-          <li><b>4. Fairness:</b> Đồng điểm thì người đạt mốc điểm trước xếp trên (Tie-Breaking).</li>
+          <li><b>1. Scale:</b> 25M DAU (10M người có đấu hạng trong tháng, thiết kế mở rộng được lên <b>100M người chơi</b>); <b>5.000 Write QPS</b> cập nhật điểm và <b>50.000 Read QPS</b> mở xem bảng xếp hạng.</li>
+          <li><b>2. Real-time Latency:</b> Sau khi thắng trận 1 giây mở bảng xếp hạng phải thấy hạng mới ngay (P99 Read/Write <b>&lt; 30–50 ms</b>).</li>
+          <li><b>3. Zero Score Loss:</b> Dù cụm Redis gặp thảm họa mất trắng RAM, hệ thống vẫn dựng lại (Rebuild) chính xác 100% điểm số từ Database bền vững.</li>
         </ul>
       </div>
     </div>
@@ -75,85 +77,328 @@
 
   <!-- BƯỚC 2 -->
   <section class="sd-sec" id="s2">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Cấu trúc Dữ liệu</h2><small>Tại sao SQL ORDER BY thất bại ở quy mô 10 triệu dòng?</small></div>
-    <div class="sd-card" style="margin-bottom:12px">
-      <h4>2.1. Back-of-the-envelope Estimation</h4>
-      <p>10 triệu người chơi × ~65 bytes/entry trong Redis ZSET ≈ <b>650 MB RAM</b> (vừa khít 1 node Redis). SQL <code>ORDER BY score DESC</code> trên 10M dòng mất O(N log N) gây nghẽn CPU, trong khi Redis ZSET (Skip List + Hash Table) chỉ mất <b>O(log N) ≈ 24 phép so sánh</b>.</p>
-    </div>
-    <div class="sd-grid-2">
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng RAM, Tại sao SQL thất bại &amp; Thiết kế Redis ZSET</h2><small>Toán học rõ ràng chứng minh 10 triệu người chơi nằm vừa vặn trong chưa tới 1 GB RAM!</small></div>
+
+    <div class="sd-grid-2" style="margin-bottom:12px">
       <div class="sd-card">
-        <h4>2.2. Core APIs</h4>
-        <pre class="sd-code">POST /api/v1/scores        -- Internal từ Game Server
-  { user_id, match_id, delta_score }
-GET  /api/v1/leaderboard/top?season=2026&amp;limit=100
-GET  /api/v1/leaderboard/users/{id}?season=2026</pre>
+        <h4>2.1. Tại sao SQL <code>RANK() OVER (ORDER BY score DESC)</code> sập?</h4>
+        <ul>
+          <li>Ngay cả khi đánh B-Tree Index trên cột <code>score</code>, để biết 1 người đang đứng thứ <b>#4.200.000</b> trong bảng SQL 10 triệu dòng, DB vẫn phải đếm qua <b>4.2 triệu lá B-Tree</b> (O(N)) → tốn hàng trăm mili-giây cho 1 request, ở 50.000 Read QPS sẽ đánh sập toàn bộ cụm SQL!</li>
+          <li>Ngược lại, <b>Redis Sorted Set (ZSET)</b> cài đặt bằng <b>Skip List có lưu bộ đếm khoảng cách (Span Counter) trên từng con trỏ tầng cao</b> + Hash Table nên cả cộng điểm lẫn tính thứ hạng <code>ZREVRANK</code> đều chỉ mất <b>$O(\log_2 10^7) \approx 24$ bước nhảy (~0.05 ms)</b>!</li>
+        </ul>
       </div>
       <div class="sd-card">
-        <h4>2.3. Lệnh Redis ZSET &amp; Bảng MySQL Lưu bền</h4>
-        <pre class="sd-code">ZINCRBY lb:season_2026 25 user:1042       -- O(log N)
-ZREVRANGE lb:season_2026 0 9 WITHSCORES   -- Top 10
-ZREVRANK lb:season_2026 user:1042         -- Hạng user
--- MySQL: season_scores(season_id, user_id, score)</pre>
+        <h4>2.2. Ước lượng bộ nhớ RAM chuẩn xác</h4>
+        <ul>
+          <li><b>1 phần tử trong Redis ZSET:</b> <code>member</code> là chuỗi ID gọn (8 bytes) + <code>score</code> (8 bytes float64) + con trỏ Skip List &amp; Dict overhead (~70 bytes) ≈ <b>85 bytes/player</b>.</li>
+          <li><b>10 triệu người chơi:</b> $10^7 \times 85\text{ B} \approx \mathbf{850\text{ MB RAM}}$! Kể cả nhân đôi bộ đệm Replication/COW cũng chỉ cần 1 instance Redis 4–8 GB RAM (không cần vội chia mảnh ở quy mô 10M!).</li>
+          <li><b>Lưu ý thiết kế quan trọng:</b> <b>TUYỆT ĐỐI KHÔNG</b> nhét JSON <code>{name, avatar}</code> vào member của ZSET (vừa tốn gấp 5 lần RAM, vừa lỗi khi user đổi tên/avatar!). ZSET chỉ lưu <code>user_id</code>; thông tin hiển thị tra từ <code>User Profile Cache</code> riêng.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sd-grid-2">
+      <div class="sd-card">
+        <h4>Core REST / gRPC APIs</h4>
+        <pre class="sd-code">-- 1. Game Server báo kết quả trận đấu (Internal mTLS):
+POST /internal/v1/scores
+  {"match_id":"m_9981", "season":"2026_12", "user_id":1042, "delta":25}
+
+-- 2. Xem Top 100 toàn cầu (Cache ở Edge/L1 TTL 1s):
+GET /api/v1/leaderboards/2026_12/top?limit=100
+
+-- 3. Xem hạng của tôi &amp; ±4 người xung quanh:
+GET /api/v1/leaderboards/2026_12/users/1042?neighbors=4</pre>
+      </div>
+      <div class="sd-card">
+        <h4>Cấu trúc Redis ZSET + PostgreSQL Source of Truth</h4>
+        <pre class="sd-code">-- Redis Keys:
+-- 1) Bảng xếp hạng: lb:{season}       -> ZSET(member=uid, score=composite)
+-- 2) Điểm nguyên gốc: lb:raw:{season} -> HASH(uid => int_score)
+-- 3) Profile Cache: usr:prof:{uid}    -> JSON {name, avatar, frame}
+
+-- PostgreSQL / MySQL (Lưu bền để trao giải &amp; Rebuild Redis):
+CREATE TABLE season_scores (
+  season_id  VARCHAR(16),
+  user_id    BIGINT,
+  score      INT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (season_id, user_id)
+);</pre>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 3 -->
   <section class="sd-sec" id="s3">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Redis ZSET + User Profile Cache tách rời + Kafka ghi bền MySQL</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 270" role="img" aria-label="Kiến trúc Bảng xếp hạng thời gian thực">
-        <rect x="20" y="96" width="136" height="58" rx="10" class="dg-solid"/><text x="88" y="121" text-anchor="middle" class="dg-txt-inv">Game Server</text><text x="88" y="138" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Match Completed</text>
-        <rect x="198" y="96" width="166" height="58" rx="10" class="dg-accent"/><text x="281" y="121" text-anchor="middle" class="dg-txt">1. Leaderboard API</text><text x="281" y="138" text-anchor="middle" class="dg-sub">Update · Rank · Merge</text>
-        <rect x="418" y="28" width="212" height="60" rx="10" class="dg-purple"/><text x="524" y="54" text-anchor="middle" class="dg-txt">2. Redis Cluster (ZSET)</text><text x="524" y="71" text-anchor="middle" class="dg-mono">lb:season_2026 (Skip List)</text>
-        <rect x="418" y="106" width="212" height="56" rx="10" class="dg-ok"/><text x="524" y="130" text-anchor="middle" class="dg-txt">3. User Profile Cache</text><text x="524" y="146" text-anchor="middle" class="dg-sub">Tên · Avatar (Batch MGET)</text>
-        <rect x="418" y="182" width="212" height="58" rx="10" class="dg-warn"/><text x="524" y="207" text-anchor="middle" class="dg-txt">4. Kafka → MySQL</text><text x="524" y="224" text-anchor="middle" class="dg-sub">Lịch sử trận &amp; Rebuild</text>
-        <rect x="684" y="28" width="212" height="60" rx="10" class="dg-box"/><text x="790" y="54" text-anchor="middle" class="dg-txt">Top 100 Edge Cache</text><text x="790" y="71" text-anchor="middle" class="dg-sub">TTL 1–2s phục vụ triệu view</text>
-        <line x1="156" y1="125" x2="196" y2="125" class="dg-line-accent"/><path d="M364 114 L416 60" class="dg-line-accent"/><line x1="364" y1="134" x2="416" y2="134" class="dg-line"/><path d="M364 146 L416 208" class="dg-line-warn"/><line x1="630" y1="58" x2="682" y2="58" class="dg-line-accent"/>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể &amp; Giải thích luồng Đọc / Ghi</h2><small>Kết hợp Edge Cache 1s cho Top 100, Redis ZSET Master-Replicas cho Rank cá nhân và Kafka ghi bền SQL</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 388" role="img" aria-labelledby="dd-c08-arch">
+        <title id="dd-c08-arch">Kiến trúc Real-time Leaderboard: Game Servers và Players, CDN Top-100 Cache, Leaderboard API, Redis ZSET Primary + Read Replicas, User Profile Cache và Kafka ghi bền xuống SQL Database</title>
+        <defs>
+          <marker id="dd-a08" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/></marker>
+          <marker id="dd-a08-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-a08-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/></marker>
+          <marker id="dd-a08-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Tier Zones -->
+        <rect x="176" y="16" width="212" height="324" rx="6" class="dd-zone"/>
+        <text x="188" y="34" class="dd-eye">EDGE CACHE &amp; API</text>
+
+        <rect x="416" y="16" width="232" height="324" rx="6" class="dd-zone"/>
+        <text x="428" y="34" class="dd-eye">IN-MEMORY RANKING ENGINE</text>
+
+        <rect x="676" y="16" width="228" height="324" rx="6" class="dd-zone"/>
+        <text x="688" y="34" class="dd-eye">DURABILITY &amp; PROFILE HYDRATION</text>
+
+        <!-- Orthogonal Connectors (drawn BEFORE boxes) -->
+        <!-- 1: Game Server -> Leaderboard Write API -->
+        <path d="M 148 184 L 192 184" class="dd-edge-focal" marker-end="url(#dd-a08-f)"/>
+        <!-- 2: Leaderboard API -> Redis Primary ZSET (Lua update) -->
+        <path d="M 372 172 L 400 172 Q 408 172 408 164 L 408 92 Q 408 84 416 84 L 428 84" class="dd-edge-focal" marker-end="url(#dd-a08-f)"/>
+        <!-- 2b: Redis Primary -> Read Replicas -->
+        <path d="M 532 124 L 532 148" class="dd-edge" marker-end="url(#dd-a08)"/>
+        <!-- 3: Leaderboard API -> Kafka -> PostgreSQL Durable Store -->
+        <path d="M 282 224 L 282 288 Q 282 296 290 296 L 428 296" class="dd-edge-warn" marker-end="url(#dd-a08-w)"/>
+        <path d="M 632 296 L 688 296" class="dd-edge-warn" marker-end="url(#dd-a08-w)"/>
+
+        <!-- 4: Player Read Top 100 -> CDN/L1 Edge Cache -->
+        <path d="M 148 84 L 192 84" class="dd-edge-ok" marker-end="url(#dd-a08-ok)"/>
+        <!-- 5: Player Personal Rank -> Leaderboard API -> Redis Read Replicas + Profile Cache MGET -->
+        <path d="M 148 104 L 164 104 Q 172 104 172 112 L 172 164 L 192 164" class="dd-edge-ok" marker-end="url(#dd-a08-ok)"/>
+        <path d="M 372 192 L 428 192" class="dd-edge-ok" marker-end="url(#dd-a08-ok)"/>
+        <path d="M 632 184 L 688 184" class="dd-edge-ok" marker-end="url(#dd-a08-ok)"/>
+
+        <!-- Nodes -->
+        <!-- Players (Read) -->
+        <rect x="16" y="48" width="132" height="72" rx="6" class="dd-node"/>
+        <text x="82" y="76" text-anchor="middle" class="dd-name">Game Clients</text>
+        <text x="82" y="94" text-anchor="middle" class="dd-sub-ok">50k Read QPS</text>
+        <text x="82" y="108" text-anchor="middle" class="dd-sub">Top 100 &amp; My Rank</text>
+
+        <!-- Game Servers (Write) -->
+        <rect x="16" y="148" width="132" height="72" rx="6" class="dd-node"/>
+        <text x="82" y="176" text-anchor="middle" class="dd-name">Game Servers</text>
+        <text x="82" y="194" text-anchor="middle" class="dd-sub-ink">5k Write QPS</text>
+        <text x="82" y="208" text-anchor="middle" class="dd-sub">Signed Match Result</text>
+
+        <!-- Top 100 Edge/L1 Cache -->
+        <rect x="196" y="48" width="176" height="68" rx="6" class="dd-node"/>
+        <rect x="208" y="58" width="76" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="246" y="69" text-anchor="middle" class="dd-eye-ok">TOP-100 CACHE</text>
+        <text x="284" y="90" text-anchor="middle" class="dd-name">CDN / L1 RAM (TTL 1s)</text>
+        <text x="284" y="106" text-anchor="middle" class="dd-sub">Chặn 90% Read Traffic!</text>
+
+        <!-- Leaderboard Service (Focal 1) -->
+        <rect x="196" y="144" width="176" height="80" rx="6" class="dd-node-focal"/>
+        <rect x="208" y="154" width="84" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="250" y="165" text-anchor="middle" class="dd-eye-inv">RANKING API</text>
+        <text x="284" y="188" text-anchor="middle" class="dd-name-focal">Leaderboard Service</text>
+        <text x="284" y="206" text-anchor="middle" class="dd-sub-ink">Dedup match_id · Hydrate</text>
+
+        <!-- Redis ZSET Primary (Focal 2) -->
+        <rect x="432" y="48" width="200" height="76" rx="6" class="dd-node-focal"/>
+        <rect x="444" y="58" width="88" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="488" y="69" text-anchor="middle" class="dd-eye-inv">ZSET PRIMARY</text>
+        <text x="532" y="92" text-anchor="middle" class="dd-name-focal">Redis Master (Skip List)</text>
+        <text x="532" y="108" text-anchor="middle" class="dd-sub-ink">Lua Score + Tie-Break</text>
+
+        <!-- Redis ZSET Read Replicas -->
+        <rect x="432" y="152" width="200" height="72" rx="6" class="dd-node"/>
+        <text x="532" y="178" text-anchor="middle" class="dd-name">2x Redis Read Replicas</text>
+        <text x="532" y="196" text-anchor="middle" class="dd-sub-ok">ZREVRANK + ZREVRANGE ±4</text>
+        <text x="532" y="210" text-anchor="middle" class="dd-sub">Gánh toàn bộ truy vấn hạng lẻ</text>
+
+        <!-- Kafka Score Stream -->
+        <rect x="432" y="260" width="200" height="68" rx="6" class="dd-node-store"/>
+        <text x="532" y="288" text-anchor="middle" class="dd-name">Kafka Event Stream</text>
+        <text x="532" y="306" text-anchor="middle" class="dd-sub">score.updated · Anti-Cheat</text>
+
+        <!-- User Profile Cache -->
+        <rect x="692" y="152" width="196" height="72" rx="6" class="dd-node"/>
+        <text x="790" y="178" text-anchor="middle" class="dd-name">User Profile Cache</text>
+        <text x="790" y="196" text-anchor="middle" class="dd-sub">Batch MGET (Name, Avatar)</text>
+        <text x="790" y="210" text-anchor="middle" class="dd-sub">Tách rời khỏi ZSET!</text>
+
+        <!-- PostgreSQL / MySQL Durable DB -->
+        <rect x="692" y="260" width="196" height="68" rx="6" class="dd-node-store"/>
+        <text x="790" y="288" text-anchor="middle" class="dd-name">PostgreSQL / MySQL</text>
+        <text x="790" y="306" text-anchor="middle" class="dd-sub">match_history · season_scores</text>
+
+        <!-- Step Badges -->
+        <circle cx="170" cy="184" r="9" class="dd-step"/><text x="170" y="187" text-anchor="middle" class="dd-step-txt">1</text>
+        <circle cx="408" cy="116" r="9" class="dd-step"/><text x="408" y="119" text-anchor="middle" class="dd-step-txt">2</text>
+        <circle cx="356" cy="296" r="9" class="dd-step-warn"/><text x="356" y="299" text-anchor="middle" class="dd-step-txt">3</text>
+        <circle cx="170" cy="84" r="9" class="dd-step-ok"/><text x="170" y="87" text-anchor="middle" class="dd-step-txt">4</text>
+        <circle cx="400" cy="192" r="9" class="dd-step-ok"/><text x="400" y="195" text-anchor="middle" class="dd-step-txt">5</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="16" y1="354" x2="904" y2="354" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="16" y="364" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="34" y="374" class="dd-legend">Write Path O(log N) (&lt; 2ms)</text>
+        <line x1="236" y1="370" x2="260" y2="370" class="dd-edge-ok"/>
+        <text x="268" y="374" class="dd-legend">Read Path (Top 100 từ Edge Cache 1s · Hạng lẻ từ Read Replicas)</text>
+        <line x1="654" y1="370" x2="678" y2="370" class="dd-edge-warn"/>
+        <text x="686" y="374" class="dd-legend">Durable Persistence</text>
+        <text x="904" y="374" text-anchor="end" class="dd-legend">O(log N) Skip List</text>
       </svg>
-      <figcaption>Hình 1: Kiến trúc Real-time Leaderboard dùng Redis ZSET cho xếp hạng O(log N) và Kafka ghi bền xuống MySQL để khôi phục khi cần.</figcaption>
+      <figcaption>Hình 1: Kiến trúc Real-time Leaderboard — chặn 90% lượt xem Top 100 ở Edge Cache 1s, tách Read Replicas cho tra cứu hạng cá nhân.</figcaption>
     </figure>
+
+    <div class="sd-walkthrough">
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Luồng Ghi điểm sau trận đấu (5.000 QPS)</h4><span class="sd-flow-tag">Bước 1 – 3</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum">1</span><div><b>Xác thực kết quả trận:</b> Game Server gọi API nội bộ kèm <code>match_id</code>. Leaderboard Service kiểm tra key chống trùng <code>SET match:done:{match_id}:{uid} 1 NX EX 86400</code> để một trận không bao giờ cộng điểm 2 lần.</div></li>
+          <li><span class="sd-snum">2</span><div><b>Cập nhật nguyên tử trên Redis ZSET Master:</b> Chạy 1 Lua Script ngắn: cộng <code>delta</code> vào điểm nguyên gốc của user trong Hash <code>lb:raw:{season}</code>, tính điểm gộp có gắn mốc thời gian phá hòa (Tie-break) và gọi <code>ZADD lb:{season}</code> trong <b>O(log N)</b>.</div></li>
+          <li><span class="sd-snum warn">3</span><div><b>Ghi bền Bất đồng bộ qua Kafka:</b> Đồng thời đẩy sự kiện vào Kafka để Worker gom batch ghi xuống bảng <code>match_history</code> và <code>season_scores</code> trong PostgreSQL/MySQL (phục vụ kiểm toán chống hack và khôi phục dữ liệu khi Redis gặp sự cố).</div></li>
+        </ul>
+      </div>
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Luồng Đọc Top 100 &amp; Thứ hạng cá nhân (50.000 QPS)</h4><span class="sd-flow-tag ok">Bước 4 – 5</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum ok">4</span><div><b>Xem Top 100 (Chiếm 80–90% lượt đọc):</b> Bảng Top 100 giống hệt nhau với mọi người xem! Chỉ cần cache kết quả đã ghép sẵn tên/avatar tại <b>CDN / L1 Memory với TTL 1 giây</b> → gom 45.000 QPS xuống còn đúng <b>1 lệnh <code>ZREVRANGE 0 99</code>/giây</b> trên Redis!</div></li>
+          <li><span class="sd-snum ok">5</span><div><b>Xem Hạng của tôi &amp; ±4 đối thủ cạnh bên:</b> Đọc từ <b>Redis Read Replicas</b> bằng 1 Pipeline gồm 2 lệnh: <code>r = ZREVRANK lb:{season} {uid}</code>, sau đó <code>ZREVRANGE lb:{season} max(0, r-4) (r+4)</code> để lấy 9 <code>user_id</code>, cuối cùng gọi 1 lệnh <code>MGET</code> sang <b>User Profile Cache</b> để đắp Nickname + Avatar rồi trả về trong &lt; 10ms!</div></li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <!-- BƯỚC 4 -->
   <section class="sd-sec" id="s4">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Scale 50 triệu người chơi &amp; Trade-offs</h2><small>Fixed Score-Range Sharding vs Hash Sharding</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 112" role="img" aria-label="Sharding Redis ZSET theo khoảng điểm">
-        <rect x="24" y="22" width="196" height="62" rx="9" class="dg-box"/><text x="122" y="48" text-anchor="middle" class="dg-txt">Shard 0: 0 – 999 điểm</text><text x="122" y="66" text-anchor="middle" class="dg-sub">ZCARD = 35M users</text>
-        <rect x="248" y="22" width="196" height="62" rx="9" class="dg-accent"/><text x="346" y="48" text-anchor="middle" class="dg-txt">Shard 1: 1k – 4.9k</text><text x="346" y="66" text-anchor="middle" class="dg-sub">ZCARD = 12M users</text>
-        <rect x="472" y="22" width="196" height="62" rx="9" class="dg-purple"/><text x="570" y="48" text-anchor="middle" class="dg-txt">Shard 2: 5k – 9.9k</text><text x="570" y="66" text-anchor="middle" class="dg-sub">ZCARD = 2.5M users</text>
-        <rect x="696" y="22" width="200" height="62" rx="9" class="dg-ok"/><text x="796" y="48" text-anchor="middle" class="dg-txt">Shard 3: 10k+ (Top)</text><text x="796" y="66" text-anchor="middle" class="dg-sub">Lấy Top 100 tại đây!</text>
-        <text x="460" y="102" text-anchor="middle" class="dg-mono">Rank(user ở Shard 1) = ZCARD(Shard 3) + ZCARD(Shard 2) + ZREVRANK(user trong Shard 1)</text>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Bẫy 53-bit Float khi Tie-Break &amp; Scale 100 triệu User</h2><small>2 điểm "ăn tiền" tuyệt đối mà 90% ứng viên trả lời sai khi bị hỏi xoáy sâu</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 248" role="img" aria-labelledby="dd-c08-deep">
+        <title id="dd-c08-deep">Kiến trúc Fixed Score-Range Sharding chia bảng xếp hạng 100 triệu người chơi thành 4 phân vùng theo dải điểm cố định và công thức tính hạng toàn cầu bằng tổng ZCARD</title>
+        <defs>
+          <marker id="dd-d08-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+        </defs>
+
+        <!-- Cross-Shard Promotion Arrow (drawn BEFORE boxes) -->
+        <path d="M 340 52 L 340 32 Q 340 24 348 24 L 564 24 Q 572 24 572 32 L 572 48" class="dd-edge-focal" marker-end="url(#dd-d08-f)"/>
+
+        <!-- Shard 0 -->
+        <rect x="24" y="52" width="196" height="84" rx="6" class="dd-node"/>
+        <rect x="36" y="64" width="68" height="16" rx="2" class="dd-tag"/>
+        <text x="70" y="75" text-anchor="middle" class="dd-eye">SHARD 0</text>
+        <text x="122" y="100" text-anchor="middle" class="dd-name">0 – 999 Điểm</text>
+        <text x="122" y="120" text-anchor="middle" class="dd-sub">ZCARD = 62.000.000</text>
+
+        <!-- Shard 1 -->
+        <rect x="244" y="52" width="196" height="84" rx="6" class="dd-node"/>
+        <rect x="256" y="64" width="68" height="16" rx="2" class="dd-tag"/>
+        <text x="290" y="75" text-anchor="middle" class="dd-eye">SHARD 1</text>
+        <text x="342" y="100" text-anchor="middle" class="dd-name">1.000 – 4.999 Điểm</text>
+        <text x="342" y="120" text-anchor="middle" class="dd-sub-ink">ZCARD = 28.000.000</text>
+
+        <!-- Shard 2 -->
+        <rect x="464" y="52" width="196" height="84" rx="6" class="dd-node"/>
+        <rect x="476" y="64" width="68" height="16" rx="2" class="dd-tag"/>
+        <text x="510" y="75" text-anchor="middle" class="dd-eye">SHARD 2</text>
+        <text x="562" y="100" text-anchor="middle" class="dd-name">5.000 – 9.999 Điểm</text>
+        <text x="562" y="120" text-anchor="middle" class="dd-sub-ink">ZCARD = 9.500.000</text>
+
+        <!-- Shard 3 (Top Tier - Focal) -->
+        <rect x="684" y="52" width="212" height="84" rx="6" class="dd-node-focal"/>
+        <rect x="696" y="64" width="96" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="744" y="75" text-anchor="middle" class="dd-eye-inv">SHARD 3 · TOP</text>
+        <text x="790" y="100" text-anchor="middle" class="dd-name-focal">10.000+ Điểm (Cao thủ)</text>
+        <text x="790" y="120" text-anchor="middle" class="dd-sub-ok">ZCARD = 500.000 · Top 100 ở đây!</text>
+
+        <!-- Masked Promotion Label -->
+        <rect x="372" y="16" width="168" height="16" rx="2" class="dd-mask"/>
+        <text x="456" y="27" text-anchor="middle" class="dd-elabel-focal">Lên 5.010đ: ZREM S1 → ZADD S2</text>
+
+        <!-- Rank Formula Box -->
+        <rect x="24" y="152" width="872" height="48" rx="6" class="dd-node-store"/>
+        <text x="460" y="173" text-anchor="middle" class="dd-sub-ink">Công thức tính Hạng toàn cầu của User ở Shard 1 (3.200đ):  GlobalRank = ZCARD(Shard 3) + ZCARD(Shard 2) + ZREVRANK(Shard 1, uid) + 1</text>
+        <text x="460" y="189" text-anchor="middle" class="dd-sub">Giá trị ZCARD của từng Shard chỉ tốn O(1) và được cache 100ms → Tính hạng trên 100 triệu user vẫn dưới 2ms!</text>
+
+        <!-- Legend -->
+        <line x1="24" y1="214" x2="896" y2="214" stroke="var(--dd-rule)" stroke-width="1"/>
+        <text x="24" y="232" class="dd-legend">Chỉ áp dụng Sharding khi &gt; 30–50M users (hoặc &gt; 50k Write QPS); dưới 15M users giữ nguyên 1 ZSET đơn giản nhất</text>
+        <text x="896" y="232" text-anchor="end" class="dd-legend">Zero Scatter-Gather for Top 100</text>
       </svg>
-      <figcaption>Hình 2: Fixed Score-Range Sharding khi số người chơi vượt 50 triệu — lấy Top 100 không cần Scatter-Gather.</figcaption>
+      <figcaption>Hình 2: Fixed Score-Range Sharding cho quy mô 100 triệu người chơi — lấy Top 100 chỉ đọc duy nhất Shard 3.</figcaption>
     </figure>
+
+    <div class="sd-deep-grid">
+      <div class="sd-deep-card">
+        <h4>1. Bẫy chết người khi mã hóa Timestamp vào ZSET Score! <span class="sd-flow-tag warn">53-bit Float Trap</span></h4>
+        <p>Nhiều tài liệu hướng dẫn cộng thẳng phần thập phân thời gian rồi gọi <code>ZINCRBY</code> — <b>cách đó sai ở 2 điểm kỹ thuật nghiêm trọng:</b></p>
+        <ul>
+          <li><b>Sai lầm 1:</b> Nếu dùng <code>ZINCRBY</code> trên số có đuôi thập phân thời gian, sau 2 trận đấu hai phần thập phân cộng dồn (<code>0.75 + 0.68 = 1.43</code>) sẽ <b>tràn +1 điểm giả</b> sang phần nguyên!</li>
+          <li><b>Sai lầm 2:</b> Score của Redis ZSET là chuẩn <code>IEEE-754 float64</code> chỉ có <b>53 bits phần định trị (~15 chữ số thập phân chính xác)</b>. Ghép Epoch mili-giây (13 chữ số) với điểm số (6 chữ số) = 19 chữ số → <b>bị làm tròn sai lệch điểm!</b></li>
+          <li><b>Công thức Lua chuẩn xác 100%:</b> Lưu điểm nguyên thật trong Hash, rồi dùng <b>số giây còn lại của mùa giải</b> (1 tháng chỉ có $2.68 \times 10^6$ giây = <b>7 chữ số</b> + tối đa <b>8 chữ số điểm</b> = đúng <b>15 chữ số</b> an toàn tuyệt đối trong 53-bit!):<br>
+          <code>new_raw = HINCRBY(raw_key, uid, delta)</code><br>
+          <code>composite = new_raw * 10000000 + (SEASON_END_SEC - now_sec)</code><br>
+          <code>ZADD(zset_key, composite, uid)</code></li>
+        </ul>
+      </div>
+
+      <div class="sd-deep-card">
+        <h4>2. Di chuyển User giữa 2 Score-Range Shards <span class="sd-flow-tag ok">Cross-Shard Move</span></h4>
+        <p>Khi quy mô vượt 50–100 triệu người chơi và phải chia thành 4 cụm Redis theo khung điểm (Hình 2), điều gì xảy ra khi người chơi đang có <code>4.990 điểm</code> (nằm ở <b>Shard 1</b>) thắng trận nhận <code>+25 điểm</code> lên <code>5.015 điểm</code> (thuộc <b>Shard 2</b>)?</p>
+        <ul>
+          <li><b>Bảng ánh xạ vị trí hiện tại:</b> Leaderboard Service biết điểm cũ <code>4.990</code> (từ bảng điểm/shard map) → xác định user vừa vượt ranh giới <code>5.000</code>.</li>
+          <li><b>Thao tác chuyển Shard có Khóa theo User:</b> Giữ lock nhẹ <code>lock:usr:{uid}</code> (500ms) để tuần tự hóa các trận của riêng user đó → <code>ZADD Shard_2 (5015)</code> trước → <code>ZREM Shard_1</code> sau (đảm bảo user không bao giờ biến mất tạm thời khỏi bảng xếp hạng trong tích tắc chuyển giao!).</li>
+        </ul>
+      </div>
+    </div>
+
     <div class="sd-tradeoff">
       <div class="sd-opt">
-        <div class="sd-opt-hd"><b>Hash Sharding theo user_id</b><span class="sd-opt-tag">Chậm khi đọc Top K</span></div>
-        <p>Cân bằng ghi tốt nhưng mỗi lần lấy Top 100 phải hỏi tất cả N shard rồi trộn lại (Scatter-Gather).</p>
+        <div class="sd-opt-hd"><b>Phương án A: Hash Sharding theo user_id % N</b><span class="sd-opt-tag">Tệ cho Rank cá nhân</span></div>
+        <p>Chia tải ghi rất đều, lấy Top 100 vẫn có thể hỏi N shard rồi merge 100 dòng đầu; <b>NHƯNG không thể tính nhanh <code>ZREVRANK</code> của 1 người đứng hạng 4 triệu</b> nếu không hỏi điểm rồi gọi <code>ZCOUNT</code> trên toàn bộ N shard ở mọi lần đọc!</p>
       </div>
       <div class="sd-opt pick">
-        <div class="sd-opt-hd"><b>Fixed Score-Range Sharding</b><span class="sd-opt-tag">Khuyên dùng</span></div>
-        <p>Chia bucket theo khoảng điểm: lấy Top 100 chỉ đọc 1 shard cao nhất; tính hạng cá nhân bằng phép cộng <code>ZCARD</code> cực nhanh.</p>
+        <div class="sd-opt-hd"><b>Phương án B: 1 ZSET (&le; 20M users) → Score-Range Sharding (&gt; 50M users)</b><span class="sd-opt-tag">Chuẩn Game Global</span></div>
+        <p>Bắt đầu cực gọn với 1 Master + 2 Read Replicas; khi phình lên hàng trăm triệu user thì chia theo ngưỡng điểm giúp cả Top 100 lẫn Hạng cá nhân đều chỉ chạm đúng 1 Shard duy nhất!</p>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 5 -->
   <section class="sd-sec" id="s5">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Recovery &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Khôi phục Thảm họa, Chuyển Mùa giải &amp; Chống Gian lận</h2><small>Khép lại buổi phỏng vấn bằng quy trình vận hành thực tế không downtime</small></div>
+
+    <div class="sd-table-wrap" style="margin-bottom:14px">
+      <table class="sd-table">
+        <thead><tr><th>Kịch bản vận hành / Sự cố</th><th>Rủi ro</th><th>Giải pháp chuẩn Production</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1. Cả Master lẫn Replica của Redis bị lỗi dữ liệu / mất trắng</td>
+            <td>Mất bảng xếp hạng giữa mùa giải đang gay cấn.</td>
+            <td>Bật <b>Redis AOF (everysec) + RDB Snapshot</b>. Trong trường hợp xấu nhất phải dựng cluster trắng mới: chạy Spark / Go Worker đọc song song bảng <code>season_scores</code> từ PostgreSQL nạp lại bằng <b>Redis Pipelining</b> (10 triệu user nạp xong chỉ trong <b>~20–30 giây</b>!).</td>
+          </tr>
+          <tr>
+            <td>2. Đúng 00:00 ngày 01 hàng tháng chuyển sang Mùa giải mới</td>
+            <td>Lệnh <code>DEL</code> một ZSET 10 triệu phần tử đồng bộ sẽ treo cứng Redis vài giây!</td>
+            <td>Gắn tên tháng vào key (<code>lb:2026_12</code> → <code>lb:2027_01</code>). Đúng 00:00 API tự trỏ sang key mới tinh; key mùa cũ giữ Read-Only 7 ngày để phát quà tổng kết mùa rồi xóa ngầm không chặn bằng lệnh <b><code>UNLINK lb:2026_12</code></b> (async free memory)!</td>
+          </tr>
+          <tr>
+            <td>3. Phát hiện 1 tài khoản Hack game đứng Top 1 bảng xếp hạng</td>
+            <td>Làm mất uy tín giải đấu ngay trên màn hình triệu người xem.</td>
+            <td>API Ban Account gọi <code>ZREM lb:{season} {hacker_uid}</code> + xóa ngay key L1/CDN Top-100 Cache → kẻ gian biến mất khỏi Top 100 toàn cầu trong <b>&lt; 100ms</b> và người hạng #2 tự động đôn lên #1!</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <ul class="sd-checklist">
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Tie-Breaking (Đồng điểm):</b> Mã hóa thời gian vào phần thập phân: <code>score + (MAX_TS - ts) / 10^10</code>.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống gian lận điểm:</b> Chỉ nhận <code>POST /scores</code> từ Game Server nội bộ (Signed Token), không tin Client.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chuyển mùa giải:</b> Tạo key mới <code>lb:season_2026_s2</code>, giữ key cũ Read-Only rồi archive sang S3.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Crash Recovery:</b> Bật Redis AOF + Replication; nếu mất hoàn toàn thì rebuild từ <code>season_scores</code> trong MySQL.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Bảng xếp hạng Bạn bè (Friends Leaderboard):</b> Không tạo ZSET riêng cho từng người! Lấy danh sách 200 <code>friend_ids</code> của user rồi chạy Pipeline <code>ZMSCORE lb:{season} f1 f2 ... f200</code> (Redis 6.2+) sắp xếp ngay trên RAM App Server trong 1ms!</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Lấy 4 người lân cận ở biên phân mảnh:</b> Nếu user đứng hạng 2 của Shard 1 (cần lấy thêm 3 người cuối của Shard 2), Leaderboard Service đọc bù 3 phần tử cuối của Shard 2 (<code>ZREVRANGE -3 -1</code>) ghép nối liền mạch.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống Dữ liệu ảo:</b> Game Server ký HMAC kết quả trận và kiểm tra ngưỡng vật lý (VD: 1 trận tối đa +50 điểm, không bao giờ chấp nhận <code>delta &gt; 100</code>).</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Golden Metrics:</b> Redis CPU Utilization (&lt; 65%), Replication Offset Lag, Kafka Persist Consumer Lag và Top-100 Cache Hit Ratio (&gt; 99.9%).</span></li>
     </ul>
   </section>
 
   <div class="sd-case-nav">
     <a href="case-07.html" class="btn" data-sd="cases/case-07.html"><i data-lucide="arrow-left" class="i"></i> Đề 07: Distributed Job Scheduler</a>
-    <a href="../approach.html" class="btn primary" data-sd="approach.html"><i data-lucide="compass" class="i"></i> Ôn lại khung 45 phút</a>
+    <a href="../cases.html" class="btn primary" data-sd="cases.html"><i data-lucide="layout-grid" class="i"></i> Hoàn thành trọn bộ 8 Đề System Design</a>
   </div>
 </main>
 </body>

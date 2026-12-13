@@ -39,33 +39,61 @@
     </div>
 
     <figure class="sd-figure">
-      <svg class="sd-diagram" viewBox="0 0 760 190" role="img" aria-label="So sánh đồ thị commit giữa git merge và git rebase">
-        <!-- Left: Merge -->
-        <rect x="18" y="16" width="352" height="158" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-        <text x="194" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">git merge (Giữ nguyên lịch sử nhánh)</text>
-        <line x1="56" y1="84" x2="328" y2="84" stroke="var(--accent)" stroke-width="2"/>
-        <path d="M 116 84 C 136 84, 136 128, 160 128 L 246 128 C 266 128, 266 84, 290 84" stroke="var(--ok)" stroke-width="2" fill="none"/>
-        <circle cx="64" cy="84" r="9" fill="var(--accent)"/>
-        <circle cx="116" cy="84" r="9" fill="var(--accent)"/>
-        <circle cx="204" cy="84" r="9" fill="var(--accent)"/>
-        <circle cx="290" cy="84" r="11" fill="var(--warn)"/>
-        <text x="290" y="65" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--warn)">Merge Commit</text>
-        <circle cx="168" cy="128" r="9" fill="var(--ok)"/>
-        <circle cx="236" cy="128" r="9" fill="var(--ok)"/>
-        <text x="58" y="156" font-size="10" fill="var(--muted)">An toàn cho nhánh chung · Có thêm 1 merge commit</text>
+      <svg class="sd-diagram" viewBox="0 0 760 228" role="img" aria-labelledby="dd-git-title">
+        <title id="dd-git-title">So sánh đồ thị commit giữa git merge (tạo Merge Commit) và git rebase (lịch sử tuyến tính viết lại hash)</title>
 
-        <!-- Right: Rebase -->
-        <rect x="390" y="16" width="352" height="158" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-        <text x="566" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">git rebase (Lịch sử thẳng tắp — Linear)</text>
-        <line x1="428" y1="100" x2="704" y2="100" stroke="var(--accent)" stroke-width="2"/>
-        <circle cx="438" cy="100" r="9" fill="var(--accent)"/>
-        <circle cx="496" cy="100" r="9" fill="var(--accent)"/>
-        <circle cx="554" cy="100" r="9" fill="var(--accent)"/>
-        <circle cx="622" cy="100" r="9" fill="var(--ok)"/>
-        <circle cx="684" cy="100" r="9" fill="var(--ok)"/>
-        <text x="622" y="80" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ok)">F1'</text>
-        <text x="684" y="80" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ok)">F2'</text>
-        <text x="566" y="156" text-anchor="middle" font-size="10" fill="var(--muted)">Viết lại Commit Hash (F1', F2') · KHÔNG rebase nhánh chung!</text>
+        <!-- Group Zones -->
+        <rect x="20" y="16" width="348" height="164" rx="6" class="dd-zone"/>
+        <rect x="32" y="28" width="72" height="16" rx="2" class="dd-tag"/>
+        <text x="68" y="39" text-anchor="middle" class="dd-eye">GIT MERGE</text>
+        <text x="116" y="40" class="dd-name">Giữ nguyên lịch sử nhánh</text>
+
+        <rect x="392" y="16" width="348" height="164" rx="6" class="dd-zone"/>
+        <rect x="404" y="28" width="76" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="442" y="39" text-anchor="middle" class="dd-eye-inv">GIT REBASE</text>
+        <text x="492" y="40" class="dd-name-focal">Lịch sử thẳng (Linear)</text>
+
+        <!-- Left: Merge Graph Edges (orthogonal with rounded 90deg elbows, drawn BEFORE commit nodes) -->
+        <line x1="56" y1="88" x2="332" y2="88" class="dd-edge" style="stroke: var(--dd-muted); stroke-width: 2"/>
+        <path d="M 116 88 L 116 124 Q 116 132 124 132 L 284 132 Q 292 132 292 124 L 292 88" class="dd-edge" style="stroke: var(--dd-ok); stroke-width: 2"/>
+
+        <!-- Left: Commit Nodes -->
+        <circle cx="64" cy="88" r="8" fill="var(--dd-paper)" stroke="var(--dd-ink)" stroke-width="2"/>
+        <circle cx="116" cy="88" r="8" fill="var(--dd-paper)" stroke="var(--dd-ink)" stroke-width="2"/>
+        <circle cx="204" cy="88" r="8" fill="var(--dd-paper)" stroke="var(--dd-ink)" stroke-width="2"/>
+        <circle cx="292" cy="88" r="10" fill="var(--dd-accent-tint)" stroke="var(--dd-accent)" stroke-width="2.2"/>
+        <text x="292" y="70" text-anchor="middle" class="dd-elabel-focal">Merge Commit</text>
+
+        <circle cx="168" cy="132" r="8" fill="var(--dd-paper)" stroke="var(--dd-ok)" stroke-width="2"/>
+        <circle cx="236" cy="132" r="8" fill="var(--dd-paper)" stroke="var(--dd-ok)" stroke-width="2"/>
+        <text x="168" y="152" text-anchor="middle" class="dd-sub">F1</text>
+        <text x="236" y="152" text-anchor="middle" class="dd-sub">F2</text>
+
+        <text x="194" y="170" text-anchor="middle" class="dd-sub">An toàn nhánh chung · Không đổi SHA cũ</text>
+
+        <!-- Right: Rebase Graph Edge -->
+        <line x1="428" y1="104" x2="708" y2="104" class="dd-edge" style="stroke: var(--dd-muted); stroke-width: 2"/>
+
+        <!-- Right: Commit Nodes -->
+        <circle cx="440" cy="104" r="8" fill="var(--dd-paper)" stroke="var(--dd-ink)" stroke-width="2"/>
+        <circle cx="496" cy="104" r="8" fill="var(--dd-paper)" stroke="var(--dd-ink)" stroke-width="2"/>
+        <circle cx="552" cy="104" r="8" fill="var(--dd-paper)" stroke="var(--dd-ink)" stroke-width="2"/>
+        <circle cx="620" cy="104" r="9" fill="var(--dd-accent-tint)" stroke="var(--dd-accent)" stroke-width="2"/>
+        <circle cx="684" cy="104" r="9" fill="var(--dd-accent-tint)" stroke="var(--dd-accent)" stroke-width="2"/>
+        <text x="620" y="84" text-anchor="middle" class="dd-elabel-focal">F1'</text>
+        <text x="684" y="84" text-anchor="middle" class="dd-elabel-focal">F2'</text>
+
+        <text x="566" y="170" text-anchor="middle" class="dd-sub-warn">Sinh Commit Hash mới (F1', F2') · Cấm rebase nhánh chung</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="20" y1="196" x2="740" y2="196" stroke="var(--dd-rule)" stroke-width="1"/>
+        <circle cx="26" cy="212" r="5" fill="var(--dd-paper)" stroke="var(--dd-ink)" stroke-width="1.8"/>
+        <text x="38" y="216" class="dd-legend">Commit trên main</text>
+        <circle cx="168" cy="212" r="5" fill="var(--dd-paper)" stroke="var(--dd-ok)" stroke-width="1.8"/>
+        <text x="180" y="216" class="dd-legend">Commit nhánh feature</text>
+        <circle cx="332" cy="212" r="5" fill="var(--dd-accent-tint)" stroke="var(--dd-accent)" stroke-width="1.8"/>
+        <text x="344" y="216" class="dd-legend">Merge Commit / Commit đã viết lại hash</text>
+        <text x="740" y="216" text-anchor="end" class="dd-legend">--force-with-lease</text>
       </svg>
       <figcaption>Hình 1: git merge tạo Merge Commit giữ ngữ cảnh nhánh vs git rebase tạo lịch sử tuyến tính sạch đẹp</figcaption>
     </figure>

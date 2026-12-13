@@ -24,50 +24,53 @@
 
   <section class="sd-hero">
     <div class="sd-hero-copy">
-      <span class="sd-eyebrow">Đề 02 / 08 · Double-Entry Ledger &amp; Zero Data Loss</span>
-      <h1>Hệ thống Ví điện tử &amp; Chuyển tiền (Digital Wallet)</h1>
-      <p><b>Đề bài (PDF):</b> Hãy thiết kế hệ thống ví điện tử và sổ cái giao dịch cho một ứng dụng tài chính: cho phép người dùng nạp tiền, chuyển tiền qua lại giữa các tài khoản trong hệ thống và thanh toán hóa đơn hàng ngày, đồng thời phục vụ đối soát tài chính cuối ngày.</p>
+      <span class="sd-eyebrow">Đề 02 / 08 · Double-Entry Ledger, Idempotency &amp; Zero Data Loss</span>
+      <h1>Hệ thống Ví điện tử &amp; Sổ cái Chuyển tiền (Digital Wallet)</h1>
+      <p><b>Đề bài:</b> Thiết kế hệ thống ví điện tử và sổ cái giao dịch (tương tự MoMo / ZaloPay / GrabPay): cho phép người dùng nạp tiền, chuyển tiền P2P giữa các ví nội bộ, thanh toán hóa đơn merchant hàng ngày và chạy đối soát tài chính tự động cuối ngày với sai số bằng 0.</p>
     </div>
   </section>
 
   <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
     <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
-    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
-    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; Ledger</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> Kiến trúc &amp; Luồng</a>
     <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
-    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Sự cố &amp; Đối soát</a>
   </nav>
 
   <div class="sd-kpis">
-    <div class="sd-kpi"><small>Peak Traffic</small><b>5.000 TPS</b><span>Chuyển tiền &amp; thanh toán</span></div>
-    <div class="sd-kpi"><small>Consistency</small><b>Strict ACID</b><span>Zero Data Loss · RPO = 0</span></div>
-    <div class="sd-kpi"><small>Accounting</small><b>Double-Entry</b><span>Tổng Nợ + Có luôn = 0</span></div>
-    <div class="sd-kpi"><small>Core Bottleneck</small><b>Deadlock &amp; Hot Acc</b><span>Chuyển chéo &amp; ví Merchant</span></div>
+    <div class="sd-kpi"><small>Peak Throughput</small><b>5.000 TPS</b><span>Chuyển tiền &amp; thanh toán</span></div>
+    <div class="sd-kpi"><small>Durability</small><b>Strict ACID · RPO=0</b><span>Sync Replication · Không mất tiền</span></div>
+    <div class="sd-kpi"><small>Accounting Rule</small><b>Double-Entry</b><span>Σ(DEBIT + CREDIT) == 0</span></div>
+    <div class="sd-kpi"><small>Core Challenges</small><b>Deadlock &amp; Hot Acc</b><span>Chuyển chéo &amp; ví Merchant lớn</span></div>
   </div>
 
   <!-- BƯỚC 1 -->
   <section class="sd-sec" id="s1">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Chốt phạm vi tài chính &amp; độ chính xác tuyệt đối</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Trong hệ thống tiền tệ: Tính đúng đắn (Correctness) &amp; Truy vết (Auditability) đứng trên tất cả</small></div>
     <div class="sd-prompt-box">
-      <b>Câu hỏi mẫu đặt cho Interviewer:</b> Hỗ trợ 1 loại tiền tệ (VND) hay đa tiền tệ? Giao dịch P2P có cho phép âm số dư không? Cần đối soát cuối ngày với ngân hàng ngoài không? <i>(Out of Scope: KYC, chấm điểm chống gian lận ML, cổng kết nối NAPAS chi tiết).</i>
+      <b>Câu hỏi cần đặt cho Interviewer &amp; Lý do kỹ thuật:</b><br>
+      1. <i>"Chuyển tiền chủ yếu diễn ra nội bộ giữa 2 ví trong cùng hệ thống hay liên ngân hàng ngoài?"</i> → Trọng tâm là <b>Sổ cái nội bộ (Internal Wallet &amp; Ledger)</b>; nạp/rút với ngân hàng ngoài đi qua cổng Payment Gateway bất đồng bộ.<br>
+      2. <i>"Ví có được phép thấu chi (âm số dư) không? Hỗ trợ đơn tiền tệ (VND) hay đa tiền tệ?"</i> → <b>Cấm âm số dư</b> (<code>balance &gt;= 0</code>); hỗ trợ 1 loại tiền tệ trên mỗi tài khoản ví và lưu số nguyên <code>BIGINT</code>.<br>
+      3. <i>"Yêu cầu kiểm toán &amp; đối soát (Reconciliation) như thế nào?"</i> → Mọi biến động số dư phải lưu lịch sử bất biến (Append-Only Ledger) để đối soát T+0 / cuối ngày từng đồng.
     </div>
     <div class="sd-grid-2">
       <div class="sd-card">
-        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <h4>Yêu cầu chức năng (Functional Requirements)</h4>
         <ul>
-          <li><b>1. Nạp tiền (Top-up):</b> Nạp từ ngân hàng vào ví qua trạng thái <code>PENDING → SUCCESS</code>.</li>
-          <li><b>2. Chuyển tiền nội bộ (P2P Transfer):</b> Trừ ví A, cộng ví B nguyên tử trong 1 giao dịch.</li>
-          <li><b>3. Thanh toán hóa đơn / Hoàn tiền:</b> Trừ ví user, cộng ví merchant; hoàn tiền tạo bút toán đảo.</li>
-          <li><b>4. Xem số dư &amp; Đối soát cuối ngày:</b> Truy vết mọi biến động trong sổ cái (Ledger).</li>
+          <li><b>1. Chuyển tiền nội bộ (P2P Transfer):</b> Trừ tiền ví người gửi và cộng tiền ví người nhận một cách nguyên tử (Atomic).</li>
+          <li><b>2. Nạp tiền (Top-up) &amp; Thanh toán Merchant:</b> Ghi nhận tiền từ tài khoản đối ứng ngân hàng (Suspense/Settlement Account) vào ví user hoặc từ ví user sang ví merchant.</li>
+          <li><b>3. Hoàn tiền (Refund / Reversal):</b> Tuyệt đối không sửa/xóa giao dịch cũ mà phát sinh cặp bút toán đảo ngược mới.</li>
+          <li><b>4. Truy vấn số dư, Sao kê &amp; Đối soát:</b> Xem số dư tức thì, lịch sử biến động phân trang và chạy Job đối soát nội bộ + đối soát với sao kê ngân hàng.</li>
         </ul>
       </div>
       <div class="sd-card">
-        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <h4>Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
         <ul>
-          <li><b>1. Peak Traffic:</b> 5.000 TPS chuyển tiền cao điểm; 20.000 QPS xem số dư.</li>
-          <li><b>2. Strong Consistency:</b> Tuyệt đối không âm số dư, không mất tiền, không trừ tiền 2 lần.</li>
-          <li><b>3. Latency:</b> Chuyển tiền &lt; 300ms (P99); xem số dư &lt; 100ms.</li>
-          <li><b>4. Durability:</b> RPO = 0 (Sync Multi-AZ Replication), dữ liệu sổ cái bất biến (Append-Only).</li>
+          <li><b>1. Scale:</b> 20 triệu ví hoạt động, trung bình 1.000 TPS, đỉnh giờ trưa/lễ Tết đạt <b>5.000 Write TPS</b> và <b>25.000 Read QPS</b>.</li>
+          <li><b>2. Strict Consistency &amp; Idempotency:</b> Không trừ tiền 2 lần khi app retry, không tạo tiền từ hư không, không âm số dư dưới mọi kịch bản Race Condition.</li>
+          <li><b>3. Zero Data Loss (RPO = 0):</b> DB bắt buộc đồng bộ Synchronous Standby sang AZ thứ 2 trước khi trả <code>200 OK</code> cho giao dịch tiền.</li>
+          <li><b>4. Latency:</b> Chuyển tiền P2P hoàn tất <b>&lt; 300ms (P99)</b>; xem số dư <b>&lt; 80ms</b>.</li>
         </ul>
       </div>
     </div>
@@ -75,85 +78,385 @@
 
   <!-- BƯỚC 2 -->
   <section class="sd-sec" id="s2">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Database</h2><small>Double-Entry Ledger Schema &amp; Idempotent APIs</small></div>
-    <div class="sd-card" style="margin-bottom:12px">
-      <h4>2.1. Back-of-the-envelope Estimation</h4>
-      <p>Trung bình 1.000 TPS (~86 triệu giao dịch/ngày) → mỗi giao dịch sinh 2 dòng sổ cái (~172 triệu dòng/ngày × 150B ≈ 25 GB/ngày ≈ 9 TB/năm). <b>Kết luận:</b> Cần phân vùng bảng Ledger theo tháng + lưu nóng 6 tháng, đẩy lịch sử cũ sang Cold Storage; nút thắt chính là <b>Deadlock &amp; Hot Account</b>.</p>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, API Idempotent &amp; Mô hình Hạch toán kép</h2><small>Double-Entry Bookkeeping — nguyên lý sống còn của mọi hệ thống Fintech</small></div>
+
+    <div class="sd-grid-2" style="margin-bottom:12px">
+      <div class="sd-card">
+        <h4>2.1. Back-of-the-envelope Estimation</h4>
+        <ul>
+          <li><b>Sản lượng giao dịch:</b> 1.000 TPS × 86.400s ≈ <b>86.4 triệu giao dịch/ngày</b>.</li>
+          <li><b>Số dòng sổ cái (Ledger Entries):</b> Mỗi giao dịch sinh <b>2 dòng đối ứng</b> (1 Debit + 1 Credit) → <b>~173 triệu dòng/ngày</b>.</li>
+          <li><b>Dung lượng lưu trữ:</b> 173M dòng × 160 bytes ≈ <b>28 GB/ngày</b> ≈ <b>~10 TB/năm</b>.</li>
+          <li><b>Quyết định kiến trúc từ con số:</b> 5.000 TPS hoàn toàn nằm trong khả năng của 1 cụm PostgreSQL mạnh (NVMe SSD) hoặc 4–8 Shards nếu thiết kế khóa dòng chuẩn; bảng <code>ledger_entries</code> cần <b>Partition theo tháng</b>, giữ nóng 6 tháng trên SSD và lưu trữ lạnh 7–10 năm theo luật kế toán.</li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>2.2. Ví dụ trực quan Hạch toán kép (Double-Entry)</h4>
+        <p>Giả sử User A (<code>acc_101</code>) chuyển <b>100.000đ</b> cho User B (<code>acc_205</code>) trong mã giao dịch <code>tx_9001</code>. Hệ thống luôn ghi <b>2 dòng bất biến</b> có tổng đại số bằng <code>0</code>:</p>
+        <pre class="sd-code">tx_id   | account_id | amount_signed | note
+--------+------------+---------------+-------------------
+tx_9001 | acc_101    |      -100000  | DEBIT  (A chuyển đi)
+tx_9001 | acc_205    |      +100000  | CREDIT (B nhận tiền)
+---------------------------------------------------------
+Định luật bất biến toàn hệ thống: SUM(amount_signed) == 0</pre>
+        <p><small>Ngay cả nạp tiền từ Vietcombank 500k: hệ thống ghi <code>-500k</code> vào tài khoản nội bộ <code>acc_bank_vcb_clearing</code> và <code>+500k</code> vào <code>acc_101</code> → Tổng toàn sàn luôn luôn bằng <b>0</b>!</small></p>
+      </div>
     </div>
+
     <div class="sd-table-wrap" style="margin-bottom:12px">
       <table class="sd-table">
-        <thead><tr><th>Luồng nghiệp vụ</th><th>Endpoint</th><th>Tham số chính &amp; Phản hồi</th></tr></thead>
+        <thead><tr><th>Nghiệp vụ</th><th>Endpoint &amp; Bắt buộc Header</th><th>Tham số &amp; Quy tắc xử lý an toàn</th></tr></thead>
         <tbody>
-          <tr><td>1. Chuyển tiền P2P</td><td><code>POST /api/v1/transfers</code></td><td>Header: <code>Idempotency-Key: &lt;uuid&gt;</code>. Body: <code>from_id, to_id, amount</code> (BIGINT).</td></tr>
-          <tr><td>2. Xem số dư</td><td><code>GET /api/v1/wallets/{id}/balance</code></td><td>Trả về <code>{balance, currency, updated_at}</code>.</td></tr>
-          <tr><td>3. Lịch sử giao dịch</td><td><code>GET /api/v1/wallets/{id}/ledger</code></td><td>Cursor pagination đọc từ Read Replica.</td></tr>
+          <tr>
+            <td>1. Chuyển tiền P2P</td>
+            <td><code>POST /api/v1/transfers</code><br><small><code>Idempotency-Key: &lt;uuid-v4&gt;</code></small></td>
+            <td>Body: <code>{from_account_id, to_account_id, amount: 100000, currency: "VND"}</code>. Nếu trùng key đang chạy trả <code>409</code>; nếu đã xong trả lại kết quả cũ <code>200</code>.</td>
+          </tr>
+          <tr>
+            <td>2. Hoàn tiền giao dịch</td>
+            <td><code>POST /api/v1/transfers/{tx_id}/reverse</code></td>
+            <td>Tạo <code>tx_id</code> mới tham chiếu <code>parent_tx_id</code>, đảo chiều <code>+100000</code> cho người gửi và <code>-100000</code> cho người nhận.</td>
+          </tr>
+          <tr>
+            <td>3. Xem số dư &amp; Sao kê</td>
+            <td><code>GET /api/v1/accounts/{id}/balance</code><br><code>GET /api/v1/accounts/{id}/ledger?before_id=...</code></td>
+            <td>Số dư đọc từ Primary/Sync-Replica; sao kê phân trang theo Cursor đọc từ Read Replica để giảm tải cho luồng ghi.</td>
+          </tr>
         </tbody>
       </table>
     </div>
+
     <div class="sd-grid-2">
       <div class="sd-card">
-        <h4>Bảng <code>accounts</code> &amp; <code>transactions</code></h4>
-        <pre class="sd-code">accounts(id PK, user_id, balance BIGINT CHECK(balance>=0))
-transactions(id PK, idempotency_key VARCHAR UNIQUE,
-  status ENUM('PENDING','SUCCESS','FAILED'), created_at)</pre>
+        <h4>Bảng <code>accounts</code> &amp; <code>transactions</code> (PostgreSQL ACID)</h4>
+        <pre class="sd-code">CREATE TABLE accounts (
+  id         BIGINT PRIMARY KEY,
+  owner_id   BIGINT NOT NULL,
+  type       VARCHAR(16) NOT NULL, -- USER | MERCHANT | CLEARING
+  balance    BIGINT NOT NULL DEFAULT 0 CHECK (balance >= 0),
+  version    BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE transactions (
+  id              UUID PRIMARY KEY,
+  idempotency_key VARCHAR(64) UNIQUE NOT NULL,
+  type            VARCHAR(16) NOT NULL, -- P2P | TOPUP | PAYMENT | REFUND
+  status          VARCHAR(12) NOT NULL, -- PENDING | SUCCESS | FAILED
+  amount          BIGINT NOT NULL CHECK (amount > 0),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</pre>
       </div>
       <div class="sd-card">
-        <h4>Bảng <code>ledger_entries</code> (Hạch toán kép — Append-Only)</h4>
-        <pre class="sd-code">ledger_entries(id PK, tx_id, account_id,
-  direction ENUM('DEBIT','CREDIT'), amount BIGINT)
--- Chuyển 100k A→B: ghi -100k(A) và +100k(B) → Tổng = 0</pre>
+        <h4>Bảng <code>ledger_entries</code> (Append-Only) &amp; <code>outbox_events</code></h4>
+        <pre class="sd-code">CREATE TABLE ledger_entries (
+  id            BIGSERIAL,
+  tx_id         UUID NOT NULL REFERENCES transactions(id),
+  account_id    BIGINT NOT NULL REFERENCES accounts(id),
+  amount_signed BIGINT NOT NULL, -- Âm = Debit, Dương = Credit
+  balance_after BIGINT NOT NULL, -- Chụp số dư sau giao dịch để sao kê nhanh
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (id, created_at)
+) PARTITION BY RANGE (created_at);
+-- REVOKE UPDATE, DELETE ON ledger_entries FROM app_role; (Bất biến!)</pre>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 3 -->
   <section class="sd-sec" id="s3">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Double-Entry Ledger + Transactional Outbox + Daily Reconciliation</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 300" role="img" aria-label="Kiến trúc Ví điện tử và Sổ cái">
-        <rect x="20" y="110" width="136" height="56" rx="10" class="dg-solid"/><text x="88" y="135" text-anchor="middle" class="dg-txt-inv">Mobile App</text><text x="88" y="151" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Idempotency-Key</text>
-        <rect x="198" y="110" width="166" height="56" rx="10" class="dg-accent"/><text x="281" y="134" text-anchor="middle" class="dg-txt">1. Transfer Service</text><text x="281" y="150" text-anchor="middle" class="dg-sub">Dedup · Ordered Lock</text>
-        <rect x="414" y="34" width="210" height="56" rx="10" class="dg-ok"/><text x="519" y="58" text-anchor="middle" class="dg-txt">2. Wallet DB (Primary)</text><text x="519" y="74" text-anchor="middle" class="dg-sub">accounts(balance) · CHECK &gt;= 0</text>
-        <rect x="414" y="120" width="210" height="56" rx="10" class="dg-solid"/><text x="519" y="144" text-anchor="middle" class="dg-txt-inv">3. Ledger + Outbox</text><text x="519" y="160" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Append-Only DEBIT / CREDIT</text>
-        <rect x="414" y="212" width="210" height="56" rx="10" class="dg-warn"/><text x="519" y="236" text-anchor="middle" class="dg-txt">4. Kafka (CDC)</text><text x="519" y="252" text-anchor="middle" class="dg-sub">Notify · Fraud · Analytics</text>
-        <rect x="676" y="120" width="220" height="56" rx="10" class="dg-purple"/><text x="786" y="144" text-anchor="middle" class="dg-txt">5. Reconciliation Job</text><text x="786" y="160" text-anchor="middle" class="dg-sub">Đối soát Σ(Ledger) == Balance</text>
-        <line x1="156" y1="138" x2="196" y2="138" class="dg-line-accent"/><path d="M364 128 L412 64" class="dg-line-accent"/><line x1="364" y1="146" x2="412" y2="146" class="dg-line-accent"/><line x1="519" y1="176" x2="519" y2="210" class="dg-line"/><line x1="624" y1="148" x2="674" y2="148" class="dg-line-warn"/><path d="M624 62 H786 V118" class="dg-line-warn"/>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể &amp; Giải thích luồng giao dịch</h2><small>Kết hợp Idempotency Shield, ACID Double-Entry, Transactional Outbox và Đối soát</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 388" role="img" aria-labelledby="dd-c02-arch">
+        <title id="dd-c02-arch">Kiến trúc Ví điện tử: Mobile App, API Gateway, Transfer Service, Redis Idempotency, PostgreSQL Double-Entry Ledger + Sync Standby, Kafka CDC và Reconciliation Engine</title>
+        <defs>
+          <marker id="dd-a02" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/></marker>
+          <marker id="dd-a02-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-a02-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/></marker>
+          <marker id="dd-a02-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Tier Zones -->
+        <rect x="176" y="16" width="212" height="324" rx="6" class="dd-zone"/>
+        <text x="188" y="34" class="dd-eye">TRANSACTION ENGINE</text>
+
+        <rect x="416" y="16" width="240" height="324" rx="6" class="dd-zone"/>
+        <text x="428" y="34" class="dd-eye">ACID LEDGER (RPO = 0)</text>
+
+        <rect x="684" y="16" width="220" height="324" rx="6" class="dd-zone"/>
+        <text x="696" y="34" class="dd-eye">ASYNC &amp; RECONCILIATION</text>
+
+        <!-- Orthogonal Connectors (drawn BEFORE boxes) -->
+        <!-- 1: Client -> Transfer Service -->
+        <path d="M 148 176 L 192 176" class="dd-edge-focal" marker-end="url(#dd-a02-f)"/>
+        <!-- 2: Transfer Service -> Redis Idempotency -->
+        <path d="M 282 136 L 282 120" class="dd-edge-focal" marker-end="url(#dd-a02-f)"/>
+        <!-- 3: Transfer Service -> PostgreSQL Primary -->
+        <path d="M 372 176 L 428 176" class="dd-edge-focal" marker-end="url(#dd-a02-f)"/>
+        <!-- 4: PostgreSQL Primary -> Sync Standby AZ-2 -->
+        <path d="M 536 132 L 536 116" class="dd-edge-ok" marker-end="url(#dd-a02-ok)"/>
+        <!-- 5: PostgreSQL Outbox -> Kafka CDC -->
+        <path d="M 536 224 L 536 252" class="dd-edge" marker-end="url(#dd-a02)"/>
+        <!-- 5b: Kafka -> Notification & Fraud -->
+        <path d="M 640 288 L 696 288" class="dd-edge-ok" marker-end="url(#dd-a02-ok)"/>
+        <!-- 6: PostgreSQL -> Reconciliation Engine -->
+        <path d="M 640 176 L 696 176" class="dd-edge-warn" marker-end="url(#dd-a02-w)"/>
+
+        <!-- Nodes -->
+        <!-- Client / Gateway -->
+        <rect x="16" y="136" width="132" height="80" rx="6" class="dd-node"/>
+        <rect x="28" y="148" width="60" height="16" rx="2" class="dd-tag"/>
+        <text x="58" y="159" text-anchor="middle" class="dd-eye">APP + GW</text>
+        <text x="82" y="184" text-anchor="middle" class="dd-name">Mobile / API GW</text>
+        <text x="82" y="202" text-anchor="middle" class="dd-sub">Idempotency-Key</text>
+
+        <!-- Redis Idempotency -->
+        <rect x="196" y="48" width="176" height="68" rx="6" class="dd-node"/>
+        <rect x="208" y="58" width="68" height="16" rx="2" class="dd-tag"/>
+        <text x="242" y="69" text-anchor="middle" class="dd-eye">DEDUP LOCK</text>
+        <text x="284" y="90" text-anchor="middle" class="dd-name">Redis Idempotency</text>
+        <text x="284" y="106" text-anchor="middle" class="dd-sub">SET idem:{k} NX EX 86400</text>
+
+        <!-- Transfer Service (Focal 1) -->
+        <rect x="196" y="136" width="176" height="88" rx="6" class="dd-node-focal"/>
+        <rect x="208" y="148" width="64" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="240" y="159" text-anchor="middle" class="dd-eye-inv">CORE SVC</text>
+        <text x="284" y="184" text-anchor="middle" class="dd-name-focal">Transfer Service</text>
+        <text x="284" y="200" text-anchor="middle" class="dd-sub-ink">Ordered Lock (min→max)</text>
+        <text x="284" y="214" text-anchor="middle" class="dd-sub">Double-Entry Builder</text>
+
+        <!-- Bank Gateway Adapter -->
+        <rect x="196" y="252" width="176" height="72" rx="6" class="dd-node-ext"/>
+        <text x="284" y="284" text-anchor="middle" class="dd-name">Bank / NAPAS Adapter</text>
+        <text x="284" y="302" text-anchor="middle" class="dd-sub">Top-up &amp; Settlement File</text>
+
+        <!-- Sync Standby DB -->
+        <rect x="432" y="48" width="208" height="64" rx="6" class="dd-node"/>
+        <rect x="444" y="58" width="76" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="482" y="69" text-anchor="middle" class="dd-eye-ok">SYNC STANDBY</text>
+        <text x="536" y="90" text-anchor="middle" class="dd-name">Standby DB (AZ-2)</text>
+        <text x="536" y="104" text-anchor="middle" class="dd-sub-ok">Sync WAL Commit (RPO=0)</text>
+
+        <!-- PostgreSQL Ledger Primary (Focal 2) -->
+        <rect x="432" y="132" width="208" height="92" rx="6" class="dd-node-focal"/>
+        <rect x="444" y="144" width="84" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="486" y="155" text-anchor="middle" class="dd-eye-inv">ACID PRIMARY</text>
+        <text x="536" y="178" text-anchor="middle" class="dd-name-focal">Wallet &amp; Ledger DB</text>
+        <text x="536" y="196" text-anchor="middle" class="dd-sub-ink">accounts · transactions</text>
+        <text x="536" y="212" text-anchor="middle" class="dd-sub-ink">ledger_entries · outbox</text>
+
+        <!-- Kafka CDC -->
+        <rect x="432" y="256" width="208" height="68" rx="6" class="dd-node-store"/>
+        <text x="536" y="286" text-anchor="middle" class="dd-name">Debezium CDC → Kafka</text>
+        <text x="536" y="304" text-anchor="middle" class="dd-sub">Đọc WAL từ bảng outbox</text>
+
+        <!-- Reconciliation Engine -->
+        <rect x="700" y="136" width="192" height="84" rx="6" class="dd-node-warn"/>
+        <rect x="712" y="148" width="68" height="16" rx="2" class="dd-tag-warn"/>
+        <text x="746" y="159" text-anchor="middle" class="dd-eye-warn">AUDIT T+0</text>
+        <text x="796" y="184" text-anchor="middle" class="dd-name">Reconciliation Job</text>
+        <text x="796" y="200" text-anchor="middle" class="dd-sub">Σ(Ledger) == Balance</text>
+        <text x="796" y="214" text-anchor="middle" class="dd-sub">Đối chiếu sao kê Bank</text>
+
+        <!-- Notification & Fraud -->
+        <rect x="700" y="256" width="192" height="68" rx="6" class="dd-node"/>
+        <text x="796" y="286" text-anchor="middle" class="dd-name">Notify &amp; Fraud Analytics</text>
+        <text x="796" y="304" text-anchor="middle" class="dd-sub">Biến động số dư · Cảnh báo</text>
+
+        <!-- Step Badges -->
+        <circle cx="170" cy="176" r="9" class="dd-step"/><text x="170" y="179" text-anchor="middle" class="dd-step-txt">1</text>
+        <circle cx="282" cy="126" r="9" class="dd-step"/><text x="282" y="129" text-anchor="middle" class="dd-step-txt">2</text>
+        <circle cx="400" cy="176" r="9" class="dd-step"/><text x="400" y="179" text-anchor="middle" class="dd-step-txt">3</text>
+        <circle cx="536" cy="124" r="9" class="dd-step-ok"/><text x="536" y="127" text-anchor="middle" class="dd-step-txt">4</text>
+        <circle cx="536" cy="240" r="9" class="dd-step"/><text x="536" y="243" text-anchor="middle" class="dd-step-txt">5</text>
+        <circle cx="668" cy="176" r="9" class="dd-step-warn"/><text x="668" y="179" text-anchor="middle" class="dd-step-txt">6</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="16" y1="354" x2="904" y2="354" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="16" y="364" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="34" y="374" class="dd-legend">Luồng giao dịch ACID đồng bộ (Steps 1–4)</text>
+        <line x1="278" y1="370" x2="302" y2="370" class="dd-edge-ok"/>
+        <text x="310" y="374" class="dd-legend">Sync WAL Replication &amp; Push biến động số dư</text>
+        <line x1="564" y1="370" x2="588" y2="370" class="dd-edge-warn"/>
+        <text x="596" y="374" class="dd-legend">Đối soát độc lập liên tục</text>
+        <text x="904" y="374" text-anchor="end" class="dd-legend">BIGINT Only · No Float</text>
       </svg>
-      <figcaption>Hình 1: Kiến trúc Ví điện tử dùng Double-Entry Ledger bất biến, Transactional Outbox và đối soát cuối ngày.</figcaption>
+      <figcaption>Hình 1: Kiến trúc Ví điện tử chuẩn Fintech — gộp cập nhật số dư, 2 dòng sổ cái bất biến và sự kiện Outbox trong cùng 1 ACID Transaction.</figcaption>
     </figure>
+
+    <div class="sd-walkthrough">
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Luồng Chuyển tiền P2P Đồng bộ (ACID)</h4><span class="sd-flow-tag">Bước 1 – 4</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum">1</span><div><b>Gửi lệnh kèm Idempotency-Key:</b> App sinh <code>UUID</code> duy nhất trước khi mở kết nối. Dù rớt mạng 4G và retry 3 lần, cả 3 request đều mang chung 1 mã khóa này.</div></li>
+          <li><span class="sd-snum">2</span><div><b>Chặn trùng tức thì trên Redis:</b> Transfer Service đặt cờ <code>SET idem:{key} PROCESSING NX EX 30</code>. Nếu đã hoàn tất trước đó, trả ngay biên lai JSON cũ mà không chạm vào DB.</div></li>
+          <li><span class="sd-snum">3</span><div><b>1 ACID Transaction ghi 4 bảng:</b> Sắp xếp ID ví theo thứ tự tăng dần để khóa dòng (<code>FOR UPDATE</code>) → kiểm tra <code>balance &gt;= amount</code> → ghi <code>transactions</code> → trừ ví A, cộng ví B trong <code>accounts</code> → chèn <b>2 dòng đối ứng</b> vào <code>ledger_entries</code> → chèn 1 sự kiện vào <code>outbox_events</code>.</div></li>
+          <li><span class="sd-snum ok">4</span><div><b>Synchronous Replication (RPO = 0):</b> Primary DB chỉ báo <code>COMMIT</code> thành công sau khi WAL log đã được ghi bền sang cả <b>Standby DB ở AZ-2</b>, đảm bảo cháy 1 Data Center vẫn không mất 1 đồng.</div></li>
+        </ul>
+      </div>
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Luồng Bất đồng bộ &amp; Đối soát tài chính</h4><span class="sd-flow-tag warn">Bước 5 – 6</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum">5</span><div><b>Transactional Outbox → Kafka:</b> Debezium đọc WAL của bảng <code>outbox_events</code> đẩy sang Kafka. Nhờ vậy tránh tuyệt đối lỗi <i>Dual-Write</i> (đã trừ tiền DB nhưng sập nguồn trước khi kịp bắn tin nhắn biến động số dư).</div></li>
+          <li><span class="sd-snum warn">6</span><div><b>Đối soát 2 tầng (Internal &amp; External Reconciliation):</b><br>
+            • <i>Nội bộ (mỗi 15 phút trên Replica):</i> Kiểm tra <code>SUM(ledger_entries) == 0</code> và đối chiếu tổng sổ cái từng ví khớp 100% với <code>accounts.balance</code>.<br>
+            • <i>Cuối ngày (T+1 với Ngân hàng):</i> Đọc file CSV/MT940 từ ngân hàng/NAPAS so khớp từng giao dịch nạp/rút; phát hiện lệch sẽ gom vào bảng <code>discrepancies</code> cảnh báo P0 cho đội vận hành tài chính.</div></li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <!-- BƯỚC 4 -->
   <section class="sd-sec" id="s4">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Chống Deadlock, Hot Account &amp; Trade-offs</h2><small>Ordered Locking &amp; Hạch toán kép</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 118" role="img" aria-label="Chống Deadlock bằng Ordered Locking">
-        <rect x="24" y="20" width="250" height="76" rx="10" class="dg-danger"/><text x="149" y="45" text-anchor="middle" class="dg-txt">Nguy cơ Deadlock</text><text x="149" y="64" text-anchor="middle" class="dg-sub">Tx1: Lock(A) → chờ Lock(B)</text><text x="149" y="80" text-anchor="middle" class="dg-sub">Tx2: Lock(B) → chờ Lock(A)</text>
-        <line x1="274" y1="58" x2="340" y2="58" class="dg-line-accent"/><text x="307" y="49" text-anchor="middle" class="dg-mono">FIX</text>
-        <rect x="342" y="20" width="554" height="76" rx="10" class="dg-ok"/><text x="619" y="45" text-anchor="middle" class="dg-txt">Ordered Locking (Luôn khóa theo account_id tăng dần)</text><text x="619" y="64" text-anchor="middle" class="dg-mono">SELECT * FROM accounts WHERE id IN (min(A,B), max(A,B)) ORDER BY id FOR UPDATE</text><text x="619" y="81" text-anchor="middle" class="dg-sub">Triệt tiêu hoàn toàn chu trình chờ vòng khi A và B chuyển tiền cho nhau cùng lúc</text>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Triệt tiêu Deadlock, Xử lý Hot Account &amp; Trade-offs</h2><small>2 bài toán kinh điển phân định Mid-level và Senior trong phỏng vấn Fintech</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 248" role="img" aria-labelledby="dd-c02-deep">
+        <title id="dd-c02-deep">So sánh lỗi Deadlock khi khóa theo thứ tự người gửi và giải pháp Ordered Locking khóa theo account_id tăng dần</title>
+        <defs>
+          <marker id="dd-d02" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/></marker>
+          <marker id="dd-d02-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-d02-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Left Zone: Deadlock -->
+        <rect x="20" y="16" width="340" height="184" rx="6" class="dd-zone"/>
+        <rect x="32" y="28" width="96" height="16" rx="2" class="dd-tag-warn"/>
+        <text x="80" y="39" text-anchor="middle" class="dd-eye-warn">SAI · DEADLOCK</text>
+        <text x="140" y="40" class="dd-name">Khóa theo thứ tự Sender → Receiver</text>
+
+        <!-- Right Zone: Ordered Locking -->
+        <rect x="384" y="16" width="516" height="184" rx="6" class="dd-zone"/>
+        <rect x="396" y="28" width="112" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="452" y="39" text-anchor="middle" class="dd-eye-inv">CHUẨN · NO DEADLOCK</text>
+        <text x="520" y="40" class="dd-name-focal">Ordered Locking (Luôn khóa ID nhỏ trước)</text>
+
+        <!-- Connectors (drawn BEFORE boxes) -->
+        <!-- Left Deadlock cycle -->
+        <path d="M 164 92 L 216 92" class="dd-edge-warn" marker-end="url(#dd-d02-w)"/>
+        <path d="M 216 144 L 164 144" class="dd-edge-warn" marker-end="url(#dd-d02-w)"/>
+
+        <!-- Right Ordered Locking linear pipeline -->
+        <path d="M 528 116 L 560 116" class="dd-edge-focal" marker-end="url(#dd-d02-f)"/>
+        <path d="M 708 116 L 740 116" class="dd-edge-focal" marker-end="url(#dd-d02-f)"/>
+
+        <!-- Left Boxes -->
+        <rect x="36" y="68" width="128" height="44" rx="6" class="dd-node-warn"/>
+        <text x="100" y="88" text-anchor="middle" class="dd-name">Tx1 (101 → 205)</text>
+        <text x="100" y="104" text-anchor="middle" class="dd-sub">Giữ Lock(101)</text>
+
+        <rect x="220" y="68" width="124" height="44" rx="6" class="dd-node"/>
+        <text x="282" y="88" text-anchor="middle" class="dd-sub-warn">Chờ Lock(205)...</text>
+        <text x="282" y="104" text-anchor="middle" class="dd-sub">Bị Tx2 giữ!</text>
+
+        <rect x="220" y="124" width="124" height="44" rx="6" class="dd-node-warn"/>
+        <text x="282" y="144" text-anchor="middle" class="dd-name">Tx2 (205 → 101)</text>
+        <text x="282" y="160" text-anchor="middle" class="dd-sub">Giữ Lock(205)</text>
+
+        <rect x="36" y="124" width="128" height="44" rx="6" class="dd-node"/>
+        <text x="100" y="144" text-anchor="middle" class="dd-sub-warn">Chờ Lock(101)...</text>
+        <text x="100" y="160" text-anchor="middle" class="dd-sub">Vòng lặp khóa chết!</text>
+
+        <!-- Right Boxes -->
+        <rect x="400" y="80" width="128" height="72" rx="6" class="dd-node"/>
+        <text x="464" y="106" text-anchor="middle" class="dd-name">1. Sort IDs</text>
+        <text x="464" y="124" text-anchor="middle" class="dd-sub-ink">first = 101</text>
+        <text x="464" y="140" text-anchor="middle" class="dd-sub-ink">second = 205</text>
+
+        <rect x="564" y="80" width="144" height="72" rx="6" class="dd-node-focal"/>
+        <text x="636" y="106" text-anchor="middle" class="dd-name-focal">2. Lock Tuần tự</text>
+        <text x="636" y="124" text-anchor="middle" class="dd-sub-ink">ORDER BY id ASC</text>
+        <text x="636" y="140" text-anchor="middle" class="dd-sub-ink">FOR UPDATE</text>
+
+        <rect x="744" y="80" width="140" height="72" rx="6" class="dd-node-store"/>
+        <text x="814" y="106" text-anchor="middle" class="dd-name">3. Ghi 2 Ledger</text>
+        <text x="814" y="124" text-anchor="middle" class="dd-sub-ok">-100k / +100k</text>
+        <text x="814" y="140" text-anchor="middle" class="dd-sub">COMMIT an toàn</text>
+
+        <text x="642" y="182" text-anchor="middle" class="dd-sub">Cả Tx1 lẫn Tx2 đều xin khóa 101 trước rồi mới tới 205 → Tx2 xếp hàng tuần tự, 0% Deadlock!</text>
+
+        <!-- Legend -->
+        <line x1="20" y1="216" x2="900" y2="216" stroke="var(--dd-rule)" stroke-width="1"/>
+        <text x="20" y="234" class="dd-legend">Quy tắc toán học: Phá điều kiện Circular Wait của Coffman bằng thứ tự toàn phần (Total Ordering) trên account_id</text>
+        <text x="900" y="234" text-anchor="end" class="dd-legend">Zero Deadlock</text>
       </svg>
-      <figcaption>Hình 2: Kỹ thuật Ordered Locking chống Deadlock trong chuyển tiền P2P.</figcaption>
+      <figcaption>Hình 2: Cơ chế Ordered Locking triệt tiêu hoàn toàn Deadlock khi hai người dùng chuyển tiền chéo cho nhau cùng một mili-giây.</figcaption>
     </figure>
+
+    <div class="sd-deep-grid">
+      <div class="sd-deep-card">
+        <h4>1. Câu lệnh SQL Chuyển tiền chuẩn Production <span class="sd-flow-tag">Ordered Lock</span></h4>
+        <p>Luôn khóa cả 2 tài khoản trong 1 câu truy vấn có <code>ORDER BY id ASC</code> trước khi kiểm tra số dư:</p>
+        <pre class="sd-code">BEGIN;
+-- 1. Khóa theo thứ tự ID tăng dần (chống Deadlock 100%)
+SELECT id, balance FROM accounts
+WHERE id IN (101, 205) ORDER BY id ASC FOR UPDATE;
+
+-- 2. Kiểm tra ví gửi 101 đủ tiền, trừ &amp; cộng nguyên tử
+UPDATE accounts SET balance = balance - 100000 WHERE id = 101;
+UPDATE accounts SET balance = balance + 100000 WHERE id = 205;
+
+-- 3. Ghi cặp bút toán kép + sự kiện Outbox rồi COMMIT
+INSERT INTO ledger_entries (tx_id, account_id, amount_signed, ...)
+VALUES ($tx, 101, -100000, ...), ($tx, 205, +100000, ...);
+INSERT INTO outbox_events (...) VALUES (...);
+COMMIT;</pre>
+      </div>
+
+      <div class="sd-deep-card">
+        <h4>2. Giải quyết Hot Account (10.000 người trả tiền Điện EVN) <span class="sd-flow-tag ok">Sub-Accounts</span></h4>
+        <p><b>Vấn đề:</b> Khi hàng vạn người cùng thanh toán cho 1 ví Merchant siêu lớn (EVN / Shopee), dòng <code>accounts(id = merchant_evn)</code> bị khóa nối đuôi nhau làm thông lượng tụt xuống ~300–500 TPS.</p>
+        <ul>
+          <li><b>Cách 1 — Account Striping (Chia N ví con):</b> Tách ví nhận tiền của Merchant lớn thành <b>64 sub-accounts</b> (<code>evn_sub_00..63</code>). Khi nhận tiền, hash <code>tx_id % 64</code> cộng vào 1 ví con bất kỳ → tăng thông lượng ghi lên <b>64 lần</b>! Vì ví Merchant chỉ nhận tiền (Credit-only) trong ngày nên không lo âm số dư; cuối giờ gom về ví chính.</li>
+          <li><b>Cách 2 — Deferred Settlement:</b> Trừ tiền ví User ngay lập tức, ghi vào Ledger của Merchant và tổng hợp cộng số dư Merchant theo lô mỗi 1–5 giây.</li>
+        </ul>
+      </div>
+    </div>
+
     <div class="sd-tradeoff">
       <div class="sd-opt">
-        <div class="sd-opt-hd"><b>Phương án A: Chỉ cập nhật cột balance</b><span class="sd-opt-tag">Rủi ro</span></div>
-        <p>Đơn giản nhưng khi xảy ra tranh chấp hoặc lỗi mạng không thể truy vết tiền đi đâu, không đối soát được cuối ngày.</p>
+        <div class="sd-opt-hd"><b>Phương án A: Event Sourcing thuần (Không lưu cột balance)</b><span class="sd-opt-tag">Chậm khi đọc</span></div>
+        <p>Mỗi lần kiểm tra số dư phải tính <code>SUM(amount_signed)</code> từ đầu hoặc từ snapshot gần nhất — phức tạp và tốn CPU khi một ví có hàng trăm nghìn giao dịch.</p>
       </div>
       <div class="sd-opt pick">
-        <div class="sd-opt-hd"><b>Phương án B: Balance Snapshot + Double-Entry Ledger</b><span class="sd-opt-tag">Chuẩn Fintech</span></div>
-        <p>Đọc số dư tức thì từ <code>accounts.balance</code> và ghi 2 dòng bất biến vào <code>ledger_entries</code> trong cùng ACID transaction.</p>
+        <div class="sd-opt-hd"><b>Phương án B: Materialized Balance + Immutable Double-Entry Ledger</b><span class="sd-opt-tag">Chuẩn Ngân hàng số</span></div>
+        <p>Cập nhật trực tiếp <code>accounts.balance</code> để đọc/kiểm tra số dư trong O(1) (&lt; 2ms), đồng thời ghi <code>ledger_entries</code> bất biến trong cùng Transaction để đối soát chéo 100%.</p>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 5 -->
   <section class="sd-sec" id="s5">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Monitoring &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Xử lý Sự cố Giao dịch treo, Sharding &amp; Monitoring</h2><small>Cách xử lý khi giao dịch liên ngân hàng bị Timeout (Trạng thái không xác định)</small></div>
+
+    <div class="sd-table-wrap" style="margin-bottom:14px">
+      <table class="sd-table">
+        <thead><tr><th>Kịch bản sự cố (Failure Mode)</th><th>Rủi ro tài chính</th><th>Quy trình xử lý chuẩn Fintech</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1. Gọi sang Ngân hàng nạp/rút tiền bị <b>Timeout</b></td>
+            <td>Không biết bên Ngân hàng đã trừ/chuyển tiền thật chưa!</td>
+            <td><b>Tuyệt đối KHÔNG tự động Rollback hay Retry mù quáng!</b> Giữ giao dịch ở trạng thái <code>PENDING / UNKNOWN</code> (tiền vẫn đóng băng ở tài khoản treo <code>escrow/clearing</code>), sau đó Worker gọi API <b>Query Transaction Status</b> của ngân hàng theo chu kỳ (30s, 2m, 10m) hoặc chốt ở kỳ đối soát T+1.</td>
+          </tr>
+          <tr>
+            <td>2. Sharding DB khi vượt 50.000 TPS (2 ví nằm khác Shard)</td>
+            <td>Mất ACID cục bộ giữa Shard của User A và Shard của User B.</td>
+            <td>Tránh 2PC (chậm, khóa lâu); dùng <b>Saga Orchestration với Outbox</b>: Bước 1 trừ tiền ví A ở Shard 1 (chắc chắn đủ số dư) → Bước 2 qua Kafka cộng tiền ví B ở Shard 2 (bước cộng tiền luôn thành công, nếu lỗi tạm thì retry tới khi xong; nếu ví B bị khóa pháp lý thì chạy giao dịch bù hoàn tiền lại ví A).</td>
+          </tr>
+          <tr>
+            <td>3. Lệch số dư phát hiện bởi Reconciliation Job</td>
+            <td>Lỗi bug phần mềm hoặc sửa tay DB trái phép.</td>
+            <td>Tự động đóng băng riêng tài khoản bị lệch (<code>FROZEN</code>), bắn PagerDuty P0 ngay lập tức và dùng cột <code>balance_after</code> trên <code>ledger_entries</code> để khoanh vùng chính xác giao dịch gây lệch trong vài giây.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <ul class="sd-checklist">
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Kiểu dữ liệu tiền:</b> Dùng <code>BIGINT</code> (đơn vị nhỏ nhất), tuyệt đối cấm <code>FLOAT/DOUBLE</code>.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Hot Account (Merchant lớn):</b> Tách N sub-account hoặc ghi Ledger trước rồi Batch Settlement.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Hoàn tiền (Refund):</b> Không xóa dòng cũ — tạo cặp bút toán đảo ngược mới (Reversal Entry).</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Đối soát tự động:</b> Alert khẩn cấp (P0) ngay khi <code>SUM(ledger_entries) != accounts.balance</code>.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Kiểu dữ liệu tiền tệ:</b> Luôn lưu số nguyên <code>BIGINT</code> theo đơn vị nhỏ nhất (đồng hoặc cent), <b>cấm tuyệt đối</b> <code>FLOAT / DOUBLE</code> vì sai số dấu phẩy động IEEE-754.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Phân quyền DB chặt chẽ:</b> Tài khoản kết nối của ứng dụng chỉ có quyền <code>SELECT, INSERT</code> trên bảng <code>ledger_entries</code> — không ai có quyền <code>UPDATE / DELETE</code> dòng sổ cái.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Tamper-Evident Audit (Nâng cao):</b> Có thể nối chuỗi băm <code>entry_hash = SHA256(prev_hash + tx_payload)</code> theo từng tài khoản để phát hiện mọi can thiệp trái phép ở tầng đĩa.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Golden Metrics:</b> Tỷ lệ giao dịch <code>PENDING &gt; 60s</code>, độ trễ Replication Primary→Standby, và biến <code>global_ledger_sum</code> (phải luôn bằng <code>0</code>).</span></li>
     </ul>
   </section>
 

@@ -210,44 +210,64 @@ var good = await db.Users.AsNoTracking().Where(u => u.IsActive).Take(10).ToListA
           <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> Thay vì mỗi nhân viên tự mua máy in riêng (<code>new Printer()</code>), công ty (DI Container) chuẩn bị sẵn và phát cho khi cần. Tùy loại đồ dùng mà tuổi thọ khác nhau: <b>Singleton</b> (dùng chung cả công ty), <b>Scoped</b> (phát riêng cho mỗi lượt khách vào), <b>Transient</b> (xài 1 lần rồi bỏ).</div>
 
           <figure class="sd-figure">
-            <svg class="sd-diagram" viewBox="0 0 760 205" role="img" aria-label="So sánh 3 vòng đời DI trong ASP.NET Core: Singleton, Scoped và Transient">
-              <!-- Singleton -->
-              <rect x="20" y="20" width="225" height="165" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-              <text x="132" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">Singleton</text>
-              <rect x="42" y="64" width="180" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-              <text x="132" y="84" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">1 Instance duy nhất</text>
-              <text x="132" y="100" text-anchor="middle" font-size="10" fill="var(--muted)">Suốt vòng đời ứng dụng</text>
-              <text x="132" y="135" text-anchor="middle" font-size="10.5" fill="var(--ink)">Dùng cho: Cache, Config,</text>
-              <text x="132" y="151" text-anchor="middle" font-size="10.5" fill="var(--ink)">Redis Multiplexer, Logger</text>
-              <text x="132" y="172" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--warn)">Phải Thread-safe!</text>
+            <svg class="sd-diagram" viewBox="0 0 760 228" role="img" aria-labelledby="dd-di-title">
+              <title id="dd-di-title">3 vòng đời Dependency Injection trong ASP.NET Core: Singleton, Scoped và Transient</title>
 
-              <!-- Scoped -->
-              <rect x="267" y="20" width="225" height="165" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-              <text x="380" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">Scoped</text>
-              <rect x="289" y="64" width="84" height="44" rx="8" fill="var(--surface-2)" stroke="var(--ok)"/>
-              <text x="331" y="84" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Req #1</text>
-              <text x="331" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted)">Instance A</text>
-              <rect x="385" y="64" width="84" height="44" rx="8" fill="var(--surface-2)" stroke="var(--ok)"/>
-              <text x="427" y="84" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Req #2</text>
-              <text x="427" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted)">Instance B</text>
-              <text x="380" y="135" text-anchor="middle" font-size="10.5" fill="var(--ink)">Dùng cho: EF DbContext,</text>
-              <text x="380" y="151" text-anchor="middle" font-size="10.5" fill="var(--ink)">Unit of Work, CurrentUser</text>
-              <text x="380" y="172" text-anchor="middle" font-size="9.5" fill="var(--ok)">1 Instance / mỗi HTTP Request</text>
+              <!-- 1. Singleton (Focal) -->
+              <rect x="16" y="16" width="232" height="168" rx="6" class="dd-mask"/>
+              <rect x="16" y="16" width="232" height="168" rx="6" class="dd-node-focal"/>
+              <rect x="28" y="28" width="76" height="16" rx="2" class="dd-tag-focal"/>
+              <text x="66" y="39" text-anchor="middle" class="dd-eye-inv">APP LIFETIME</text>
+              <text x="28" y="64" class="dd-name-focal">Singleton</text>
+              <rect x="28" y="76" width="208" height="40" rx="4" class="dd-node"/>
+              <text x="132" y="93" text-anchor="middle" class="dd-sub-ink">1 Instance duy nhất</text>
+              <text x="132" y="108" text-anchor="middle" class="dd-sub">Dùng chung toàn bộ App</text>
+              <text x="28" y="136" class="dd-sub">Cache · Config · Redis · Logger</text>
+              <text x="28" y="156" class="dd-sub-warn">! Phải Thread-safe</text>
+              <text x="28" y="172" class="dd-sub">! Cấm inject Scoped vào</text>
 
-              <!-- Transient -->
-              <rect x="515" y="20" width="225" height="165" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="627" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Transient</text>
-              <rect x="535" y="64" width="54" height="44" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="562" y="90" text-anchor="middle" font-size="10" fill="var(--ink)">New 1</text>
-              <rect x="600" y="64" width="54" height="44" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="627" y="90" text-anchor="middle" font-size="10" fill="var(--ink)">New 2</text>
-              <rect x="665" y="64" width="54" height="44" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="692" y="90" text-anchor="middle" font-size="10" fill="var(--ink)">New 3</text>
-              <text x="627" y="135" text-anchor="middle" font-size="10.5" fill="var(--ink)">Dùng cho: Service nhẹ,</text>
-              <text x="627" y="151" text-anchor="middle" font-size="10.5" fill="var(--ink)">Stateless Helper, Validator</text>
-              <text x="627" y="172" text-anchor="middle" font-size="9.5" fill="var(--muted)">Tạo mới mỗi lần inject</text>
+              <!-- 2. Scoped (Store/Request) -->
+              <rect x="264" y="16" width="232" height="168" rx="6" class="dd-mask"/>
+              <rect x="264" y="16" width="232" height="168" rx="6" class="dd-node-store"/>
+              <rect x="276" y="28" width="76" height="16" rx="2" class="dd-tag-ok"/>
+              <text x="314" y="39" text-anchor="middle" class="dd-eye-ok">PER REQUEST</text>
+              <text x="276" y="64" class="dd-name">Scoped</text>
+              <rect x="276" y="76" width="100" height="40" rx="4" class="dd-node"/>
+              <text x="326" y="93" text-anchor="middle" class="dd-sub-ink">Req #1</text>
+              <text x="326" y="108" text-anchor="middle" class="dd-sub">Instance A</text>
+              <rect x="384" y="76" width="100" height="40" rx="4" class="dd-node"/>
+              <text x="434" y="93" text-anchor="middle" class="dd-sub-ink">Req #2</text>
+              <text x="434" y="108" text-anchor="middle" class="dd-sub">Instance B</text>
+              <text x="276" y="136" class="dd-sub">EF DbContext · Unit of Work</text>
+              <text x="276" y="156" class="dd-sub-ok">✓ 1 Instance / mỗi HTTP Req</text>
+              <text x="276" y="172" class="dd-sub">Tự Dispose khi kết thúc Req</text>
+
+              <!-- 3. Transient (Standard) -->
+              <rect x="512" y="16" width="232" height="168" rx="6" class="dd-mask"/>
+              <rect x="512" y="16" width="232" height="168" rx="6" class="dd-node"/>
+              <rect x="524" y="28" width="76" height="16" rx="2" class="dd-tag"/>
+              <text x="562" y="39" text-anchor="middle" class="dd-eye">PER INJECT</text>
+              <text x="524" y="64" class="dd-name">Transient</text>
+              <rect x="524" y="76" width="64" height="40" rx="4" class="dd-node"/>
+              <text x="556" y="100" text-anchor="middle" class="dd-sub-ink">New #1</text>
+              <rect x="596" y="76" width="64" height="40" rx="4" class="dd-node"/>
+              <text x="628" y="100" text-anchor="middle" class="dd-sub-ink">New #2</text>
+              <rect x="668" y="76" width="64" height="40" rx="4" class="dd-node"/>
+              <text x="700" y="100" text-anchor="middle" class="dd-sub-ink">New #3</text>
+              <text x="524" y="136" class="dd-sub">Validator · Stateless Helper</text>
+              <text x="524" y="156" class="dd-sub">Khởi tạo mới mỗi lần yêu cầu</text>
+              <text x="524" y="172" class="dd-sub">Nhẹ, không giữ trạng thái</text>
+
+              <!-- Legend Strip -->
+              <line x1="16" y1="204" x2="744" y2="204" stroke="var(--dd-rule)" stroke-width="1"/>
+              <rect x="16" y="212" width="10" height="10" rx="2" class="dd-node-focal"/>
+              <text x="32" y="220" class="dd-legend">Focal (Singleton · cẩn thận Captive Dependency)</text>
+              <rect x="316" y="212" width="10" height="10" rx="2" class="dd-node-store"/>
+              <text x="332" y="220" class="dd-legend">Request Scope (DbContext mặc định)</text>
+              <rect x="556" y="212" width="10" height="10" rx="2" class="dd-node"/>
+              <text x="572" y="220" class="dd-legend">Stateless (Transient)</text>
             </svg>
-            <figcaption>Hình 1: 3 vòng đời Dependency Injection trong ASP.NET Core</figcaption>
+            <figcaption>Hình 1: 3 vòng đời Dependency Injection trong ASP.NET Core (4px grid · Editorial)</figcaption>
           </figure>
 
           <div class="qa-avoid"><b>Bẫy Captive Dependency (Hay bị hỏi xoáy!):</b> Tuyệt đối <b>KHÔNG inject Scoped service (như DbContext) vào Singleton service</b> — vì Scoped sẽ bị "giam" sống mãi như Singleton gây lỗi concurrency và memory leak. Muốn dùng trong Singleton/BackgroundService, hãy inject <code>IServiceScopeFactory</code> rồi tự tạo <code>CreateScope()</code>.</div>

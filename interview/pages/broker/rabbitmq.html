@@ -39,47 +39,87 @@
     </div>
 
     <figure class="sd-figure">
-      <svg class="sd-diagram" viewBox="0 0 760 205" role="img" aria-label="Kiến trúc RabbitMQ: Producer -> Exchange (Direct/Topic/Fanout) -> Bindings -> Queues -> Consumers">
+      <svg class="sd-diagram" viewBox="0 0 760 248" role="img" aria-labelledby="dd-rmq-title">
+        <title id="dd-rmq-title">Kiến trúc RabbitMQ AMQP: Producer gửi tới Exchange định tuyến qua Bindings vào Queues, DLQ và Consumers</title>
         <defs>
-          <marker id="arr-rmq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          <marker id="dd-arr-rmq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
           </marker>
-          <marker id="arr-rmq-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
+          <marker id="dd-arr-rmq-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
+          </marker>
+          <marker id="dd-arr-rmq-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/>
           </marker>
         </defs>
-        <rect x="18" y="66" width="122" height="72" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-        <text x="79" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Producer</text>
-        <text x="79" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">routingKey: order.paid</text>
 
-        <rect x="186" y="52" width="160" height="100" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-        <text x="266" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Exchange</text>
-        <text x="266" y="100" text-anchor="middle" font-size="10" fill="var(--ink)">Direct · Topic</text>
-        <text x="266" y="116" text-anchor="middle" font-size="10" fill="var(--ink)">Fanout · Headers</text>
-        <text x="266" y="136" text-anchor="middle" font-size="9.5" fill="var(--muted)">Không lưu tin — chỉ định tuyến</text>
+        <!-- Orthogonal Connectors (drawn BEFORE nodes) -->
+        <!-- Producer -> Exchange -->
+        <path d="M 148 104 L 184 104" class="dd-edge-focal" marker-end="url(#dd-arr-rmq-f)"/>
 
-        <rect x="422" y="24" width="144" height="46" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-        <text x="494" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Email Queue</text>
-        <text x="494" y="60" text-anchor="middle" font-size="9.5" fill="var(--muted)">bind: order.*</text>
+        <!-- Exchange -> Email Queue (y=48) & Billing Queue (y=104) via bus at x=384 -->
+        <path d="M 352 104 L 384 104 L 384 56 Q 384 48 392 48 L 416 48" class="dd-edge-focal" marker-end="url(#dd-arr-rmq-f)"/>
+        <path d="M 352 104 L 416 104" class="dd-edge-focal" marker-end="url(#dd-arr-rmq-f)"/>
 
-        <rect x="422" y="82" width="144" height="46" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-        <text x="494" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Billing Queue</text>
-        <text x="494" y="118" text-anchor="middle" font-size="9.5" fill="var(--muted)">bind: order.paid</text>
+        <!-- Billing Queue -> DLQ (Nack / TTL expired) -->
+        <path d="M 492 128 L 492 144" class="dd-edge-dash" marker-end="url(#dd-arr-rmq)"/>
 
-        <rect x="422" y="140" width="144" height="46" rx="9" fill="var(--surface-2)" stroke="var(--warn)" stroke-dasharray="3 2"/>
-        <text x="494" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="var(--warn)">Dead-Letter (DLQ)</text>
-        <text x="494" y="176" text-anchor="middle" font-size="9.5" fill="var(--muted)">Nack / TTL expired</text>
+        <!-- Queues -> Consumers via bus at x=588 -->
+        <path d="M 564 48 L 584 48 Q 592 48 592 56 L 592 76 L 608 76" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-rmq-ok)"/>
+        <path d="M 564 104 L 584 104 Q 592 104 592 96 L 592 92 L 608 92" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-rmq-ok)"/>
 
-        <rect x="616" y="34" width="126" height="84" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-        <text x="679" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">Consumers</text>
-        <text x="679" y="86" text-anchor="middle" font-size="9.5" fill="var(--muted)">Prefetch QoS = 10</text>
-        <text x="679" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted)">Manual ACK</text>
+        <!-- Nodes -->
+        <!-- Producer -->
+        <rect x="20" y="64" width="128" height="80" rx="6" class="dd-node"/>
+        <rect x="32" y="76" width="60" height="16" rx="2" class="dd-tag"/>
+        <text x="62" y="87" text-anchor="middle" class="dd-eye">PRODUCER</text>
+        <text x="84" y="112" text-anchor="middle" class="dd-name">Producer</text>
+        <text x="84" y="130" text-anchor="middle" class="dd-sub">key: order.paid</text>
 
-        <path d="M 140 102 L 182 102" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-rmq)"/>
-        <path d="M 346 82 L 418 47" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-rmq)"/>
-        <path d="M 346 104 L 418 104" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-rmq)"/>
-        <path d="M 566 47 L 612 62" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-rmq-ok)"/>
-        <path d="M 566 104 L 612 92" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-rmq-ok)"/>
+        <!-- Exchange (Focal) -->
+        <rect x="188" y="48" width="164" height="112" rx="6" class="dd-node-focal"/>
+        <rect x="200" y="60" width="64" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="232" y="71" text-anchor="middle" class="dd-eye-inv">EXCHANGE</text>
+        <text x="270" y="96" text-anchor="middle" class="dd-name-focal">AMQP Exchange</text>
+        <text x="270" y="114" text-anchor="middle" class="dd-sub-ink">Direct · Topic · Fanout</text>
+        <text x="270" y="132" text-anchor="middle" class="dd-sub">Chỉ định tuyến (không lưu)</text>
+
+        <!-- Email Queue -->
+        <rect x="420" y="24" width="144" height="48" rx="6" class="dd-node-store"/>
+        <text x="492" y="46" text-anchor="middle" class="dd-name">Email Queue</text>
+        <text x="492" y="62" text-anchor="middle" class="dd-sub">bind: order.*</text>
+
+        <!-- Billing Queue -->
+        <rect x="420" y="80" width="144" height="48" rx="6" class="dd-node-store"/>
+        <text x="492" y="102" text-anchor="middle" class="dd-name">Billing Queue</text>
+        <text x="492" y="118" text-anchor="middle" class="dd-sub">bind: order.paid</text>
+
+        <!-- Dead-Letter Queue -->
+        <rect x="420" y="148" width="144" height="48" rx="6" class="dd-node-ext"/>
+        <text x="492" y="170" text-anchor="middle" class="dd-sub-warn">Dead-Letter (DLQ)</text>
+        <text x="492" y="186" text-anchor="middle" class="dd-sub">Nack / TTL expired</text>
+
+        <!-- Consumers -->
+        <rect x="612" y="40" width="128" height="88" rx="6" class="dd-node"/>
+        <rect x="624" y="52" width="64" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="656" y="63" text-anchor="middle" class="dd-eye-ok">CONSUMER</text>
+        <text x="676" y="88" text-anchor="middle" class="dd-name">Consumers</text>
+        <text x="676" y="106" text-anchor="middle" class="dd-sub">Prefetch QoS = 10</text>
+        <text x="676" y="120" text-anchor="middle" class="dd-sub-ok">Manual ACK</text>
+
+        <!-- Masked Edge Label -->
+        <rect x="498" y="130" width="60" height="14" rx="2" class="dd-mask"/>
+        <text x="528" y="140" text-anchor="middle" class="dd-elabel">DLX route</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="20" y1="216" x2="740" y2="216" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="20" y="226" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="38" y="236" class="dd-legend">Exchange (Router)</text>
+        <line x1="168" y1="232" x2="192" y2="232" class="dd-edge" style="stroke: var(--dd-ok)"/>
+        <text x="200" y="236" class="dd-legend">Delivery + Manual ACK</text>
+        <line x1="356" y1="232" x2="380" y2="232" class="dd-edge-dash"/>
+        <text x="388" y="236" class="dd-legend">Dead-Letter Fallback (DLX)</text>
+        <text x="740" y="236" text-anchor="end" class="dd-legend">AMQP 0-9-1</text>
       </svg>
       <figcaption>Hình 1: Luồng AMQP trong RabbitMQ — Producer gửi vào Exchange, Exchange dựa vào Binding đẩy vào Queue</figcaption>
     </figure>

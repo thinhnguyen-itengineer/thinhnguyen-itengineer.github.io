@@ -25,49 +25,52 @@
   <section class="sd-hero">
     <div class="sd-hero-copy">
       <span class="sd-eyebrow">Đề 01 / 08 · High Concurrency &amp; Zero Double Booking</span>
-      <h1>Hệ thống Đặt vé sự kiện / Flash Sale</h1>
-      <p><b>Đề bài (PDF):</b> Hãy thiết kế một hệ thống đặt vé trực tuyến cho các sự kiện quy mô lớn (tương tự Ticketmaster hoặc Shopee Flash Sale). Hàng trăm nghìn người dùng truy cập cùng lúc vào đúng thời điểm mở bán để chọn chỗ ngồi và tiến hành thanh toán trong khi số lượng ghế rất có hạn.</p>
+      <h1>Hệ thống Đặt vé sự kiện / Flash Sale (Ticketmaster)</h1>
+      <p><b>Đề bài:</b> Thiết kế hệ thống đặt vé trực tuyến cho sự kiện quy mô lớn (tương tự Ticketmaster / Concert 50.000 chỗ). Hàng trăm nghìn người dùng truy cập cùng lúc đúng <code>00:00:00</code> để chọn ghế cụ thể trên sơ đồ sân vận động và thanh toán trong khi số lượng ghế rất có hạn.</p>
     </div>
   </section>
 
   <nav class="sd-step-nav" aria-label="Chuyển nhanh 5 bước">
     <a href="#s1" class="sd-step-pill"><b>Bước 1 · 0–7p</b> Clarification</a>
     <a href="#s2" class="sd-step-pill"><b>Bước 2 · 7–12p</b> Estimation, API &amp; DB</a>
-    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> High-Level</a>
+    <a href="#s3" class="sd-step-pill"><b>Bước 3 · 12–25p</b> Kiến trúc &amp; Luồng</a>
     <a href="#s4" class="sd-step-pill"><b>Bước 4 · 25–40p</b> Deep Dive</a>
-    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Wrap-up</a>
+    <a href="#s5" class="sd-step-pill"><b>Bước 5 · 40–45p</b> Sự cố &amp; Scale</a>
   </nav>
 
   <div class="sd-kpis">
-    <div class="sd-kpi"><small>Peak Traffic</small><b>100.000+ QPS</b><span>Lúc 0h00 mở cổng bán vé</span></div>
-    <div class="sd-kpi"><small>Latency SLA</small><b>&lt; 200 ms</b><span>Xem sơ đồ ghế &amp; giữ chỗ</span></div>
-    <div class="sd-kpi"><small>Consistency</small><b>Strong (ACID)</b><span>Zero Double Booking</span></div>
-    <div class="sd-kpi"><small>Core Bottleneck</small><b>Hot Row Lock</b><span>Tranh chấp chọn cùng 1 ghế</span></div>
+    <div class="sd-kpi"><small>Peak Traffic</small><b>100.000+ QPS</b><span>Bão truy cập đúng 00:00:00</span></div>
+    <div class="sd-kpi"><small>Latency SLA</small><b>&lt; 200 ms (P99)</b><span>Xem sơ đồ ghế &amp; bấm giữ chỗ</span></div>
+    <div class="sd-kpi"><small>Consistency</small><b>Strict ACID</b><span>0% bán trùng ghế (Double Booking)</span></div>
+    <div class="sd-kpi"><small>Core Bottleneck</small><b>Hot Row Lock</b><span>10.000 người bấm chung 1 ghế VIP</span></div>
   </div>
 
   <!-- BƯỚC 1 -->
   <section class="sd-sec" id="s1">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Hỏi Interviewer trước khi vẽ kiến trúc</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 1 · 0–7 phút</span> Làm rõ yêu cầu (Clarification — Chốt FR, NFR &amp; Scope)</h2><small>Khoanh vùng bài toán trước khi vẽ bất kỳ ô vuông nào</small></div>
     <div class="sd-prompt-box">
-      <b>Câu hỏi mẫu đặt cho Interviewer:</b> User có được chọn đích danh từng ghế hay hệ thống tự phân ghế? Thời gian giữ ghế chờ thanh toán là bao lâu (10 phút)? Tối đa 1 user mua mấy vé? Có cần hàng chờ ảo (Waiting Room) lúc mở bán không? <i>(Out of Scope: Auth, Payment Gateway thật, soát vé QR tại cửa).</i>
+      <b>Câu hỏi cần đặt cho Interviewer &amp; Lý do kỹ thuật:</b><br>
+      1. <i>"User được chọn đích danh ghế trên sơ đồ (Seat Map) hay chỉ chọn hạng vé (GA)?"</i> → Chọn đích danh ghế khó hơn nhiều vì không thể chỉ trừ bộ đếm <code>DECR stock</code> mà phải khóa từng <code>seat_id</code>.<br>
+      2. <i>"Khi bấm chọn ghế thì hệ thống giữ chỗ (Hold) tối đa bao lâu để user nhập thẻ thanh toán?"</i> → Chốt <b>10 phút (600 giây)</b>, tối đa <b>4 ghế/lượt</b> để chống đầu cơ.<br>
+      3. <i>"Lúc mở bán có chấp nhận phòng chờ ảo (Virtual Waiting Room) để xếp hàng công bằng không?"</i> → Có, để điều tiết 500k user xuống ngưỡng an toàn cho tầng giao dịch.
     </div>
     <div class="sd-grid-2">
       <div class="sd-card">
-        <h4>Chốt Yêu cầu chức năng (Functional Requirements)</h4>
+        <h4>Yêu cầu chức năng (Functional Requirements)</h4>
         <ul>
-          <li><b>1. Xem sơ đồ ghế (Seat Map):</b> Hiển thị ghế Trống / Đang giữ / Đã bán theo khu vực.</li>
-          <li><b>2. Giữ chỗ tạm thời (Hold Seat):</b> Giữ tối đa 4 ghế trong <b>10 phút</b> khi user bấm chọn.</li>
-          <li><b>3. Thanh toán &amp; Xuất vé (Confirm):</b> Chuyển ghế sang <code>BOOKED</code> khi thanh toán xong.</li>
-          <li><b>4. Nhả ghế (Release):</b> Quá 10 phút hoặc hủy đơn → tự động trả ghế về <code>AVAILABLE</code>.</li>
+          <li><b>1. Xem sơ đồ ghế (Seat Map):</b> Hiển thị trạng thái <code>AVAILABLE / HELD / BOOKED</code> theo từng khu vực (Section/Zone) gần thời gian thực.</li>
+          <li><b>2. Giữ ghế tạm thời (Hold Seats):</b> Khóa nguyên tử tất cả các ghế user chọn (tối đa 4 ghế) trong <b>10 phút</b>; nếu 1 ghế trong nhóm đã bị người khác giữ thì từ chối cả nhóm.</li>
+          <li><b>3. Thanh toán &amp; Xuất vé (Confirm):</b> Nhận callback/webhook từ cổng thanh toán, đối chiếu thời hạn giữ ghế, chốt <code>BOOKED</code> và sinh mã vé QR bất biến.</li>
+          <li><b>4. Tự động nhả ghế (Auto-Release):</b> Quá 10 phút chưa thanh toán hoặc user bấm hủy → trả ghế về <code>AVAILABLE</code> ngay lập tức.</li>
         </ul>
       </div>
       <div class="sd-card">
-        <h4>Chốt Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
+        <h4>Yêu cầu phi chức năng (Non-Functional Requirements)</h4>
         <ul>
-          <li><b>1. Peak Traffic:</b> Đỉnh <b>100.000 QPS</b> xem sơ đồ &amp; chọn ghế ngay thời điểm mở bán.</li>
-          <li><b>2. Strong Consistency:</b> Tuyệt đối không bán trùng 1 ghế cho 2 người (Zero Double Booking).</li>
-          <li><b>3. Latency:</b> Load Seat Map &lt; 100ms; API giữ ghế &lt; 200ms.</li>
-          <li><b>4. Availability:</b> 99.95%, không sập hệ thống thanh toán khi lượng truy cập tăng đột biến.</li>
+          <li><b>1. Extreme Burst Traffic:</b> 500.000 người trực chờ mở bán → đỉnh <b>100.000 Read QPS</b> (xem ghế) và <b>15.000 Write QPS</b> (bấm giữ ghế).</li>
+          <li><b>2. Strong Consistency cho giao dịch đặt ghế:</b> Tuyệt đối không xảy ra 2 người cùng nhận được xác nhận cho 1 ghế (Zero Double Booking).</li>
+          <li><b>3. Eventual Consistency cho Seat Map (~1s):</b> Chấp nhận sơ đồ ghế trễ 0.5–1 giây để cache mạnh, miễn bước bấm giữ ghế kiểm tra chính xác 100%.</li>
+          <li><b>4. High Availability (99.95%):</b> Một sự kiện siêu hot mở bán không được làm sập các sự kiện bình thường khác trên nền tảng.</li>
         </ul>
       </div>
     </div>
@@ -75,94 +78,388 @@
 
   <!-- BƯỚC 2 -->
   <section class="sd-sec" id="s2">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Database</h2><small>Estimation → Core APIs → RDBMS Schema</small></div>
-    <div class="sd-card" style="margin-bottom:12px">
-      <h4>2.1. Back-of-the-envelope Estimation</h4>
-      <p>1 show lớn có 50.000 ghế, 500.000 user vào cùng lúc (100.000 QPS đọc Seat Map, ~10.000 QPS bấm Hold). Mỗi năm 10.000 sự kiện × 20.000 ghế = 200 triệu bản ghi (~40 GB/năm). <b>Kết luận:</b> Dung lượng nhỏ; nút thắt là <b>Read Spike</b> + <b>Hot Row Contention</b> khi hàng nghìn người bấm cùng 1 dãy ghế VIP.</p>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 2 · 7–12 phút</span> Ước lượng quy mô, Thiết kế API &amp; Database Schema</h2><small>Tính toán định lượng để chứng minh lựa chọn công nghệ</small></div>
+
+    <div class="sd-grid-2" style="margin-bottom:12px">
+      <div class="sd-card">
+        <h4>2.1. Back-of-the-envelope Estimation</h4>
+        <ul>
+          <li><b>Quy mô 1 sự kiện lớn:</b> Sân vận động 50.000 ghế, chia làm 50 khu vực (1.000 ghế/khu vực).</li>
+          <li><b>Băng thông đọc Seat Map:</b> 1 khu vực 1.000 ghế × 16 bytes ≈ <b>16 KB JSON</b> (nén Gzip/Brotli còn ~3 KB). 100.000 Read QPS × 3 KB ≈ <b>300 MB/s</b> → Bắt buộc phục vụ từ <b>CDN Edge / Redis</b>, không thể đọc từ DB.</li>
+          <li><b>Dung lượng RAM Redis cho 1 sự kiện:</b> 50.000 ghế × ~100 bytes (trạng thái + lock key) ≈ <b>5 MB RAM</b>! Kể cả 1.000 sự kiện mở bán cùng lúc cũng chỉ tốn <b>~5 GB RAM</b>.</li>
+          <li><b>Dung lượng DB lưu trữ:</b> 10.000 sự kiện/năm × 20.000 ghế = 200 triệu dòng × 200B ≈ <b>40 GB/năm</b> → RDBMS (PostgreSQL) đơn lẻ dư sức chứa, <b>nút thắt 100% nằm ở Lock Contention chứ không phải Storage!</b></li>
+        </ul>
+      </div>
+      <div class="sd-card">
+        <h4>2.2. Tại sao chọn PostgreSQL + Redis (không dùng NoSQL cho ghế)?</h4>
+        <ul>
+          <li><b>PostgreSQL là Source of Truth:</b> Số dòng của 1 sự kiện nhỏ (50k dòng), cần <b>ACID Transaction</b> gộp bảng <code>seats</code> + <code>bookings</code> + <code>outbox_events</code> để tiền và vé không bao giờ lệch nhau.</li>
+          <li><b>Redis làm lá chắn chống bão Lock:</b> Nếu cho 10.000 request <code>SELECT ... FOR UPDATE</code> đập thẳng vào cùng 1 dòng ghế VIP trên PostgreSQL, toàn bộ DB Connection Pool (200–500 kết nối) sẽ nghẽn cứng trong 0.1 giây. Đặt <b>Redis Lua Lock</b> phía trước sẽ chặn <b>9.999 request thất bại ngay trên RAM (&lt; 1ms)</b> và chỉ cho <b>duy nhất 1 người thắng cuộc</b> đi xuống ghi PostgreSQL!</li>
+        </ul>
+      </div>
     </div>
+
     <div class="sd-table-wrap" style="margin-bottom:12px">
       <table class="sd-table">
-        <thead><tr><th>Luồng nghiệp vụ</th><th>Endpoint</th><th>Tham số chính &amp; Phản hồi</th></tr></thead>
+        <thead><tr><th>Nghiệp vụ</th><th>REST Endpoint &amp; Headers</th><th>Request / Response &amp; Hành vi quan trọng</th></tr></thead>
         <tbody>
-          <tr><td>1. Xem sơ đồ ghế</td><td><code>GET /api/v1/events/{id}/seats</code></td><td>Đọc từ CDN / Redis Hash Cache (TTL 1–2s), trả về mảng <code>{seat_id, status, price}</code>.</td></tr>
-          <tr><td>2. Giữ ghế tạm</td><td><code>POST /api/v1/events/{id}/hold</code></td><td>Header: <code>Idempotency-Key</code>. Body: <code>seat_ids[]</code>. Response: <code>{hold_id, expires_at}</code>.</td></tr>
-          <tr><td>3. Xác nhận vé</td><td><code>POST /api/v1/bookings/{id}/confirm</code></td><td>Internal từ Payment Webhook → chuyển <code>BOOKED</code> &amp; sinh vé.</td></tr>
-          <tr><td>4. Nhả ghế</td><td><code>POST /api/v1/bookings/{id}/release</code></td><td>Internal / Delayed Queue quá 10 phút → trả về <code>AVAILABLE</code>.</td></tr>
+          <tr>
+            <td>1. Vào phòng chờ</td>
+            <td><code>POST /api/v1/events/{id}/queue</code></td>
+            <td>Cấp <code>queue_id</code> &amp; số thứ tự qua WebSocket/SSE. Đến lượt cấp JWT ngắn hạn <code>admission_token</code> (TTL 15p).</td>
+          </tr>
+          <tr>
+            <td>2. Xem sơ đồ ghế</td>
+            <td><code>GET /api/v1/events/{id}/zones/{z}/seats</code></td>
+            <td>Đọc từ Redis Hash / Edge Cache (<code>Cache-Control: max-age=1</code>). Trả mảng gọn <code>[{id, no, st, price}]</code>.</td>
+          </tr>
+          <tr>
+            <td>3. Giữ ghế 10 phút</td>
+            <td><code>POST /api/v1/events/{id}/holds</code><br><small><code>Idempotency-Key</code> + <code>X-Admission-Token</code></small></td>
+            <td>Body: <code>{"seat_ids": [101, 102]}</code>. Thành công trả <code>201 {booking_id, hold_token, expires_at}</code>; trùng ghế trả <code>409 Conflict</code> ngay.</td>
+          </tr>
+          <tr>
+            <td>4. Xác nhận thanh toán</td>
+            <td><code>POST /internal/webhooks/payment</code></td>
+            <td>Kiểm tra chữ ký HMAC cổng thanh toán → chốt <code>BOOKED</code> nếu <code>NOW() &lt;= hold_until</code>; trễ hạn thì bắn lệnh <b>Auto-Refund</b>.</td>
+          </tr>
         </tbody>
       </table>
     </div>
+
     <div class="sd-grid-2">
       <div class="sd-card">
-        <h4>Bảng <code>seats</code> (RDBMS — ACID)</h4>
-        <pre class="sd-code">id (BIGINT PK), event_id, seat_no
-status (ENUM: AVAILABLE, HELD, BOOKED)
-hold_user_id, hold_until (TIMESTAMP)
-version (INT) -- Optimistic Locking
--- UNIQUE(event_id, seat_no)</pre>
+        <h4>Bảng <code>seats</code> (PostgreSQL — Bảng nóng lúc mở bán)</h4>
+        <pre class="sd-code">CREATE TABLE seats (
+  id           BIGINT PRIMARY KEY,
+  event_id     BIGINT NOT NULL,
+  zone_id      INT NOT NULL,
+  seat_no      VARCHAR(16) NOT NULL,
+  status        VARCHAR(12) NOT NULL DEFAULT 'AVAILABLE', -- AVAILABLE|HELD|BOOKED
+  hold_token   UUID NULL,          -- Khớp phiên giữ ghế hiện tại
+  hold_until   TIMESTAMPTZ NULL,   -- Thời điểm hết hạn 10 phút
+  version      INT NOT NULL DEFAULT 0, -- Optimistic Concurrency Control
+  UNIQUE (event_id, zone_id, seat_no)
+);
+CREATE INDEX idx_seats_event_zone ON seats(event_id, zone_id, status);</pre>
       </div>
       <div class="sd-card">
-        <h4>Bảng <code>bookings</code></h4>
-        <pre class="sd-code">id (BIGINT PK), user_id, event_id
-idempotency_key (VARCHAR UNIQUE)
-status (PENDING, PAID, EXPIRED, CANCELLED)
-total_amount (BIGINT), created_at</pre>
+        <h4>Bảng <code>bookings</code> &amp; Cấu trúc Key trên Redis</h4>
+        <pre class="sd-code">CREATE TABLE bookings (
+  id              UUID PRIMARY KEY,
+  user_id         BIGINT NOT NULL,
+  event_id        BIGINT NOT NULL,
+  seat_ids        BIGINT[] NOT NULL,
+  idempotency_key VARCHAR(64) UNIQUE NOT NULL,
+  status          VARCHAR(12) NOT NULL, -- PENDING|PAID|EXPIRED|REFUNDING
+  amount_vnd      BIGINT NOT NULL,
+  expires_at      TIMESTAMPTZ NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Redis Keys:
+-- 1) Lock từng ghế:   seat:lock:{event_id}:{seat_id} -> hold_token (EX 600)
+-- 2) Cache sơ đồ ghế: seat:map:{event_id}:{zone_id}  -> Hash(seat_id => 0|1|2)</pre>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 3 -->
   <section class="sd-sec" id="s3">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể (High-Level Architecture)</h2><small>Virtual Waiting Room + Redis Distributed Lock + ACID DB</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 320" role="img" aria-label="Kiến trúc đặt vé sự kiện">
-        <rect x="20" y="124" width="130" height="54" rx="10" class="dg-solid"/><text x="85" y="148" text-anchor="middle" class="dg-txt-inv">100k+ Users</text><text x="85" y="164" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">Mở bán 0h00</text>
-        <rect x="190" y="34" width="175" height="54" rx="10" class="dg-ok"/><text x="277" y="57" text-anchor="middle" class="dg-txt">1. CDN / Edge Cache</text><text x="277" y="73" text-anchor="middle" class="dg-sub">Static Event &amp; Seat Map</text>
-        <rect x="190" y="124" width="175" height="54" rx="10" class="dg-warn"/><text x="277" y="147" text-anchor="middle" class="dg-txt">2. Virtual Waiting Room</text><text x="277" y="163" text-anchor="middle" class="dg-sub">Token FIFO · Chặn bão tải</text>
-        <rect x="415" y="124" width="180" height="54" rx="10" class="dg-accent"/><text x="505" y="147" text-anchor="middle" class="dg-txt">3. Booking Service</text><text x="505" y="163" text-anchor="middle" class="dg-sub">Hold · Confirm · Release</text>
-        <rect x="650" y="34" width="240" height="58" rx="10" class="dg-danger"/><text x="770" y="59" text-anchor="middle" class="dg-txt">4. Redis Cluster (Lock)</text><text x="770" y="76" text-anchor="middle" class="dg-mono">SET seat:{id} uid NX EX 600</text>
-        <rect x="650" y="124" width="240" height="58" rx="10" class="dg-solid"/><text x="770" y="149" text-anchor="middle" class="dg-txt-inv">5. PostgreSQL (ACID)</text><text x="770" y="166" text-anchor="middle" style="fill:rgba(255,255,255,.82);font-size:10px">seats(version) · bookings</text>
-        <rect x="415" y="232" width="180" height="54" rx="10" class="dg-box"/><text x="505" y="255" text-anchor="middle" class="dg-txt">Payment Service</text><text x="505" y="271" text-anchor="middle" class="dg-sub">Webhook / Kafka Event</text>
-        <rect x="650" y="232" width="240" height="54" rx="10" class="dg-warn"/><text x="770" y="255" text-anchor="middle" class="dg-txt">6. Delayed Queue (10p)</text><text x="770" y="271" text-anchor="middle" class="dg-sub">Hủy đơn &amp; nhả ghế quá hạn</text>
-        <path d="M150 138 L188 62" class="dg-line"/><path d="M150 151 H188" class="dg-line-accent"/><path d="M365 151 H413" class="dg-line-accent"/><path d="M595 140 L648 66" class="dg-line-accent"/><path d="M595 151 H648" class="dg-line"/><path d="M505 178 V230" class="dg-line"/><path d="M595 259 H648" class="dg-line-warn"/><path d="M770 232 V184" class="dg-line-warn"/>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 3 · 12–25 phút</span> Kiến trúc tổng thể &amp; Giải thích luồng dữ liệu</h2><small>Sơ đồ đánh số từng bước từ Client → Waiting Room → Redis Lua → PostgreSQL</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 392" role="img" aria-labelledby="dd-c01-arch">
+        <title id="dd-c01-arch">Kiến trúc Hệ thống Đặt vé sự kiện: CDN SeatMap, Virtual Waiting Room, Booking Service, Redis Lua Lock, PostgreSQL ACID và Delayed Queue 10 phút</title>
+        <defs>
+          <marker id="dd-a01" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/></marker>
+          <marker id="dd-a01-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-a01-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/></marker>
+          <marker id="dd-a01-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Architectural Tier Zones -->
+        <rect x="180" y="16" width="204" height="328" rx="6" class="dd-zone"/>
+        <text x="192" y="34" class="dd-eye">EDGE &amp; TRAFFIC CONTROL</text>
+
+        <rect x="412" y="16" width="200" height="328" rx="6" class="dd-zone"/>
+        <text x="424" y="34" class="dd-eye">STATELESS CORE SERVICES</text>
+
+        <rect x="640" y="16" width="264" height="328" rx="6" class="dd-zone"/>
+        <text x="652" y="34" class="dd-eye">STATEFUL LOCK, ACID DB &amp; TIMERS</text>
+
+        <!-- Orthogonal Connectors (drawn BEFORE boxes) -->
+        <!-- 1: Client -> CDN SeatMap -->
+        <path d="M 92 140 L 92 92 Q 92 84 100 84 L 192 84" class="dd-edge-ok" marker-end="url(#dd-a01-ok)"/>
+        <!-- 2: Client -> Waiting Room -->
+        <path d="M 152 176 L 192 176" class="dd-edge-focal" marker-end="url(#dd-a01-f)"/>
+        <!-- 2b: Waiting Room -> Booking Service (Admission JWT) -->
+        <path d="M 368 176 L 424 176" class="dd-edge-focal" marker-end="url(#dd-a01-f)"/>
+        <!-- 3: Booking Service -> Redis Lua Lock -->
+        <path d="M 512 136 L 512 92 Q 512 84 520 84 L 652 84" class="dd-edge-focal" marker-end="url(#dd-a01-f)"/>
+        <!-- 4: Booking Service -> PostgreSQL Primary -->
+        <path d="M 596 176 L 652 176" class="dd-edge-focal" marker-end="url(#dd-a01-f)"/>
+        <!-- 5: Booking Service <-> Payment Service -->
+        <path d="M 512 292 L 512 220" class="dd-edge-ok" marker-end="url(#dd-a01-ok)"/>
+        <!-- 6a: Booking Service -> Delayed Queue (enqueue 10m timer) -->
+        <path d="M 596 196 L 620 196 Q 628 196 628 204 L 628 280 Q 628 288 636 288 L 652 288" class="dd-edge-warn" marker-end="url(#dd-a01-w)"/>
+        <!-- 6b: Delayed Queue -> PostgreSQL & Redis release -->
+        <path d="M 772 252 L 772 220" class="dd-edge-warn" marker-end="url(#dd-a01-w)"/>
+
+        <!-- Nodes -->
+        <!-- Client -->
+        <rect x="16" y="140" width="136" height="76" rx="6" class="dd-node"/>
+        <rect x="28" y="152" width="56" height="16" rx="2" class="dd-tag"/>
+        <text x="56" y="163" text-anchor="middle" class="dd-eye">CLIENTS</text>
+        <text x="84" y="188" text-anchor="middle" class="dd-name">500k Users</text>
+        <text x="84" y="204" text-anchor="middle" class="dd-sub">Web / Mobile 00:00</text>
+
+        <!-- CDN / Edge Seat Map -->
+        <rect x="196" y="48" width="172" height="72" rx="6" class="dd-node"/>
+        <rect x="208" y="58" width="60" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="238" y="69" text-anchor="middle" class="dd-eye-ok">READ CACHE</text>
+        <text x="282" y="92" text-anchor="middle" class="dd-name">CDN + Seat Cache</text>
+        <text x="282" y="108" text-anchor="middle" class="dd-sub">TTL 1s · 100k Read QPS</text>
+
+        <!-- Virtual Waiting Room -->
+        <rect x="196" y="140" width="172" height="76" rx="6" class="dd-node"/>
+        <rect x="208" y="152" width="68" height="16" rx="2" class="dd-tag"/>
+        <text x="242" y="163" text-anchor="middle" class="dd-eye">QUEUE GATE</text>
+        <text x="282" y="188" text-anchor="middle" class="dd-name">Waiting Room</text>
+        <text x="282" y="204" text-anchor="middle" class="dd-sub">FIFO Token · Bot Check</text>
+
+        <!-- Booking Service (Focal 1) -->
+        <rect x="428" y="136" width="168" height="80" rx="6" class="dd-node-focal"/>
+        <rect x="440" y="148" width="60" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="470" y="159" text-anchor="middle" class="dd-eye-inv">CORE API</text>
+        <text x="512" y="184" text-anchor="middle" class="dd-name-focal">Booking Service</text>
+        <text x="512" y="202" text-anchor="middle" class="dd-sub-ink">Hold · Confirm · Release</text>
+
+        <!-- Payment Service -->
+        <rect x="428" y="252" width="168" height="76" rx="6" class="dd-node"/>
+        <rect x="440" y="264" width="64" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="472" y="275" text-anchor="middle" class="dd-eye-ok">PAYMENT</text>
+        <text x="512" y="298" text-anchor="middle" class="dd-name">Payment Webhook</text>
+        <text x="512" y="314" text-anchor="middle" class="dd-sub">HMAC · Auto-Refund</text>
+
+        <!-- Redis Cluster (Focal 2) -->
+        <rect x="656" y="48" width="232" height="72" rx="6" class="dd-node-focal"/>
+        <rect x="668" y="58" width="76" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="706" y="69" text-anchor="middle" class="dd-eye-inv">RAM SHIELD</text>
+        <text x="772" y="92" text-anchor="middle" class="dd-name-focal">Redis Cluster (Lua Lock)</text>
+        <text x="772" y="108" text-anchor="middle" class="dd-sub-ink">All-or-Nothing NX EX 600</text>
+
+        <!-- PostgreSQL Primary -->
+        <rect x="656" y="140" width="232" height="76" rx="6" class="dd-node-store"/>
+        <rect x="668" y="152" width="76" height="16" rx="2" class="dd-tag"/>
+        <text x="706" y="163" text-anchor="middle" class="dd-eye">ACID TRUTH</text>
+        <text x="772" y="188" text-anchor="middle" class="dd-name">PostgreSQL Primary</text>
+        <text x="772" y="204" text-anchor="middle" class="dd-sub-ink">seats(version) · bookings</text>
+
+        <!-- Delayed Queue / Expiry Worker -->
+        <rect x="656" y="252" width="232" height="76" rx="6" class="dd-node-warn"/>
+        <rect x="668" y="264" width="76" height="16" rx="2" class="dd-tag-warn"/>
+        <text x="706" y="275" text-anchor="middle" class="dd-eye-warn">TTL TIMER</text>
+        <text x="772" y="298" text-anchor="middle" class="dd-name">Delayed Queue (10m)</text>
+        <text x="772" y="314" text-anchor="middle" class="dd-sub">Quét đơn quá hạn → Nhả ghế</text>
+
+        <!-- Masked Edge Labels & Numbered Step Badges -->
+        <circle cx="132" cy="84" r="9" class="dd-step-ok"/><text x="132" y="87" text-anchor="middle" class="dd-step-txt">1</text>
+        <circle cx="172" cy="176" r="9" class="dd-step"/><text x="172" y="179" text-anchor="middle" class="dd-step-txt">2</text>
+
+        <rect x="374" y="154" width="46" height="14" rx="2" class="dd-mask"/>
+        <text x="397" y="164" text-anchor="middle" class="dd-elabel-focal">JWT 15m</text>
+
+        <circle cx="576" cy="84" r="9" class="dd-step"/><text x="576" y="87" text-anchor="middle" class="dd-step-txt">3</text>
+        <rect x="590" y="77" width="54" height="14" rx="2" class="dd-mask"/>
+        <text x="617" y="87" text-anchor="middle" class="dd-elabel-focal">Lua NX</text>
+
+        <circle cx="624" cy="176" r="9" class="dd-step"/><text x="624" y="179" text-anchor="middle" class="dd-step-txt">4</text>
+        <circle cx="512" cy="236" r="9" class="dd-step-ok"/><text x="512" y="239" text-anchor="middle" class="dd-step-txt">5</text>
+        <circle cx="772" cy="236" r="9" class="dd-step-warn"/><text x="772" y="239" text-anchor="middle" class="dd-step-txt">6</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="16" y1="358" x2="904" y2="358" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="16" y="368" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="34" y="378" class="dd-legend">Hot Path (Booking API + Redis Lua Lock)</text>
+        <line x1="268" y1="374" x2="292" y2="374" class="dd-edge-ok"/>
+        <text x="300" y="378" class="dd-legend">Read SeatMap / Payment Confirm</text>
+        <line x1="504" y1="374" x2="528" y2="374" class="dd-edge-warn"/>
+        <text x="536" y="378" class="dd-legend">10-Minute Expiry Auto-Release</text>
+        <text x="904" y="378" text-anchor="end" class="dd-legend">Zero Double Booking</text>
       </svg>
-      <figcaption>Hình 1: Kiến trúc Đặt vé sự kiện 6 bước — chặn bão tải tại Waiting Room và khóa ghế trên RAM trước khi chạm DB.</figcaption>
+      <figcaption>Hình 1: Kiến trúc Đặt vé sự kiện 6 bước — điều tiết tải ở Waiting Room, lọc 99.9% tranh chấp bằng Redis Lua trước khi chạm PostgreSQL.</figcaption>
     </figure>
+
+    <div class="sd-walkthrough">
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Luồng Đọc &amp; Điều tiết lưu lượng</h4><span class="sd-flow-tag ok">Bước 1 – 2</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum ok">1</span><div><b>Xem sơ đồ ghế (100k QPS):</b> Trình duyệt tải giao diện tĩnh từ CDN; trạng thái ghế từng Zone được đọc từ <b>Edge/Redis Seat Cache</b> (TTL 1 giây) nên PostgreSQL nhận <b>0 Read QPS</b> trực tiếp.</div></li>
+          <li><span class="sd-snum">2</span><div><b>Xếp hàng tại Virtual Waiting Room:</b> Trước giờ G, user nhận số thứ tự trong Redis Sorted Set / Queue ở Edge. Hệ thống chỉ xả từng đợt (VD: <b>3.000 user/giây</b>) bằng cách ký <code>admission_token</code> (JWT sống 15 phút) cho phép gọi vào <code>Booking Service</code>.</div></li>
+        </ul>
+      </div>
+      <div class="sd-flow-box">
+        <div class="sd-flow-hd"><h4>Luồng Giữ ghế, Thanh toán &amp; Nhả ghế</h4><span class="sd-flow-tag">Bước 3 – 6</span></div>
+        <ul class="sd-steps">
+          <li><span class="sd-snum">3</span><div><b>Khóa nguyên tử trên Redis (Lua):</b> Khi user chọn ghế <code>[A1, A2]</code>, Booking Service chạy <b>1 Lua Script</b> kiểm tra tất cả ghế đều trống rồi gán <code>hold_token</code> với <code>EX 600</code>. Nếu 9.999 người bấm chậm hơn 1ms → Redis trả lỗi ngay, <b>không tốn 1 kết nối DB nào</b>.</div></li>
+          <li><span class="sd-snum">4</span><div><b>Ghi nhận tạm vào PostgreSQL:</b> Duy nhất 1 người thắng Redis Lock mới chạy transaction DB cập nhật <code>status='HELD', hold_until=NOW()+10m</code>, tạo đơn <code>PENDING</code> và cập nhật lại cache sơ đồ ghế.</div></li>
+          <li><span class="sd-snum ok">5</span><div><b>Chốt vé khi Thanh toán xong:</b> Payment Webhook gọi về kiểm tra <code>hold_token</code> và <code>NOW() &lt;= hold_until</code> → đổi trạng thái sang <code>BOOKED</code> (tăng <code>version</code>), xóa lock tạm và phát sự kiện sinh mã QR.</div></li>
+          <li><span class="sd-snum warn">6</span><div><b>Tự nhả ghế sau 10 phút:</b> Ngay ở bước 4, hệ thống đẩy 1 message hẹn giờ 10 phút vào <b>Delayed Queue</b>. Khi thông điệp nổ, nếu đơn vẫn <code>PENDING</code>, Worker đổi DB về <code>AVAILABLE</code> và xóa key Redis để người khác mua.</div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sd-pitch">
+      <strong>Kịch bản nói với Interviewer (45 giây):</strong> "Chìa khóa của bài toán này là tách bạch 3 mặt trận: <b>(1)</b> Bão đọc 100k QPS được chặn hoàn toàn ở CDN &amp; Redis Seat Cache TTL 1s; <b>(2)</b> Bão người dùng chen lấn được làm phẳng bởi Virtual Waiting Room cấp JWT theo lô; và <b>(3)</b> Tranh chấp cùng 1 ghế VIP được lọc 99.9% trên RAM bằng 1 Redis Lua Script nguyên tử trước khi người duy nhất thắng cuộc ghi ACID xuống PostgreSQL."
+    </div>
   </section>
 
   <!-- BƯỚC 4 -->
   <section class="sd-sec" id="s4">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: Chống Double Booking &amp; Trade-offs</h2><small>State Machine giữ ghế + So sánh phương án khóa</small></div>
-    <figure class="sd-diagram">
-      <svg viewBox="0 0 920 120" role="img" aria-label="Vòng đời trạng thái ghế">
-        <rect x="30" y="26" width="160" height="48" rx="10" class="dg-accent"/><text x="110" y="54" text-anchor="middle" class="dg-txt">AVAILABLE</text>
-        <rect x="275" y="26" width="180" height="48" rx="10" class="dg-warn"/><text x="365" y="48" text-anchor="middle" class="dg-txt">HELD (TTL 10p)</text><text x="365" y="64" text-anchor="middle" class="dg-sub">Redis NX + DB lock</text>
-        <rect x="540" y="26" width="160" height="48" rx="10" class="dg-ok"/><text x="620" y="54" text-anchor="middle" class="dg-txt">BOOKED</text>
-        <rect x="755" y="26" width="140" height="48" rx="10" class="dg-box"/><text x="825" y="54" text-anchor="middle" class="dg-txt">QR ISSUED</text>
-        <line x1="190" y1="50" x2="273" y2="50" class="dg-line-accent"/><line x1="455" y1="50" x2="538" y2="50" class="dg-line-accent"/><line x1="700" y1="50" x2="753" y2="50" class="dg-line-accent"/>
-        <path d="M365 74 V104 H110 V76" class="dg-line-warn"/><text x="238" y="99" text-anchor="middle" class="dg-mono">Hết 10 phút / Hủy thanh toán → Tự động nhả ghế</text>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 4 · 25–40 phút</span> Deep Dive: State Machine Giữ ghế, Khóa Đa ghế &amp; Race Conditions</h2><small>Mổ xẻ những câu hỏi hóc búa nhất Interviewer chắc chắn sẽ xoáy sâu</small></div>
+
+    <figure class="sd-figure">
+      <svg class="sd-diagram" viewBox="0 0 920 256" role="img" aria-labelledby="dd-c01-deep">
+        <title id="dd-c01-deep">State Machine vòng đời ghế: AVAILABLE, HELD 10 phút, BOOKED, QR ISSUED cùng luồng Auto-Release và Auto-Refund khi Webhook đến trễ</title>
+        <defs>
+          <marker id="dd-d01" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/></marker>
+          <marker id="dd-d01-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/></marker>
+          <marker id="dd-d01-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/></marker>
+          <marker id="dd-d01-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-warn)"/></marker>
+        </defs>
+
+        <!-- Orthogonal Connectors (drawn BEFORE states) -->
+        <!-- Forward: AVAILABLE -> HELD -> BOOKED -> QR ISSUED -->
+        <path d="M 184 96 L 268 96" class="dd-edge-focal" marker-end="url(#dd-d01-f)"/>
+        <path d="M 464 96 L 552 96" class="dd-edge-ok" marker-end="url(#dd-d01-ok)"/>
+        <path d="M 716 96 L 764 96" class="dd-edge" marker-end="url(#dd-d01)"/>
+
+        <!-- Return Loop: HELD -> AVAILABLE (Timeout 10m / User Cancel) -->
+        <path d="M 368 136 L 368 176 Q 368 184 360 184 L 112 184 Q 104 184 104 176 L 104 140" class="dd-edge-warn" marker-end="url(#dd-d01-w)"/>
+
+        <!-- Late Payment Edge Case: HELD expired -> Late Webhook -> Auto-Refund -->
+        <path d="M 424 136 L 424 176 Q 424 184 432 184 L 552 184" class="dd-edge-warn" marker-end="url(#dd-d01-w)"/>
+
+        <!-- State Boxes -->
+        <rect x="24" y="56" width="160" height="80" rx="6" class="dd-node"/>
+        <rect x="36" y="68" width="56" height="16" rx="2" class="dd-tag-ok"/>
+        <text x="64" y="79" text-anchor="middle" class="dd-eye-ok">STATE 0</text>
+        <text x="104" y="104" text-anchor="middle" class="dd-name">AVAILABLE</text>
+        <text x="104" y="122" text-anchor="middle" class="dd-sub">Cho phép chọn ghế</text>
+
+        <rect x="272" y="56" width="192" height="80" rx="6" class="dd-node-focal"/>
+        <rect x="284" y="68" width="76" height="16" rx="2" class="dd-tag-focal"/>
+        <text x="322" y="79" text-anchor="middle" class="dd-eye-inv">STATE 1 · LOCK</text>
+        <text x="368" y="104" text-anchor="middle" class="dd-name-focal">HELD (TTL 10m)</text>
+        <text x="368" y="122" text-anchor="middle" class="dd-sub-ink">hold_token + hold_until</text>
+
+        <rect x="556" y="56" width="160" height="80" rx="6" class="dd-node-store"/>
+        <rect x="568" y="68" width="60" height="16" rx="2" class="dd-tag"/>
+        <text x="598" y="79" text-anchor="middle" class="dd-eye">STATE 2</text>
+        <text x="636" y="104" text-anchor="middle" class="dd-name">BOOKED</text>
+        <text x="636" y="122" text-anchor="middle" class="dd-sub-ok">Chốt vĩnh viễn ACID</text>
+
+        <rect x="768" y="56" width="132" height="80" rx="6" class="dd-node"/>
+        <rect x="780" y="68" width="64" height="16" rx="2" class="dd-tag"/>
+        <text x="812" y="79" text-anchor="middle" class="dd-eye">ASYNC</text>
+        <text x="834" y="104" text-anchor="middle" class="dd-name">QR ISSUED</text>
+        <text x="834" y="122" text-anchor="middle" class="dd-sub">Email / Wallet</text>
+
+        <!-- Auto-Refund Box for Late Webhook -->
+        <rect x="556" y="156" width="344" height="52" rx="6" class="dd-node-warn"/>
+        <text x="728" y="178" text-anchor="middle" class="dd-sub-warn">Late Payment (&gt; 10m, rows_updated == 0)</text>
+        <text x="728" y="196" text-anchor="middle" class="dd-sub">Đẩy vào Refund Queue hoàn tiền tự động 100% cho khách</text>
+
+        <!-- Masked Edge Labels -->
+        <rect x="192" y="76" width="68" height="14" rx="2" class="dd-mask"/>
+        <text x="226" y="86" text-anchor="middle" class="dd-elabel-focal">Lua NX + DB</text>
+
+        <rect x="472" y="76" width="72" height="14" rx="2" class="dd-mask"/>
+        <text x="508" y="86" text-anchor="middle" class="dd-elabel">&lt;= hold_until</text>
+
+        <rect x="148" y="176" width="180" height="16" rx="2" class="dd-mask"/>
+        <text x="238" y="187" text-anchor="middle" class="dd-elabel">Quá 10p / Hủy đơn → Nhả ghế</text>
+
+        <!-- Legend -->
+        <line x1="24" y1="224" x2="900" y2="224" stroke="var(--dd-rule)" stroke-width="1"/>
+        <text x="24" y="242" class="dd-legend">Mọi lệnh chuyển trạng thái đều kiểm tra khớp (hold_token, version) để ngăn Race Condition ở giây thứ 600</text>
+        <text x="900" y="242" text-anchor="end" class="dd-legend">Optimistic Lock + Fencing Token</text>
       </svg>
-      <figcaption>Hình 2: State Machine chuyển trạng thái ghế đảm bảo không khóa chết ghế.</figcaption>
+      <figcaption>Hình 2: State Machine chuyển trạng thái ghế an toàn — xử lý cả trường hợp khách thanh toán sát nút giây thứ 600.</figcaption>
     </figure>
+
+    <div class="sd-deep-grid">
+      <div class="sd-deep-card">
+        <h4>1. Giữ nhiều ghế cùng lúc (All-or-Nothing Lua) <span class="sd-flow-tag">Chống giữ lẻ ghế</span></h4>
+        <p>Nếu user chọn 3 ghế liền nhau <code>[A1, A2, A3]</code> mà gọi 3 lệnh <code>SET NX</code> rời rạc, rất dễ bị kẹt cảnh giữ được <code>A1, A2</code> nhưng trượt <code>A3</code>. Giải pháp là gói trong <b>1 Redis Lua Script nguyên tử</b> (các key cùng event dùng Hash Tag <code>{event_99}</code> để nằm chung 1 Redis Shard):</p>
+        <pre class="sd-code">-- Bước 1: Kiểm tra TẤT CẢ ghế đều chưa ai giữ
+for i, k in ipairs(KEYS) do
+  if redis.call('EXISTS', k) == 1 then return 0 end
+end
+-- Bước 2: Khóa đồng loạt kèm TTL 600s và hold_token
+for i, k in ipairs(KEYS) do
+  redis.call('SET', k, ARGV[1], 'EX', 600)
+end
+return 1</pre>
+      </div>
+
+      <div class="sd-deep-card">
+        <h4>2. Race Condition ở giây thứ 600 (Thanh toán trễ) <span class="sd-flow-tag warn">Fencing / Optimistic</span></h4>
+        <p><b>Tình huống:</b> User A mở trang ngân hàng ở phút 9:55, đúng phút 10:00 ghế hết hạn và bị User B giữ mất; phút 10:02 ngân hàng mới bắn Webhook báo User A trừ tiền thành công!</p>
+        <p><b>Cách khóa chặt bằng SQL:</b> PostgreSQL luôn là chốt chặn cuối cùng:</p>
+        <pre class="sd-code">UPDATE seats
+SET status = 'BOOKED', version = version + 1
+WHERE event_id = $1 AND id = ANY($2)
+  AND status = 'HELD'
+  AND hold_token = $3; -- Phải đúng phiên của User A!</pre>
+        <p>Nếu số dòng cập nhật <code>!= số ghế</code> (do ghế đã hết hạn hoặc thuộc về User B), transaction <b>ROLLBACK</b> ngay và đẩy đơn của User A sang <b>Auto-Refund Queue</b> để hoàn tiền tự động.</p>
+      </div>
+    </div>
+
     <div class="sd-tradeoff">
       <div class="sd-opt">
-        <div class="sd-opt-hd"><b>Phương án A: DB Pessimistic Lock trực tiếp</b><span class="sd-opt-tag">Tải thấp</span></div>
-        <p><code>SELECT ... FOR UPDATE</code> nhất quán tuyệt đối nhưng 100k user chọn cùng dãy VIP sẽ làm cạn Connection Pool và treo DB.</p>
+        <div class="sd-opt-hd"><b>Phương án A: Chỉ dùng DB Pessimistic Lock (SELECT FOR UPDATE)</b><span class="sd-opt-tag">Chỉ hợp tải nhỏ</span></div>
+        <p>Đơn giản, không cần Redis, đảm bảo ACID ngay lập tức. Nhưng khi 10.000 fan bấm chung dãy ghế VIP hàng đầu, các DB threads xếp hàng chờ row lock gây cạn kiệt Connection Pool và kéo sập toàn bộ Database.</p>
       </div>
       <div class="sd-opt pick">
-        <div class="sd-opt-hd"><b>Phương án B: Redis TTL Lock + DB Optimistic Lock</b><span class="sd-opt-tag">Khuyên dùng</span></div>
-        <p>Redis <code>SET NX EX 600</code> chặn 99.9% xung đột trên RAM (&lt; 2ms); khi thanh toán mới chốt DB bằng <code>WHERE version = ?</code>.</p>
+        <div class="sd-opt-hd"><b>Phương án B: Redis Lua TTL Lock + DB Optimistic Verification</b><span class="sd-opt-tag">Chuẩn Ticketmaster</span></div>
+        <p>Redis hấp thụ toàn bộ bão xung đột trên RAM dưới 1ms; PostgreSQL chỉ nhận đúng 1 câu lệnh ghi thành công trên mỗi ghế, giữ CPU Database luôn dưới 20% ngay cả giờ cao điểm.</p>
       </div>
     </div>
   </section>
 
   <!-- BƯỚC 5 -->
   <section class="sd-sec" id="s5">
-    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Wrap-up, Monitoring &amp; Scale</h2><small>Chốt điểm Senior trong 5 phút cuối</small></div>
+    <div class="sd-sec-hd"><h2><span class="sd-num">Bước 5 · 40–45 phút</span> Bảng Xử lý Sự cố (Failure Modes), Bảo mật Bot &amp; Monitoring</h2><small>Chứng minh tư duy vận hành Production của Senior Engineer</small></div>
+
+    <div class="sd-table-wrap" style="margin-bottom:14px">
+      <table class="sd-table">
+        <thead><tr><th>Kịch bản sự cố (Failure Mode)</th><th>Hiện tượng nếu không xử lý</th><th>Cơ chế tự bảo vệ &amp; Phục hồi chuẩn</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1. Node Redis Master bị sập ngay lúc mở bán</td>
+            <td>Replica lên thay có thể thiếu vài lock vừa ghi chưa kịp sync.</td>
+            <td>PostgreSQL vẫn kiểm tra điều kiện <code>WHERE (status='AVAILABLE' OR (status='HELD' AND hold_until &lt; NOW()))</code> nên <b>vẫn đảm bảo 0% Double Booking</b>; người thua ở bước DB nhận lỗi <code>409</code> sạch sẽ.</td>
+          </tr>
+          <tr>
+            <td>2. Delayed Queue bị trễ hoặc mất job nhả ghế</td>
+            <td>Ghế bị treo ở trạng thái <code>HELD</code> mãi không ai mua được.</td>
+            <td>Kết hợp 2 cơ chế: (a) Cron Sweeper chạy mỗi 30s quét <code>WHERE status='HELD' AND hold_until &lt; NOW()</code>; (b) Lệnh giữ ghế mới cho phép <b>chiếm lại ghế</b> nếu <code>hold_until &lt; NOW()</code>.</td>
+          </tr>
+          <tr>
+            <td>3. Botnet / Phe vé dùng tool bắn 50k req/s</td>
+            <td>Người dùng thật không bao giờ lấy được ghế VIP.</td>
+            <td>Chặn ở Edge Waiting Room: yêu cầu đăng nhập tài khoản xác thực SĐT + Device Fingerprinting + Turnstile/CAPTCHA + giới hạn tối đa 4 vé / tài khoản / sự kiện.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <ul class="sd-checklist">
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Chống Bot / Scalper:</b> CAPTCHA tại cổng Waiting Room + Rate Limit theo User/IP.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Thanh toán lố giờ:</b> Payment Webhook kiểm tra <code>NOW() &lt;= hold_until</code>; quá hạn tự động Refund.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Crash Recovery:</b> Redis bật AOF; nếu mất lock tạm, DB <code>seats.hold_until</code> là nguồn chân lý cuối.</span></li>
-      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Monitoring:</b> Alert khi tỷ lệ Hold→Booked tụt đột ngột hoặc hàng đợi Waiting Room phình lớn.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Cô lập theo sự kiện (Bulkhead):</b> Sự kiện hạng A (Taylor Swift / Blackpink) được tách cụm Redis Hash Tag &amp; Waiting Room riêng để không ảnh hưởng hàng trăm sự kiện nhỏ khác.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Xóa Lock an toàn:</b> Khi hủy giữ ghế trên Redis, dùng Lua kiểm tra <code>if GET(key) == my_hold_token then DEL(key)</code>, tuyệt đối không gọi <code>DEL</code> mù quáng làm xóa nhầm lock của người kế tiếp.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Golden Metrics cần Alert:</b> Độ dài hàng đợi Waiting Room, tỷ lệ chuyển đổi <code>Hold → Paid</code>, số ca <code>Late Payment Auto-Refund</code> và P99 latency của Lua Script.</span></li>
+      <li><i data-lucide="check-circle-2" class="i"></i><span><b>Idempotency toàn trình:</b> User bấm đúp nút "Giữ ghế" khi mạng lag sẽ khớp <code>Idempotency-Key</code> và nhận lại chính <code>booking_id</code> vừa tạo thay vì báo lỗi 409 tự chặn chính mình.</span></li>
     </ul>
   </section>
 

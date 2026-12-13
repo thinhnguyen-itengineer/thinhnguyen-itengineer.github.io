@@ -56,6 +56,19 @@
       is_recommended: 0
     },
     {
+      id: 10,
+      name: "Diagram Design",
+      author: "cathrynlavery",
+      category: "UI / UX",
+      stars: "Hot · Editorial SVG",
+      summary: "Skill tạo sơ đồ kỹ thuật chuẩn biên tập (54 loại: System Architecture, Sequence, Flowchart, ER, K8s, Sankey, Wardley...) xuất trực tiếp ra file HTML + inline SVG sắc nét, căn lưới 4px, chuẩn WCAG AA — loại bỏ hoàn toàn kiểu \"Mermaid slop\" lộn xộn.",
+      when_to_use: "Dùng khi cần vẽ sơ đồ kiến trúc hệ thống (System Design), tài liệu kỹ thuật, slide thuyết trình hoặc vẽ lại sơ đồ từ Mermaid / draw.io / Excalidraw / PlantUML sang dạng SVG chuyên nghiệp đồng bộ màu thương hiệu.",
+      download_url: "https://github.com/cathrynlavery/diagram-design",
+      install_cmd: "npx skills add cathrynlavery/diagram-design",
+      tags: "Diagram,SVG,Architecture,System Design,Mermaid",
+      is_recommended: 0
+    },
+    {
       id: 5,
       name: "Anthropic Official Skills",
       author: "anthropics",

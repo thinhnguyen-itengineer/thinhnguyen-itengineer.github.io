@@ -76,50 +76,90 @@
         <div class="qa-ans">
           <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Event Loop có <b>NHIỀU Queue</b>, chia làm 2 mức ưu tiên: <b>Microtask Queue</b> (<code>Promise.then</code>, <code>queueMicrotask</code> — ưu tiên cao nhất) và <b>Macrotask Queues</b> (<code>setTimeout</code>, DOM click, I/O). Quy tắc chạy: chạy hết code đồng bộ trên Call Stack → <b>rút cạn toàn bộ Microtask Queue</b> → vẽ lại màn hình (nếu tới frame) → mới lấy đúng <b>1 Macrotask</b> ra chạy."</div>
           <figure class="sd-figure">
-            <svg class="sd-diagram" viewBox="0 0 760 265" role="img" aria-label="Sơ đồ Event Loop: Call Stack, Web APIs, Microtask Queue và Macrotask Queue">
+            <svg class="sd-diagram" viewBox="0 0 760 280" role="img" aria-labelledby="dd-el-title">
+              <title id="dd-el-title">Sơ đồ JavaScript Event Loop: Call Stack, Web APIs, Microtask Queue ưu tiên cao và Macrotask Queues</title>
               <defs>
-                <marker id="arr-el" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                <marker id="dd-arr-el" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
                 </marker>
-                <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
+                <marker id="dd-arr-el-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
+                </marker>
+                <marker id="dd-arr-el-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/>
                 </marker>
               </defs>
-              <rect x="20" y="24" width="165" height="190" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="102" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Call Stack (LIFO)</text>
-              <rect x="36" y="66" width="133" height="32" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1"/>
-              <text x="102" y="86" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">console.log('1')</text>
-              <rect x="36" y="108" width="133" height="32" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="102" y="128" text-anchor="middle" font-size="11" fill="var(--ink)">main()</text>
-              <text x="102" y="196" text-anchor="middle" font-size="10" fill="var(--muted)">Single Thread</text>
 
-              <rect x="245" y="24" width="195" height="80" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="342" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Web APIs / libuv</text>
-              <text x="342" y="69" text-anchor="middle" font-size="10.5" fill="var(--muted)">setTimeout · fetch · DOM</text>
-              <text x="342" y="88" text-anchor="middle" font-size="10.5" fill="var(--muted)">Chạy song song ngoài JS thread</text>
+              <!-- Orthogonal Connectors (drawn BEFORE nodes) -->
+              <!-- Call Stack -> Web APIs -->
+              <path d="M 188 60 L 244 60" class="dd-edge" marker-end="url(#dd-arr-el)"/>
 
-              <rect x="505" y="24" width="235" height="82" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-              <text x="622" y="47" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">1. Microtask Queue (Ưu tiên cao)</text>
-              <text x="622" y="68" text-anchor="middle" font-size="10.5" fill="var(--ink)">Promise.then · queueMicrotask</text>
-              <text x="622" y="88" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">Rút CẠN toàn bộ sau mỗi task</text>
+              <!-- Web APIs -> Microtask Queue (straight horizontal) -->
+              <path d="M 436 52 L 500 52" class="dd-edge-focal" marker-end="url(#dd-arr-el-f)"/>
 
-              <rect x="505" y="132" width="235" height="82" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="622" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">2. Macrotask Queues</text>
-              <text x="622" y="176" text-anchor="middle" font-size="10.5" fill="var(--muted)">setTimeout · I/O · UI Events</text>
-              <text x="622" y="196" text-anchor="middle" font-size="10" fill="var(--muted)">Lấy 1 task / mỗi vòng tick</text>
+              <!-- Web APIs -> Macrotask Queues (orthogonal elbow) -->
+              <path d="M 436 80 L 468 80 Q 476 80 476 88 L 476 156 Q 476 164 484 164 L 500 164" class="dd-edge" marker-end="url(#dd-arr-el)"/>
 
-              <rect x="265" y="144" width="155" height="62" rx="31" fill="var(--surface-2)" stroke="var(--ok)" stroke-width="1.8"/>
-              <text x="342" y="171" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ok)">Event Loop</text>
-              <text x="342" y="190" text-anchor="middle" font-size="10" fill="var(--muted)">Stack trống? → Micro → Macro</text>
+              <!-- Microtask Queue -> Event Loop (priority 1, orthogonal elbow) -->
+              <path d="M 504 88 L 464 88 Q 456 88 456 96 L 456 156 Q 456 164 448 164 L 424 164" class="dd-edge-focal" marker-end="url(#dd-arr-el-f)"/>
 
-              <path d="M 185 64 L 241 64" stroke="var(--accent)" stroke-width="1.6" fill="none" marker-end="url(#arr-el)"/>
-              <path d="M 440 54 L 501 54" stroke="var(--accent)" stroke-width="1.6" fill="none" marker-end="url(#arr-el)"/>
-              <path d="M 440 84 C 472 84, 472 165, 501 165" stroke="var(--accent)" stroke-width="1.6" fill="none" marker-end="url(#arr-el)"/>
-              <path d="M 505 88 C 460 112, 450 155, 424 166" stroke="var(--ok)" stroke-width="1.6" fill="none" marker-end="url(#arr-ok)"/>
-              <path d="M 505 182 L 424 182" stroke="var(--ok)" stroke-width="1.6" fill="none" marker-end="url(#arr-ok)"/>
-              <path d="M 265 175 L 189 175" stroke="var(--ok)" stroke-width="1.8" fill="none" marker-end="url(#arr-ok)"/>
+              <!-- Macrotask Queues -> Event Loop (priority 2, straight horizontal) -->
+              <path d="M 504 188 L 424 188" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-el-ok)"/>
 
-              <text x="380" y="246" text-anchor="middle" font-size="11" fill="var(--muted)">Thứ tự chạy: Sync Code → Hết Microtask (Promise) → Render (nếu tới frame) → 1 Macrotask (setTimeout)</text>
+              <!-- Event Loop -> Call Stack -->
+              <path d="M 264 176 L 192 176" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-el-ok)"/>
+
+              <!-- Nodes -->
+              <!-- Call Stack -->
+              <rect x="20" y="20" width="168" height="196" rx="6" class="dd-zone"/>
+              <text x="32" y="38" class="dd-eye">CALL STACK (LIFO)</text>
+              <rect x="32" y="52" width="144" height="36" rx="6" class="dd-node"/>
+              <text x="104" y="74" text-anchor="middle" class="dd-name">console.log('1')</text>
+              <rect x="32" y="96" width="144" height="36" rx="6" class="dd-node-store"/>
+              <text x="104" y="118" text-anchor="middle" class="dd-sub-ink">main()</text>
+              <text x="104" y="202" text-anchor="middle" class="dd-sub">Single JS Thread</text>
+
+              <!-- Web APIs / libuv -->
+              <rect x="248" y="20" width="188" height="84" rx="6" class="dd-node"/>
+              <rect x="260" y="32" width="60" height="16" rx="2" class="dd-tag"/>
+              <text x="290" y="43" text-anchor="middle" class="dd-eye">RUNTIME</text>
+              <text x="342" y="68" text-anchor="middle" class="dd-name">Web APIs / libuv</text>
+              <text x="342" y="86" text-anchor="middle" class="dd-sub">setTimeout · fetch · DOM</text>
+
+              <!-- Microtask Queue (Focal) -->
+              <rect x="504" y="20" width="236" height="84" rx="6" class="dd-node-focal"/>
+              <rect x="516" y="32" width="76" height="16" rx="2" class="dd-tag-focal"/>
+              <text x="554" y="43" text-anchor="middle" class="dd-eye-inv">PRIORITY 1</text>
+              <text x="622" y="66" text-anchor="middle" class="dd-name-focal">Microtask Queue</text>
+              <text x="622" y="82" text-anchor="middle" class="dd-sub-ink">Promise.then · queueMicrotask</text>
+              <text x="622" y="96" text-anchor="middle" class="dd-sub">Rút CẠN toàn bộ sau mỗi task</text>
+
+              <!-- Macrotask Queues -->
+              <rect x="504" y="132" width="236" height="84" rx="6" class="dd-node"/>
+              <rect x="516" y="144" width="76" height="16" rx="2" class="dd-tag"/>
+              <text x="554" y="155" text-anchor="middle" class="dd-eye">PRIORITY 2</text>
+              <text x="622" y="178" text-anchor="middle" class="dd-name">Macrotask Queues</text>
+              <text x="622" y="194" text-anchor="middle" class="dd-sub">setTimeout · I/O · UI Events</text>
+              <text x="622" y="208" text-anchor="middle" class="dd-sub">Lấy 1 task / mỗi vòng tick</text>
+
+              <!-- Event Loop -->
+              <rect x="264" y="140" width="156" height="72" rx="6" class="dd-node"/>
+              <rect x="276" y="152" width="60" height="16" rx="2" class="dd-tag-ok"/>
+              <text x="306" y="163" text-anchor="middle" class="dd-eye-ok">SCHEDULER</text>
+              <text x="342" y="186" text-anchor="middle" class="dd-name">Event Loop</text>
+              <text x="342" y="202" text-anchor="middle" class="dd-sub">Stack trống? → Micro → Macro</text>
+
+              <!-- Masked Edge Labels -->
+              <rect x="196" y="166" width="56" height="18" rx="2" class="dd-mask"/>
+              <text x="224" y="178" text-anchor="middle" class="dd-elabel">push cb</text>
+
+              <!-- Bottom Legend Strip -->
+              <line x1="20" y1="236" x2="740" y2="236" stroke="var(--dd-rule)" stroke-width="1"/>
+              <rect x="20" y="246" width="12" height="12" rx="2" class="dd-node-focal"/>
+              <text x="38" y="256" class="dd-legend">Microtask (Rút cạn trước Render)</text>
+              <line x1="244" y1="252" x2="268" y2="252" class="dd-edge" style="stroke: var(--dd-ok)"/>
+              <text x="276" y="256" class="dd-legend">Vòng lặp đẩy Callback vào Stack</text>
+              <text x="740" y="256" text-anchor="end" class="dd-legend">Sync → Microtask → Render → 1 Macrotask</text>
             </svg>
             <figcaption>Hình 1: Cơ chế Event Loop với ưu tiên Microtask Queue (Promise) trước Macrotask Queue (setTimeout)</figcaption>
           </figure>
@@ -441,45 +481,83 @@ console.log('4');
         <div class="qa-ans">
           <div class="qa-core"><b>Trả lời phỏng vấn (30s):</b> "Cả HTTP và WebSocket đều chạy trên nền <b>TCP</b> (hoặc TLS với WSS). Điểm khác biệt là HTTP giao tiếp 1 chiều hỏi-đáp rồi đóng, còn WebSocket mượn HTTP bắt tay (<code>101 Switching Protocols</code>) rồi giữ mở một <b>đường ống TCP 2 chiều liên tục (Full-Duplex)</b> để Server chủ động đẩy tin xuống tức thì với overhead siêu nhẹ. Ở Production cần tự viết thêm <b>Ping/Pong Heartbeat</b> và <b>Auto-Reconnect</b>."</div>
           <figure class="sd-figure">
-            <svg class="sd-diagram" viewBox="0 0 760 235" role="img" aria-label="So sánh luồng giao tiếp HTTP Request-Response và WebSocket Full-Duplex">
+            <svg class="sd-diagram" viewBox="0 0 760 256" role="img" aria-labelledby="dd-ws-title">
+              <title id="dd-ws-title">So sánh luồng giao tiếp HTTP Request-Response (Stateless) và WebSocket Full-Duplex (101 Switching Protocols)</title>
               <defs>
-                <marker id="arr-ws" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                <marker id="dd-arr-ws" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
                 </marker>
-                <marker id="arr-ws-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
+                <marker id="dd-arr-ws-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
+                </marker>
+                <marker id="dd-arr-ws-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/>
                 </marker>
               </defs>
-              <rect x="18" y="16" width="352" height="202" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-              <text x="194" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">HTTP (Stateless · Request / Response)</text>
-              <rect x="38" y="58" width="84" height="32" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="80" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Client</text>
-              <rect x="266" y="58" width="84" height="32" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-              <text x="308" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Server</text>
-              <line x1="80" y1="90" x2="80" y2="200" stroke="var(--border)" stroke-dasharray="4 3"/>
-              <line x1="308" y1="90" x2="308" y2="200" stroke="var(--border)" stroke-dasharray="4 3"/>
-              <path d="M 84 114 L 302 114" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-ws)"/>
-              <text x="194" y="108" text-anchor="middle" font-size="10" fill="var(--muted)">GET /messages (Header + Cookie)</text>
-              <path d="M 304 142 L 86 142" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr-ws)"/>
-              <text x="194" y="136" text-anchor="middle" font-size="10" fill="var(--muted)">200 OK (JSON)</text>
-              <path d="M 84 176 L 302 176" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-ws)"/>
-              <text x="194" y="170" text-anchor="middle" font-size="10" fill="var(--muted)">Polling lặp lại liên tục → tốn overhead</text>
 
-              <rect x="390" y="16" width="352" height="202" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-              <text x="566" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent)">WebSocket (Stateful · Full-Duplex TCP)</text>
-              <rect x="410" y="58" width="84" height="32" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/>
-              <text x="452" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Client</text>
-              <rect x="638" y="58" width="84" height="32" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/>
-              <text x="680" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Server</text>
-              <line x1="452" y1="90" x2="452" y2="200" stroke="var(--border)" stroke-dasharray="4 3"/>
-              <line x1="680" y1="90" x2="680" y2="200" stroke="var(--border)" stroke-dasharray="4 3"/>
-              <path d="M 456 110 L 674 110" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-ws)"/>
-              <text x="566" y="104" text-anchor="middle" font-size="10" fill="var(--ink)">HTTP Upgrade: websocket</text>
-              <path d="M 676 134 L 458 134" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#arr-ws-ok)"/>
-              <text x="566" y="128" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ok)">101 Switching Protocols</text>
-              <rect x="466" y="148" width="200" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="3 2"/>
-              <text x="566" y="166" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">⇄ Kênh 2 chiều liên tục ⇄</text>
-              <text x="566" y="182" text-anchor="middle" font-size="9.5" fill="var(--muted)">Binary/Text Frames · Ping/Pong Heartbeat</text>
+              <!-- Group Zones -->
+              <rect x="20" y="16" width="348" height="196" rx="6" class="dd-zone"/>
+              <rect x="32" y="28" width="52" height="16" rx="2" class="dd-tag"/>
+              <text x="58" y="39" text-anchor="middle" class="dd-eye">HTTP/1-2</text>
+              <text x="96" y="40" class="dd-name">Stateless · Request / Response</text>
+
+              <rect x="392" y="16" width="348" height="196" rx="6" class="dd-zone"/>
+              <rect x="404" y="28" width="76" height="16" rx="2" class="dd-tag-focal"/>
+              <text x="442" y="39" text-anchor="middle" class="dd-eye-inv">WEBSOCKET</text>
+              <text x="492" y="40" class="dd-name-focal">Stateful · Full-Duplex TCP</text>
+
+              <!-- Lifelines & Connectors (drawn BEFORE boxes) -->
+              <!-- HTTP Lifelines -->
+              <line x1="80" y1="88" x2="80" y2="200" stroke="var(--dd-rule-solid)" stroke-dasharray="4 3"/>
+              <line x1="308" y1="88" x2="308" y2="200" stroke="var(--dd-rule-solid)" stroke-dasharray="4 3"/>
+              <path d="M 84 116 L 304 116" class="dd-edge" marker-end="url(#dd-arr-ws)"/>
+              <path d="M 304 148 L 84 148" class="dd-edge" marker-end="url(#dd-arr-ws)"/>
+              <path d="M 84 180 L 304 180" class="dd-edge-dash" marker-end="url(#dd-arr-ws)"/>
+
+              <!-- WebSocket Lifelines -->
+              <line x1="452" y1="88" x2="452" y2="200" stroke="var(--dd-rule-solid)" stroke-dasharray="4 3"/>
+              <line x1="680" y1="88" x2="680" y2="200" stroke="var(--dd-rule-solid)" stroke-dasharray="4 3"/>
+              <path d="M 456 112 L 676 112" class="dd-edge-focal" marker-end="url(#dd-arr-ws-f)"/>
+              <path d="M 676 136 L 456 136" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-ws-ok)"/>
+
+              <!-- HTTP Actors -->
+              <rect x="36" y="56" width="88" height="32" rx="6" class="dd-node"/>
+              <text x="80" y="76" text-anchor="middle" class="dd-name">Client</text>
+              <rect x="264" y="56" width="88" height="32" rx="6" class="dd-node"/>
+              <text x="308" y="76" text-anchor="middle" class="dd-name">Server</text>
+
+              <!-- HTTP Masked Labels -->
+              <rect x="110" y="98" width="168" height="14" rx="2" class="dd-mask"/>
+              <text x="194" y="109" text-anchor="middle" class="dd-elabel">GET /messages (Header)</text>
+              <rect x="144" y="130" width="100" height="14" rx="2" class="dd-mask"/>
+              <text x="194" y="141" text-anchor="middle" class="dd-elabel">200 OK (JSON)</text>
+              <rect x="108" y="162" width="172" height="14" rx="2" class="dd-mask"/>
+              <text x="194" y="173" text-anchor="middle" class="dd-elabel">Polling lặp lại → overhead</text>
+
+              <!-- WebSocket Actors -->
+              <rect x="408" y="56" width="88" height="32" rx="6" class="dd-node"/>
+              <text x="452" y="76" text-anchor="middle" class="dd-name">Client</text>
+              <rect x="636" y="56" width="88" height="32" rx="6" class="dd-node"/>
+              <text x="680" y="76" text-anchor="middle" class="dd-name">Server</text>
+
+              <!-- WebSocket Masked Labels -->
+              <rect x="488" y="94" width="156" height="14" rx="2" class="dd-mask"/>
+              <text x="566" y="105" text-anchor="middle" class="dd-elabel-focal">HTTP Upgrade: websocket</text>
+              <rect x="488" y="118" width="156" height="14" rx="2" class="dd-mask"/>
+              <text x="566" y="129" text-anchor="middle" class="dd-sub-ok">101 Switching Protocols</text>
+
+              <!-- Full-Duplex Pipe (Focal) -->
+              <rect x="464" y="152" width="204" height="44" rx="6" class="dd-node-focal"/>
+              <text x="566" y="171" text-anchor="middle" class="dd-name-focal">⇄ Kênh TCP 2 chiều liên tục ⇄</text>
+              <text x="566" y="187" text-anchor="middle" class="dd-sub">Frames · Ping/Pong Heartbeat</text>
+
+              <!-- Bottom Legend Strip -->
+              <line x1="20" y1="224" x2="740" y2="224" stroke="var(--dd-rule)" stroke-width="1"/>
+              <rect x="20" y="234" width="12" height="12" rx="2" class="dd-node-focal"/>
+              <text x="38" y="244" class="dd-legend">Full-Duplex WebSocket Pipe (Chat / Game)</text>
+              <line x1="308" y1="240" x2="332" y2="240" class="dd-edge-dash"/>
+              <text x="340" y="244" class="dd-legend">HTTP Polling (tốn header mỗi lượt)</text>
+              <text x="740" y="244" text-anchor="end" class="dd-legend">1 chiều Server→Client: dùng SSE</text>
             </svg>
             <figcaption>Hình 2: So sánh HTTP Request-Response và WebSocket Handshake (101) → Full-Duplex</figcaption>
           </figure>

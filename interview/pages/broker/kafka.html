@@ -39,43 +39,91 @@
     </div>
 
     <figure class="sd-figure">
-      <svg class="sd-diagram" viewBox="0 0 760 215" role="img" aria-label="Kiến trúc Apache Kafka: Producer, Topic chia Partition và Consumer Group">
+      <svg class="sd-diagram" viewBox="0 0 760 248" role="img" aria-labelledby="dd-kf-title">
+        <title id="dd-kf-title">Kiến trúc Apache Kafka: Producers, Topic chia 3 Partitions và Consumer Group A</title>
         <defs>
-          <marker id="arr-kf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          <marker id="dd-arr-kf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-muted)"/>
           </marker>
-          <marker id="arr-kf-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)"/>
+          <marker id="dd-arr-kf-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-accent)"/>
+          </marker>
+          <marker id="dd-arr-kf-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--dd-ok)"/>
           </marker>
         </defs>
-        <rect x="18" y="66" width="128" height="76" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
-        <text x="82" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Producers</text>
-        <text x="82" y="118" text-anchor="middle" font-size="9.5" fill="var(--muted)">hash(orderId) % 3</text>
 
-        <rect x="195" y="18" width="290" height="176" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-        <text x="340" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Topic: "orders" (Append-Only Log)</text>
-        <rect x="215" y="54" width="250" height="34" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/>
-        <text x="340" y="75" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Partition 0: [0] [1] [2] [3] →</text>
-        <rect x="215" y="98" width="250" height="34" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="340" y="119" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Partition 1: [0] [1] [2] →</text>
-        <rect x="215" y="142" width="250" height="34" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="340" y="163" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Partition 2: [0] [1] [2] [3] [4] →</text>
+        <!-- Group Zones (drawn first) -->
+        <rect x="200" y="16" width="280" height="184" rx="6" class="dd-zone"/>
+        <text x="212" y="34" class="dd-eye">TOPIC: "ORDERS" · APPEND-ONLY LOG</text>
 
-        <rect x="535" y="18" width="206" height="176" rx="14" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-        <text x="638" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">Consumer Group A</text>
-        <rect x="556" y="56" width="164" height="32" rx="7" fill="var(--surface-2)" stroke="var(--ok)"/>
-        <text x="638" y="76" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Consumer 1 (P0)</text>
-        <rect x="556" y="100" width="164" height="32" rx="7" fill="var(--surface-2)" stroke="var(--ok)"/>
-        <text x="638" y="120" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Consumer 2 (P1)</text>
-        <rect x="556" y="144" width="164" height="32" rx="7" fill="var(--surface-2)" stroke="var(--ok)"/>
-        <text x="638" y="164" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Consumer 3 (P2)</text>
+        <rect x="528" y="16" width="212" height="184" rx="6" class="dd-zone"/>
+        <text x="540" y="34" class="dd-eye-ok">CONSUMER GROUP A</text>
 
-        <path d="M 146 90 L 211 72" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-kf)"/>
-        <path d="M 146 104 L 211 115" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-kf)"/>
-        <path d="M 146 118 L 211 158" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arr-kf)"/>
-        <path d="M 465 71 L 552 71" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-kf-ok)"/>
-        <path d="M 465 115 L 552 115" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-kf-ok)"/>
-        <path d="M 465 159 L 552 159" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#arr-kf-ok)"/>
+        <!-- Orthogonal Connectors (drawn BEFORE nodes) -->
+        <!-- Producer -> P0 (focal), P1, P2 via orthogonal bus at x=172 -->
+        <path d="M 148 112 L 172 112 L 172 72 Q 172 64 180 64 L 212 64" class="dd-edge-focal" marker-end="url(#dd-arr-kf-f)"/>
+        <path d="M 148 112 L 212 112" class="dd-edge" marker-end="url(#dd-arr-kf)"/>
+        <path d="M 148 112 L 172 112 L 172 152 Q 172 160 180 160 L 212 160" class="dd-edge" marker-end="url(#dd-arr-kf)"/>
+
+        <!-- Partitions -> Consumers (1-to-1 straight horizontal) -->
+        <path d="M 464 64 L 540 64" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-kf-ok)"/>
+        <path d="M 464 112 L 540 112" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-kf-ok)"/>
+        <path d="M 464 160 L 540 160" class="dd-edge" style="stroke: var(--dd-ok)" marker-end="url(#dd-arr-kf-ok)"/>
+
+        <!-- Nodes -->
+        <!-- Producers -->
+        <rect x="20" y="72" width="128" height="80" rx="6" class="dd-node"/>
+        <rect x="32" y="84" width="60" height="16" rx="2" class="dd-tag"/>
+        <text x="62" y="95" text-anchor="middle" class="dd-eye">PRODUCER</text>
+        <text x="84" y="120" text-anchor="middle" class="dd-name">Producers</text>
+        <text x="84" y="138" text-anchor="middle" class="dd-sub">hash(orderId) % 3</text>
+
+        <!-- Partition 0 (Focal) -->
+        <rect x="216" y="44" width="248" height="40" rx="6" class="dd-node-focal"/>
+        <rect x="226" y="54" width="24" height="20" rx="2" class="dd-tag-focal"/>
+        <text x="238" y="68" text-anchor="middle" class="dd-eye-inv">P0</text>
+        <text x="352" y="68" text-anchor="middle" class="dd-name-focal">[0] [1] [2] [3] →</text>
+
+        <!-- Partition 1 -->
+        <rect x="216" y="92" width="248" height="40" rx="6" class="dd-node"/>
+        <rect x="226" y="102" width="24" height="20" rx="2" class="dd-tag"/>
+        <text x="238" y="116" text-anchor="middle" class="dd-eye">P1</text>
+        <text x="352" y="116" text-anchor="middle" class="dd-sub-ink">[0] [1] [2] →</text>
+
+        <!-- Partition 2 -->
+        <rect x="216" y="140" width="248" height="40" rx="6" class="dd-node"/>
+        <rect x="226" y="150" width="24" height="20" rx="2" class="dd-tag"/>
+        <text x="238" y="164" text-anchor="middle" class="dd-eye">P2</text>
+        <text x="352" y="164" text-anchor="middle" class="dd-sub-ink">[0] [1] [2] [3] [4] →</text>
+
+        <!-- Consumers -->
+        <rect x="544" y="44" width="180" height="40" rx="6" class="dd-node"/>
+        <rect x="554" y="54" width="24" height="20" rx="2" class="dd-tag-ok"/>
+        <text x="566" y="68" text-anchor="middle" class="dd-eye-ok">C1</text>
+        <text x="646" y="68" text-anchor="middle" class="dd-name">Consumer 1 (P0)</text>
+
+        <rect x="544" y="92" width="180" height="40" rx="6" class="dd-node"/>
+        <rect x="554" y="102" width="24" height="20" rx="2" class="dd-tag-ok"/>
+        <text x="566" y="116" text-anchor="middle" class="dd-eye-ok">C2</text>
+        <text x="646" y="116" text-anchor="middle" class="dd-name">Consumer 2 (P1)</text>
+
+        <rect x="544" y="140" width="180" height="40" rx="6" class="dd-node"/>
+        <rect x="554" y="150" width="24" height="20" rx="2" class="dd-tag-ok"/>
+        <text x="566" y="164" text-anchor="middle" class="dd-eye-ok">C3</text>
+        <text x="646" y="164" text-anchor="middle" class="dd-name">Consumer 3 (P2)</text>
+
+        <!-- Edge Labels (masked) -->
+        <rect x="478" y="54" width="48" height="18" rx="2" class="dd-mask"/>
+        <text x="502" y="66" text-anchor="middle" class="dd-elabel">pull 1:1</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="20" y1="216" x2="740" y2="216" stroke="var(--dd-rule)" stroke-width="1"/>
+        <rect x="20" y="226" width="12" height="12" rx="2" class="dd-node-focal"/>
+        <text x="38" y="236" class="dd-legend">Partition giữ thứ tự theo Key</text>
+        <line x1="224" y1="232" x2="248" y2="232" class="dd-edge" style="stroke: var(--dd-ok)"/>
+        <text x="256" y="236" class="dd-legend">Gán độc quyền 1 Partition = tối đa 1 Consumer / Group</text>
+        <text x="740" y="236" text-anchor="end" class="dd-legend">Max Consumers = Số Partitions</text>
       </svg>
       <figcaption>Hình 1: Mỗi Partition chỉ được đọc bởi TỐI ĐA 1 Consumer trong cùng 1 Consumer Group</figcaption>
     </figure>
